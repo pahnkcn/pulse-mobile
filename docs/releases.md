@@ -77,3 +77,17 @@ flowchart LR
   Download --> Installer[Android installer: Update]
   Installer --> New[New version, same data]
 ```
+
+## Test APKs from GitHub Actions
+
+`.github/workflows/apk.yml` builds a test APK on GitHub's runners, for trying a branch on a phone when the local
+network or machine cannot build (Google's Maven host blocked, no Android SDK). Put the `apk` label on a pull request and
+each push builds arm64; or, once the file is on the default branch, use "Run workflow" in the Actions tab and pick the
+branch and the ABI. The APK is in the run's artifacts (`pulse-mobile-test-<abi>`, a zip), kept 14 days.
+
+It is a test build, not a release:
+
+- It is signed with the debug key, not the EAS release key, so Android refuses it over an installed release; uninstall
+  first, which deletes the app's data. A phone without Pulse installs it as is.
+- It sends no error reports and uploads no source maps (no Sentry variables).
+- It never goes to GitHub Releases: the in-app updater only reads releases built as above.
