@@ -50,6 +50,12 @@ jobs:
       - run: npx expo prebuild --platform android --no-install
         env:
           CI: 1
+      # The template's 2 GB heap and 512 MB metaspace run out on a release build (OutOfMemoryError: Metaspace, then a
+      # hang); the runner has 16 GB. Later lines win in gradle.properties.
+      - run: |
+          echo "org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1536m -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8" >> gradle.properties
+          echo "kotlin.daemon.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g" >> gradle.properties
+        working-directory: android
       # One ABI and uncompressed native libraries, as the EAS preview profile builds (eas.json).
       - run: ./gradlew assembleRelease -PreactNativeArchitectures=$ABI -Pexpo.useLegacyPackaging=true --console=plain
         working-directory: android
