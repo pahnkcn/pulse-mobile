@@ -171,7 +171,7 @@ function LoadingZones() {
   return (
     <SectionShell variant="card" title={t("screen.timeInZones")} info={infoFor("Time in zones", t("screen.timeInZones"))}>
       <View accessibilityElementsHidden>
-        <ZoneBarsSkeleton variant="rows" />
+        <ZoneBarsSkeleton variant="rows" day />
       </View>
     </SectionShell>
   )

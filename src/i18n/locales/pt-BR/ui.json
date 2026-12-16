@@ -264,6 +264,7 @@
     "spokenAbove": "{{min}} bpm ou mais",
     "spokenBetween": "{{min}} a {{max}} bpm",
     "zoneAria": "Zona {{label}}, {{range}}, {{duration}}, {{share}}",
+    "outsideAria": "{{label}}, {{duration}}, {{share}}",
     "shareUnder1": "menos de 1 por cento",
     "sharePct": "{{value}} por cento",
     "segmentAria": "{{label}}: {{value}}",
@@ -273,6 +274,7 @@
     "emptyRows": "Ainda sem zonas de frequência cardíaca hoje.",
     "emptyStacked": "Nenhum dia com Recovery neste período.",
     "zone": "Zone {{n}}",
+    "outside": "Fora das zonas",
     "noteTitle": "Zonas de frequência cardíaca"
   },
   "strainRecovery": {
@@ -290,7 +292,7 @@
     "recoveryRed": "Vermelho, 1-33%: seu corpo precisa de descanso.",
     "recoveryNote": "A Recovery aparece a partir da sua segunda noite e fica provisório até seus dados cobrirem 60 dias. Uma noite sem HRV, frequência cardíaca ou sono processado fica sem pontuação em vez de um palpite.",
     "strainTitle": "Como o Strain funciona",
-    "strainIntro": "O Strain é a carga do seu dia em porcentagem: de 0 a 100 na maioria dos dias, acima de 100 em um dia muito intenso. Ele cresce com o tempo que você passa nas zonas de frequência cardíaca mais altas e com os passos que dá acordado, e cada ponto é mais difícil de ganhar que o anterior.",
+    "strainIntro": "O Strain é a carga do seu dia em porcentagem: de 0 a 100 na maioria dos dias, acima de 100 em um dia muito intenso. Ele cresce com o tempo que você passa nas zonas de frequência cardíaca mais altas e com os passos que dá acordado, e cada ponto é mais difícil de ganhar que o anterior. Ficar sentado na sua frequência habitual não soma nada.",
     "strainLight": "Leve: até 40%",
     "strainModerate": "Moderado: 41 - 60%",
     "strainStrenuous": "Intenso: 61 - 79%",

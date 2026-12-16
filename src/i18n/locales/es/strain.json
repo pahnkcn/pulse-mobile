@@ -329,5 +329,7 @@
     "hrrNote": "Descenso en los primeros 60 segundos tras parar. Más de 20 es típico en adultos en forma.",
     "avgChip": "media {{value}}"
   },
-  "zoneNoteOwn": "Tus propias zonas, fijadas en Ajustes › Perfil."
+  "zoneNoteOwn": "Tus propias zonas, fijadas en Ajustes › Perfil.",
+  "workLine": "Fuera de los entrenamientos, un minuto cuenta a partir de {{line}} bpm: {{above}} por encima de tu pulso habitual sentado.",
+  "workLineZone1": "Fuera de los entrenamientos, un minuto cuenta a partir de {{line}} bpm, donde empieza la zona 1."
 }

@@ -26,8 +26,11 @@ export const epocConfig = {
     [0.9, 0.002],
     [1.0, 0],
   ] as readonly (readonly [number, number])[],
-  /** Readings further apart than this are integrated as this many seconds (a gap is not 10 minutes of effort). */
-  maxStepS: 10,
+  /**
+   * Readings further apart than this are integrated as this many seconds (a gap is not 10 minutes of effort). A minute,
+   * as heart rate older than 30 days keeps one reading a minute (src/background/maintenance.ts).
+   */
+  maxStepS: 60,
 };
 
 /** k(I), linear between the knots, flat beyond them. */

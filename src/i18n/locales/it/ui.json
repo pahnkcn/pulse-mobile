@@ -264,6 +264,7 @@
     "spokenAbove": "{{min}} bpm e oltre",
     "spokenBetween": "da {{min}} a {{max}} bpm",
     "zoneAria": "Zona {{label}}, {{range}}, {{duration}}, {{share}}",
+    "outsideAria": "{{label}}, {{duration}}, {{share}}",
     "shareUnder1": "meno dell’1 percento",
     "sharePct": "{{value}} percento",
     "segmentAria": "{{label}}: {{value}}",
@@ -273,6 +274,7 @@
     "emptyRows": "Ancora nessuna zona di frequenza cardiaca oggi.",
     "emptyStacked": "Nessun giorno con Recovery in questo periodo.",
     "zone": "Zone {{n}}",
+    "outside": "Fuori dalle zone",
     "noteTitle": "Zone di frequenza cardiaca"
   },
   "strainRecovery": {
@@ -290,7 +292,7 @@
     "recoveryRed": "Rosso, 1-33%: il tuo corpo ha bisogno di riposo.",
     "recoveryNote": "Recovery compare dalla tua seconda notte e resta provvisorio finché i tuoi dati non coprono 60 giorni. Una notte senza HRV, frequenza cardiaca o sonno elaborato non riceve un punteggio invece di una stima.",
     "strainTitle": "Come funziona Strain",
-    "strainIntro": "Lo Strain è il carico della tua giornata in percentuale: da 0 a 100 nella maggior parte dei giorni, oltre 100 in una giornata molto intensa. Cresce con il tempo che passi nelle zone di frequenza cardiaca più alte e con i passi che fai da sveglio, e ogni punto è più difficile da ottenere del precedente.",
+    "strainIntro": "Lo Strain è il carico della tua giornata in percentuale: da 0 a 100 nella maggior parte dei giorni, oltre 100 in una giornata molto intensa. Cresce con il tempo che passi nelle zone di frequenza cardiaca più alte e con i passi che fai da sveglio, e ogni punto è più difficile da ottenere del precedente. Stare seduti al tuo battito abituale non aggiunge nulla.",
     "strainLight": "Leggero: fino al 40%",
     "strainModerate": "Moderato: 41 - 60%",
     "strainStrenuous": "Faticoso: 61 - 79%",

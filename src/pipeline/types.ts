@@ -92,8 +92,11 @@ import type { LoadStatus } from "@/core/engine/strain";
  * 35: Pulse Age counts cardio as one Active Zone Minutes term (zones 2–3 once, 4–5 twice) with its overlap weight once.
  * 36: Health Monitor's HRV is one-sided: a night above the band is in range, only a low night is flagged (issue #112).
  * 37: Pulse Age carries Fitbit's latest VO2 max from the last 90 days when its 28 days have none (issue #119).
+ * 38: Day Strain counts work above the person's own sitting pulse (docs/adr/0001), every second once even under two
+ * workouts (src/core/engine/dayLedger.ts), and its curve through the day is stored with it (the "strain" series). Training
+ * Effect holds a reading for up to a minute, so it no longer drops once a workout's heart rate is kept per minute.
  */
-export const SCORING_VERSION = 37;
+export const SCORING_VERSION = 38;
 
 export type PipelineOptions = {
   timeZone: string;
@@ -143,7 +146,9 @@ export type Stage1Day = {
   trimp?: number | null;
   /** This day's own median still waking heart rate as a share of the reserve (later days' floors read it); null with under 30 such minutes. */
   wakingHrr?: number | null;
-  /** The waking floor Day Strain used, a share of the reserve (strain.ts). */
+  /** Version 38: the same median in bpm, the day's own sitting pulse (later days' work lines read it). */
+  sittingHr?: number | null;
+  /** The waking floor Effort used, a share of the reserve (src/core/scoring/strain.ts). */
   floorHrr?: number;
   /** Zones 1–5 on heart-rate reserve: lower bounds (bpm) and seconds. */
   zoneLower: number[];
@@ -177,16 +182,18 @@ export type Stage1Day = {
 
 /**
  * The sample-based part of the engine's DayAggs (respiratory rate and temperature come from the daily row in stage 2),
- * and (version 21) Daily Strain, a percent (src/core/engine/strain.ts): steps taken awake, the waking units above zone 1
- * and the workouts' units; null on a day with no heart rate or steps.
+ * and (version 21) Daily Strain, a percent, with the heart-rate units and the steps it is made of (version 38,
+ * src/core/engine/dayLedger.ts); null on a day with no heart rate or steps.
  */
 export type EngineDayAggs = Pick<DayAggs, "restingHRV" | "averageHRV" | "restingHR" | "inactiveHR"> & {
   /**
-   * `zoneS` (version 23): seconds in zones 0–5 on % of max HR, waking heart rate and workouts. `zones`: the lower bounds
-   * of zones 1–5 (bpm) the day was scored on, kept only when the person has their own (Profile.hrZones); without it
-   * they are zonesOf(maxHr).
+   * `zoneS` (version 23): seconds outside the zones ([0]) and in zones 1–5 on % of max HR; since version 38 a waking minute
+   * is in a zone only from `line`, the day's work line (bpm). `zones`: the lower bounds of zones 1–5 (bpm) the day was
+   * scored on, kept only when the person has their own (Profile.hrZones); without it they are zonesOf(maxHr).
    */
-  strain?: { value: number; steps: number; passiveUnits: number; workoutUnits: number; zoneS?: number[]; maxHr?: number; zones?: number[] } | null;
+  strain?: { value: number; steps: number; units: number; zoneS?: number[]; maxHr?: number; line?: number; zones?: number[] } | null;
+  /** Version 38: the day's Training Load, its workouts' TRIMP with every second once; absent without a resting-HR baseline. */
+  load?: number;
   /** Version 22: the day's HRV samples as [seconds after local midnight, ms], for Stress and Energy Bank in stage 2. */
   hrv?: [number, number][];
 };

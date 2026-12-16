@@ -4,6 +4,7 @@
 // mobile changes (Training load's missing Effort, Pulse Age's HR coverage) are marked where they are.
 import type { ReasonCode } from "@/lib/reasons";
 import { addDays, fractionalYears, localMidnight, localMinutes, wholeYears } from "@/lib/time";
+import { spanMinutes } from "@/core/engine/context";
 import { forecast as recoveryForecast } from "@/core/scoring/forecast";
 import { evaluateWithTrainingLoad, type ReadinessDay } from "@/core/scoring/readiness";
 import { creditedSleepMin, hypnogramMetrics, ledger, minNeedNights, personalizedNeedHours, sleepPerformance, sleepPerformanceParts } from "@/core/scoring/sleep";
@@ -399,11 +400,11 @@ export function scoreTraining(
   if (dm?.weightKg != null) f.lastWeight = dm.weightKg;
   const h = opts.profile.heightCm;
   const bmi = f.lastWeight != null && h ? f.lastWeight / (h / 100) ** 2 : 25;
-  let trainingSec = 0;
-  for (let k = 0; k < 28; k++) for (const e of data.exercisesByDay.get(addDays(day, -k)) ?? []) trainingSec += e.endTs - e.startTs;
+  let trainingMin = 0;
+  for (let k = 0; k < 28; k++) trainingMin += spanMinutes(data.exercisesByDay.get(addDays(day, -k)) ?? []);
   const exs = new Map((data.exercisesByDay.get(day) ?? []).map((e) => [e.id, e]));
   const vo2ForClass = d.cache.activities.find((a) => a.vo2max != null)?.vo2max ?? dm?.vo2maxRun ?? dm?.vo2maxDaily ?? f.vo2Hist.at(-1)?.value ?? null;
-  const ac = round(activityClass(vo2ForClass ?? 35, d.age.years, bmi, opts.profile.sex === "male", trainingSec / 3600 / 4), 2);
+  const ac = round(activityClass(vo2ForClass ?? 35, d.age.years, bmi, opts.profile.sex === "male", trainingMin / 60 / 4), 2);
   const sessions: TrainingSession[] = [];
   for (const a of d.cache.activities) {
     const e = exs.get(a.id);
@@ -421,8 +422,30 @@ export function scoreTraining(
   }
   sessions.sort((x, y) => x.end - y.end || (x.id < y.id ? -1 : 1));
 
-  // Recovery Time, minute by minute from midnight (carried on from yesterday's end): sessions add at their end; it counts
-  // down faster asleep after a good night, slower in a stressed hour or after a poor night.
+  // Recovery Time, minute by minute from midnight (carried on from yesterday's end): sessions add at their end, and
+  // duplicates (two scored recordings overlapping by at least half the shorter one) add once, the longest rest any of
+  // them asks for; it counts down faster asleep after a good night, slower in a stressed hour or after a poor night.
+  const scored = sessions
+    .map((s) => {
+      const e = exs.get(s.id)!;
+      return { startTs: e.startTs, endTs: e.endTs, hours: s.recoveryHours };
+    })
+    .sort((a, b) => a.startTs - b.startTs || b.endTs - a.endTs);
+  const rests: { startTs: number; end: number; hours: number }[] = [];
+  for (const s of scored) {
+    const match = rests.find((g) => {
+      const shorter = Math.min(s.endTs - s.startTs, g.end - g.startTs);
+      return shorter > 0 && Math.min(s.endTs, g.end) - Math.max(s.startTs, g.startTs) >= 0.5 * shorter;
+    });
+    if (match) {
+      match.startTs = Math.min(match.startTs, s.startTs);
+      match.end = Math.max(match.end, s.endTs);
+      match.hours = Math.max(match.hours, s.hours);
+    } else {
+      rests.push({ startTs: s.startTs, end: s.endTs, hours: s.hours });
+    }
+  }
+  rests.sort((a, b) => a.end - b.end);
   const carried = f.recoveryTime?.day === addDays(day, -1) ? f.recoveryTime.hours : 0;
   f.recoveryTime = null;
   const full = day < data.last;
@@ -441,13 +464,13 @@ export function scoreTraining(
   const stressByHour = new Map<number, number | null>();
   let left = carried;
   let atWake = main && main.end <= start ? carried : null;
-  let si = 0;
+  let ri = 0;
   for (let m = 0; m < n; m++) {
     const ts = start + m * 60;
     if (atWake === null && main && ts >= main.end) atWake = left;
-    while (si < sessions.length && sessions[si].end <= ts) {
-      left = addRecovery(left, sessions[si].recoveryHours, tl.acwr);
-      si++;
+    while (ri < rests.length && rests[ri].end <= ts) {
+      left = addRecovery(left, rests[ri].hours, tl.acwr);
+      ri++;
     }
     const where = asleepIn(ts);
     const hour = Math.floor(m / 60);
@@ -459,7 +482,7 @@ export function scoreTraining(
     });
     left = Math.max(0, left - rate / 60);
   }
-  for (; si < sessions.length; si++) left = addRecovery(left, sessions[si].recoveryHours, tl.acwr);
+  for (; ri < rests.length; ri++) left = addRecovery(left, rests[ri].hours, tl.acwr);
   if (full) f.recoveryTime = { day, hours: left };
   const rt = { atWake: round(atWake ?? left, 1), now: round(left, 1), until };
 

@@ -10,7 +10,7 @@ import { type SleepPlan, sleepPlan } from "@/core/algorithms/sleepPlanner";
 import type { ChargeDriver, ChargeDriverVerdict } from "@/core/scoring/drivers";
 import { band } from "@/core/scoring/recovery";
 import { type Agg, baseline, calibrated, chanMerge, mergeHist, RECOVERY_CALIBRATION_DAYS, STRESS_CALIBRATION_DAYS } from "@/core/engine/baselines";
-import { timeline } from "@/core/engine/context";
+import { spanMinutes, timeline } from "@/core/engine/context";
 import { DEFAULT_SLEEP_GOAL_HOURS, POOLING } from "@/core/engine/days";
 import { awakeSeconds, type Drain, energyBand, energyStep, WARMUP_DAYS } from "@/core/engine/energyBank";
 import { mean, popStats, roundHalfAway } from "@/core/engine/math";
@@ -329,12 +329,12 @@ export function enginePlan(f: Fold, d: Day, s: EngineSleep, planner: ReturnType<
 export const engineStrain = (d: Day): number | null => d.s1.engine?.strain?.value ?? null;
 
 /**
- * Cardio Load for day D (strain-load.md § Cardio Load): the day's load is its workouts' TRIMP, ATL and CTL step from a
- * zero seed, and the status reads the same day's Recovery.
+ * Cardio Load for day D (strain-load.md § Cardio Load): the day's load is its workouts' TRIMP (stage 1's, a second under two
+ * of them once), ATL and CTL step from a zero seed, and the status reads the same day's Recovery.
  */
 export function scoreCardioLoad(f: Fold, d: Day, recoveryValue: number | null): CardioLoadRow {
   const e = f.engine;
-  const load = d.cache.activities.reduce((a, x) => a + (x.engine?.trimp ?? 0), 0);
+  const load = d.s1.engine?.load ?? 0;
   push(e.loads28, load, 28);
   push(e.active42, load > 5, 42);
   const { atl, ctl } = loadStep(e, load);
@@ -645,7 +645,7 @@ function foldPulseAgeDay(f: Fold, d: Day, s: EngineSleep, data: Data) {
 
 /** Minutes of strength-type workouts that started on day D. */
 const strengthMinutes = (data: Data, d: Day) =>
-  (data.exercisesByDay.get(d.day) ?? []).filter((x) => STRENGTH_TYPES.test(x.type)).reduce((a, x) => a + (x.endTs - x.startTs) / 60, 0);
+  spanMinutes((data.exercisesByDay.get(d.day) ?? []).filter((x) => STRENGTH_TYPES.test(x.type)));
 
 // ── Journal insights (Phase 7) ──────────────────────────────────────────────
 

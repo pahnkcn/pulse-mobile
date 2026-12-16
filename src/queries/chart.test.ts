@@ -9,7 +9,7 @@ import { addDays } from "@/lib/time";
 import { runPipeline } from "@/pipeline";
 import { compareDomain, dailySeries, daySeries, runningStats, windowFor, yDomain } from "@/screens/chart/model";
 import { CHART_GROUPS, CHART_METRICS, chartDef, DAY_VIEW, getChartDay, getChartSeries } from "./chart";
-import { dayStrainOf, loadDays } from "./common";
+import { dayStartOf, dayStrainOf, loadDays } from "./common";
 import type { QueryCtx } from "./ctx";
 import { getStrain } from "./strain";
 import { getTrends } from "./trends";
@@ -143,6 +143,98 @@ describe("getChartDay", () => {
     const today = await getChartDay("strain", TODAY, ctx);
     expect(today.now).not.toBeNull();
     expect(today.xs.at(-1)!).toBeLessThanOrEqual(Math.floor(today.now!) + 1);
+  });
+
+  it("draws Day Strain as scoring stored it, so a day whose heart rate was condensed to minutes since looks the same", async () => {
+    const store = new MemoryStore();
+    await seedDemo(store, { today: TODAY, timeZone: TZ, now: NOW, days: 21 });
+    await runPipeline(store, PROFILE, { today: TODAY });
+    const old: QueryCtx = { ...ctx, store };
+    const days = Array.from({ length: 14 }, (_, k) => addDays(TODAY, -k - 6));
+    const before = await Promise.all(days.map((d) => getChartDay("strain", d, old)));
+    expect(await store.compactHr(NOW - 5 * 86_400)).toBeGreaterThan(0);
+    const after = await Promise.all(days.map((d) => getChartDay("strain", d, old)));
+    for (const [i, d] of days.entries()) {
+      expect(after[i].ys, d).toEqual(before[i].ys);
+      expect(after[i].ys.at(-1), d).toBe((await getStrain(d, old)).strain.value);
+    }
+    // From zero at the first recorded minute, then each minute's value at its end. A past day keeps its last one to
+    // midnight, today stops there, and a day without its curve yet draws nothing.
+    for (const d of [days[0], TODAY]) await store.putSeries(d, "strain", [null, null, 4, 9]);
+    const past = await getChartDay("strain", days[0], old);
+    expect([past.xs.slice(0, 4), past.ys.slice(0, 4)]).toEqual([[2, 3, 4, 5], [0, 4, 9, 9]]);
+    expect([past.xs.at(-1), past.ys.at(-1)]).toEqual([1440, 9]);
+    expect(await getChartDay("strain", TODAY, old)).toMatchObject({ xs: [2, 3, 4], ys: [0, 4, 9] });
+    await store.putSeries(days[0], "strain", []);
+    expect(await getChartDay("strain", days[0], old)).toMatchObject({ xs: [], ys: [], to: 1440 });
+  });
+
+  it("draws a flat 0% Strain line on a sleep-only HR day, and stays empty when unscored or without a curve", async () => {
+    const store = new MemoryStore();
+    const past = addDays(TODAY, -1);
+    const unscored = addDays(TODAY, -2);
+    const base: QueryCtx = { store, profile: PROFILE, timeZone: TZ, today: TODAY, now: NOW, sync: await store.getSyncState() };
+    const sessions = [past, TODAY].map((d) => {
+      const startTs = dayStartOf(base, d);
+      return {
+        id: `sleep-${d}`,
+        day: d,
+        startTs,
+        endTs: startTs + 7 * 3600,
+        isMain: true,
+        processed: true,
+        stagesStatus: null,
+        asleepMin: 420,
+        awakeMin: 0,
+        deepMin: null,
+        lightMin: null,
+        remMin: null,
+      };
+    });
+    const hr = sessions.flatMap((s) => Array.from({ length: 420 }, (_, m) => ({ ts: s.startTs + m * 60, bpm: 58 })));
+    await store.upsertSessions(sessions, []);
+    await store.putHr(hr);
+    await runPipeline(store, PROFILE, { today: TODAY });
+    const fresh: QueryCtx = { ...base, sync: await store.getSyncState() };
+
+    for (const d of [past, TODAY]) {
+      expect((await getStrain(d, fresh)).strain.value, d).toBe(0);
+      const stored = await store.getSeries(d, "strain");
+      expect(stored && stored.length > 0 && stored.every((y) => y === null), d).toBe(true);
+    }
+
+    const pastVm = await getChartDay("strain", past, fresh);
+    expect([pastVm.xs[0], pastVm.xs.at(-1), pastVm.xs.length]).toEqual([0, 1440, 1441]);
+    expect(pastVm.ys.length).toBe(pastVm.xs.length);
+    expect(pastVm.ys.every((y) => y === 0)).toBe(true);
+    const s = daySeries(pastVm, DAY_VIEW.strain.label, DAY_VIEW.strain.unit, DAY_VIEW.strain.format);
+    expect(runningStats(s, pastVm.from, pastVm.to)).toMatchObject({ start: 0, end: 0 });
+    expect(yDomain(s, pastVm.from, pastVm.to, { bars: false }).lo).toBe(0);
+
+    const todayCurve = (await store.getSeries(TODAY, "strain"))!;
+    const todayVm = await getChartDay("strain", TODAY, fresh);
+    expect([todayVm.xs[0], todayVm.xs.at(-1), todayVm.xs.length]).toEqual([0, todayCurve.length, todayCurve.length + 1]);
+    expect(todayVm.ys.every((y) => y === 0)).toBe(true);
+
+    expect(await getChartDay("strain", unscored, fresh)).toMatchObject({ xs: [], ys: [], to: 1440 });
+    await store.putSeries(past, "strain", []);
+    expect(await getChartDay("strain", past, fresh)).toMatchObject({ xs: [], ys: [], to: 1440 });
+  });
+
+  it("keeps a past day's stored Strain curve intact when it runs past dayMinutes", async () => {
+    const store = new MemoryStore();
+    const past = addDays(TODAY, -1);
+    const isolated: QueryCtx = { store, profile: PROFILE, timeZone: TZ, today: TODAY, now: NOW, sync: await store.getSyncState() };
+
+    const withDaytime: (number | null)[] = Array.from({ length: 1470 }, (_, i) => (i < 720 ? null : i < 1440 ? 6.5 : 35));
+    await store.putSeries(past, "strain", withDaytime);
+    const vm1 = await getChartDay("strain", past, isolated);
+    expect([vm1.xs[0], vm1.xs.at(-1), vm1.ys[0], vm1.ys.at(-1), vm1.to]).toEqual([720, 1470, 0, 35, 1470]);
+
+    const onlyAfterMidnight: (number | null)[] = Array.from({ length: 1470 }, (_, i) => (i < 1441 ? null : 35));
+    await store.putSeries(past, "strain", onlyAfterMidnight);
+    const vm2 = await getChartDay("strain", past, isolated);
+    expect([vm2.xs[0], vm2.xs.at(-1), vm2.ys[0], vm2.ys[1], vm2.ys.at(-1), vm2.to]).toEqual([1441, 1470, 0, 35, 35, 1470]);
   });
 
   it("shades the day's Strain Target under Day Strain", async () => {

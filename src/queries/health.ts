@@ -33,7 +33,7 @@ import {
   exercisesBetween,
 } from "./common";
 import { illnessRaised, VITAL_LABEL } from "./home";
-import { zoneBounds, zoneNote, zoneRows } from "./strain";
+import { dayZoneNote, zoneBounds, zoneRows } from "./strain";
 import { BP_TONE, getBloodPressureSummary } from "./bloodPressure";
 import type {
   ChipTone,
@@ -739,6 +739,6 @@ export async function getHeartRate(day: string, ctx: QueryCtx): Promise<HeartRat
     zoneBands: row?.s1 ? zoneBounds(row.s1.zoneLower) : [],
     maxHr: row?.s1?.maxHr ?? maxHrOf(ctx),
     zones: zoneRows(row),
-    zoneNote: zoneNote(row, ctx),
+    zoneNote: dayZoneNote(row, ctx),
   };
 }

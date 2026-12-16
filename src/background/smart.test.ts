@@ -94,7 +94,7 @@ describe("strain target reached", () => {
 
   it("reads strain and target off today's row, as a percent", () => {
     const target = { reason: null, low: 46, high: 79, base: 48, band: "green", coldStart: false, acwrRule: null } as const;
-    expect(strainOf(row(TODAY, { strain: { effort: 60, engine: { strain: { value: 112.4, steps: 9000, passiveUnits: 20000, workoutUnits: 40000 } } } as unknown as Stage1Day, strain_target: target }))).toEqual({ strain: 112.4, target: { low: 46, high: 79 } });
+    expect(strainOf(row(TODAY, { strain: { effort: 60, engine: { strain: { value: 112.4, steps: 9000, units: 60000 } } } as unknown as Stage1Day, strain_target: target }))).toEqual({ strain: 112.4, target: { low: 46, high: 79 } });
     expect(strainOf(row(TODAY, { strain_target: { reason: "calibrating" } }))).toEqual({ strain: null, target: null });
     expect(strainOf(null)).toEqual({ strain: null, target: null });
   });

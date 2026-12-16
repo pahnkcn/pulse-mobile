@@ -4,10 +4,11 @@
 import crypto from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { MemoryStore } from "@/data/memory";
-import { addDays } from "@/lib/time";
+import { zonesOf } from "@/core/engine/strain";
+import { addDays, localMidnight } from "@/lib/time";
 import { DEMO_PROFILE, SCENARIO, seedDemo } from "@/data/seed";
 import type { ScoreRow, SeriesKind } from "@/data/store";
-import type { Profile } from "@/data/types";
+import { emptyMetrics, type Exercise, type HrSample, type Profile } from "@/data/types";
 import {
   type HealthMonitorRow,
   type JournalImpactRow,
@@ -33,7 +34,7 @@ const DAY_S = 86_400;
 const NOW = Date.parse("2026-10-02T14:00:00+05:30") / 1000;
 const PROFILE: Profile = { birthDate: "1990-01-01", sex: "male", maxHr: 183, heightCm: 178, timeZone: TZ };
 const dayAt = (i: number) => new Date(Date.parse(ANCHOR) + i * DAY_S * 1000).toISOString().slice(0, 10);
-const SERIES: SeriesKind[] = ["hr", "still_hr", "stress", "energy_bank"];
+const SERIES: SeriesKind[] = ["hr", "still_hr", "strain", "stress", "energy_bank"];
 
 /** A store that counts the pipeline's writes, so a no-op run can be shown to write nothing. */
 class CountingStore extends MemoryStore {
@@ -199,13 +200,17 @@ describe("parity with the web app", () => {
     // 34: Pulse Age corrects for overlap, leaves missing factors neutral and stores the what-if plan. Version 33's value was "d67ef409b32b162f".
     // 35: Pulse Age's cardio is one Active Zone Minutes term, weighted once. Version 34's value was "d26a5f9b186528ab".
     // 36: Health Monitor's HRV is one-sided (issue #112). Version 35's value was "a9b1f080eecea71e".
-    "daily_scores.scoring_version": "35b5f90fccadfebf",
+    // 38: Day Strain counts work above the sitting pulse (docs/adr/0001) and Training Effect holds a reading up to a minute;
+    // the lines below say what each moved. Version 37's value was "35b5f90fccadfebf".
+    "daily_scores.scoring_version": "db3ece13631b6d6f",
     // Version 15: Activity Strain is the session's Banister TRIMP plus its muscular load through 5.05 · ln(1 + 0.09 · T)
     // (a seeded 45-minute strength session goes from 8.2 to 9.9 on 0–21), each activity stores its `cardioTrimp` and
     // `muscularTrimp`, and its zone seconds count Zone 1 from 40 % of the reserve. Version 14's value was "cb2d75373aaf4d20".
     // Version 19: each activity also stores its peak EPOC, the VO2max it was read on and its time by % of max HR (Training
     // Effect's inputs); every earlier field is unchanged. Version 18's value was "ea888703b987b5a2".
-    "daily_scores.activities": "630ee2607f93bac5",
+    // Version 38: only the peak EPOC and the time by % of max HR moved, as a reading now stands for up to a minute (was
+    // 10 s; the seed's come further apart). Version 37's value was "630ee2607f93bac5".
+    "daily_scores.activities": "c16583800546f037",
     "daily_scores.session_rhr_bpm": "2f808b51bd7a0bc8",
     // Version 15: only the forecast moved (it reads today's and the last 14 days' Effort); every Recovery score, input,
     // baseline and driver is unchanged. Version 14's value was "f30d80524db0f63f".
@@ -218,7 +223,8 @@ describe("parity with the web app", () => {
     // and 41 % green (was 58.6, 14 %, 37 %). Version 16's value was "238d071f788df5f8".
     // Version 29: HRV and resting HR are Fitbit's nightly HRV and the day's resting HR (dayRestingHr), baselines pooled from them. Version 28's value was "b3aa02f4aeed76aa".
     // Version 33: Recovery follows the Sleep Score's new need. Version 32's value was "d3b2d626013150ba".
-    "daily_scores.recovery": "2e9143cc3ee931db",
+    // Version 38: likewise, as the need reads the new Day Strain (1.3 points at most). Version 37's value was "2e9143cc3ee931db".
+    "daily_scores.recovery": "1a831db5e4f3d565",
     // Version 16: Sleep Performance is WHOOP's 2025 four parts (hours against the night's full need, WHOOP-style 4-day
     // consistency, efficiency against 95 %, 100 − Sleep Stress) with restorative sleep left out; rows gain `parts`,
     // `needMin`, `stressPct` and the night's `latencyMin`, `consistency` is the 4-day measure (SRI stays in `sri`), and debt
@@ -226,7 +232,9 @@ describe("parity with the web app", () => {
     // "ccb090c5c5766471".
     // Version 33: the night's need follows WHOOP's strain sigmoid and half-bank debt (fix 19); today's Sleep Performance
     // 86.4 → 77.3 (7 h 13 min asleep against a 521 min need). Version 32's value was "f145dca5e4ad925d".
-    "daily_scores.sleep": "9c998fced2d796b8",
+    // Version 38: the need reads the new Day Strain (today's Sleep Performance 77.3 → 78.6). Version 37's value was
+    // "9c998fced2d796b8".
+    "daily_scores.sleep": "0660cf732863bab1",
     // A worn day too short of heart rate for an Effort is missing, not 0 (src/pipeline/scores.ts scoreTrainingLoad): the
     // band-back day 2026-09-10 (32 samples) no longer pulls the acute load down, so from that day on the ACWR differs
     // (0.82 there, was 0.73) and the run of days restarts one day later. The web's value was "c6a22d117dfa06bc".
@@ -249,7 +257,8 @@ describe("parity with the web app", () => {
     // 42 days' ranges move (today's 9.2–11.4 is unchanged). Version 17's value was "58d9671c01a08352".
     // Version 29: follows Recovery. Version 28's value was "a2f03bec24de4bfb".
     // Version 33: follows the new Sleep Performance and Recovery. Version 32's value was "1c4d8fff1ac51dd9".
-    "daily_scores.strain_target": "5a1c117e28105c08",
+    // Version 38: its base folds the new Day Strain (today's 60.5–98.1 → 48.8–86.6). Version 37's value was "5a1c117e28105c08".
+    "daily_scores.strain_target": "2ba453ff32bbd05d",
     // Version 15: the planner's strain term reads the recalibrated Effort against its 28-day mean (2026-10-01's need 506 →
     // 502 minutes). Version 14's value was "bf57a92ddfecd8e0".
     // Version 16: need = baseline + WHOOP's patented strain sigmoid + half the debt (at most an hour) − naps, in 6.5–11 h,
@@ -257,7 +266,9 @@ describe("parity with the web app", () => {
     // now 514, WHOOP's published member average is 8 h 34 min). Version 15's value was "b1b372539fa00d58".
     // Version 33: the planner's parts read the same need now (the seed's heaviest day, 2026-09-24 at 87 %, asks 60.6 min
     // for strain and the debt cap of 60; today's plan 462 → 478 minutes). Version 32's value was "21ded9d9241c7d3c".
-    "daily_scores.sleep_planner": "1318c3c508b3c5a1",
+    // Version 38: the strain part reads the new Day Strain (2026-09-24 is now at 75 % and asks 42.1 min). Version 37's value
+    // was "1318c3c508b3c5a1".
+    "daily_scores.sleep_planner": "05e629887f07f4d1",
     // Version 16: each morning starts from 0.6 × Recovery + 0.4 × Sleep Performance, both moved by the new Sleep
     // Performance (today's start 83.6 → 81.6). Version 15's value was "f822e67fed343673".
     // Version 17: its start follows the new Recovery (today's 81.6 → 82.0). Version 16's value was "6e4699097a6c6d00".
@@ -318,13 +329,17 @@ describe("parity with the web app", () => {
     // Version 29: Training Readiness follows Recovery and HRV. Version 28's value was "bd09a22c06111df2".
     // Version 32: Training Status reads HRV Status a week sooner. Version 31's value was "b366c75557cc378a".
     // Version 33: Training Readiness follows the new Recovery. Version 32's value was "f07bb976141eaa91".
-    "daily_scores.training": "fb4c2024e66778db",
+    // Version 38: Training Effect and the Recovery Time after a workout rise where readings come over 10 s apart (3.14 →
+    // 3.43 and 22.7 → 30.4 h on average over the seed). Version 37's value was "fb4c2024e66778db".
+    "daily_scores.training": "accd2578f2d0eebe",
     // Version 16: the curve follows its start level (above). Version 15's value was "237320b091a7a358".
     // Version 17: likewise. Version 16's value was "081d84cb00f2d1a6". Version 18: the curve runs from midnight (the night's
     // recharge included) on the new rates. Version 17's value was "ea5921ebc2c6e657".
     "intraday_series.energy_bank": "8ccf48581238829f",
     "intraday_series.hr": "5ca83bb68dad9033",
     "intraday_series.still_hr": "c0bf14266ee71abd",
+    // New at version 38: Day Strain minute by minute (src/core/engine/dayLedger.ts), what the Strain chart draws.
+    "intraday_series.strain": "1f26a188053cc74b",
     "intraday_series.stress": "34660dca062d2b00",
     // Each report's training balance is the period's last ACWR, so it follows training_load. The web's was "7c7cfdf8c1583777".
     // Version 15: its Strain averages and training balance follow the recalibrated Strain. Version 14's was "1354f14bbf246252".
@@ -334,7 +349,8 @@ describe("parity with the web app", () => {
     // "60efbad5a80cb17c".
     // Version 29: HRV, resting HR and Recovery averages follow Fitbit's vitals. Version 28's value was "1d3f0b8d953960c6".
     // Version 33: sleep and Recovery averages follow the new need. Version 32's value was "f8047bb194a9f3e4".
-    reports: "0ed0219dfbb7b139",
+    // Version 38: strain, sleep and Recovery averages follow the new Day Strain. Version 37's value was "0ed0219dfbb7b139".
+    reports: "facfc0bf15200663",
   };
   const canon = (v: unknown): unknown =>
     typeof v === "number"
@@ -429,12 +445,24 @@ describe("the last 30 days", () => {
     const hard = col(dayAt(SCENARIO.shortSleep.end - 1), "sleep_planner");
     const easy = col(dayAt(SCENARIO.shortSleep.start - 2), "sleep_planner");
     if (hard.reason !== null || easy.reason !== null) throw new Error(`planner reason: ${hard.reason ?? easy.reason}`);
-    expect(hard.parts.strainMin).toBeGreaterThan(50);
+    expect(hard.parts.strainMin).toBeGreaterThan(40);
     expect(easy.parts.strainMin).toBeLessThan(5);
-    expect(hard.parts.strainMin - easy.parts.strainMin).toBeGreaterThan(50);
     expect(hard.parts.debtMin).toBe(60);
     // The night it plans is scored against the same need.
     expect(col(dayAt(SCENARIO.shortSleep.end), "sleep").needMin).toBeCloseTo(hard.needMin, 0);
+  });
+
+  it("count Day Strain from 25 bpm above the middle sitting pulse of the 14 days before", () => {
+    for (const d of last30()) {
+      const strain = col(d, "strain").engine?.strain;
+      if (!strain) continue;
+      const before = Array.from({ length: 14 }, (_, k) => rows.get(addDays(d, -k - 1))?.strain?.sittingHr).filter((v) => v != null).sort((a, b) => a - b);
+      const sitting = (before[(before.length - 1) >> 1] + before[before.length >> 1]) / 2;
+      expect(strain.line, d).toBe(Math.max(zonesOf(strain.maxHr!).lowest[0], Math.round(sitting) + 25));
+    }
+    // The first day has no day before it: its own.
+    const first = col(ANCHOR, "strain");
+    expect(first.engine!.strain!.line).toBe(Math.round(first.sittingHr!) + 25);
   });
 
   it("have Strain's effort on 0–100 whenever the band was on", () => {
@@ -620,6 +648,19 @@ describe("numbers checked by hand", () => {
     expect(col(dayAt(156), "energy_bank")).toMatchObject({ value: null, reason: "band_not_worn" });
   });
 
+  it("a workout saved by two apps counts once: Day Strain, Training Load, Pulse Age and Recovery Time stay as they are", async () => {
+    const twice = await seeded();
+    await twice.upsertExercises((await twice.allExercises()).map((e) => ({ ...e, id: `${e.id}-copy` })));
+    await run(twice);
+    for (const r of await allRows(twice)) {
+      const once = rows.get(r.day)!;
+      expect(r.activities, r.day).toHaveLength(2 * once.activities!.length);
+      for (const k of ["strain", "load"] as const) expect(r.strain!.engine![k], `${r.day} ${k}`).toEqual(once.strain!.engine![k]);
+      for (const k of ["strain_target", "healthspan", "sleep_planner"] as const) expect(r[k], `${r.day} ${k}`).toEqual(once[k]);
+      for (const k of ["activityClass", "recoveryTime"] as const) expect(r.training![k], `${r.day} ${k}`).toEqual(once.training![k]);
+    }
+  });
+
   it("reports cover each ISO week and month, the current ones partial", async () => {
     const reports = new Map((await store.getReports()).map((r) => [r.period, r.data]));
     expect(reports.get("2026-W40")).toMatchObject({ kind: "week", partial: true, start: "2026-09-28" });
@@ -784,5 +825,207 @@ describe("incremental runs", () => {
 
   it("an empty store runs to nothing", async () => {
     expect(await runPipeline(new MemoryStore(), PROFILE, { today: TODAY })).toEqual({ days: 0, stage1Reran: 0 });
+  });
+});
+
+describe("Day Strain ledger, sitting pulse and deduplication edge cases", () => {
+  const UTC_PROFILE: Profile = { ...PROFILE, timeZone: "UTC" };
+
+  it("writes series before scores so a crash before putScores recovers on the next run", async () => {
+    const s = new MemoryStore();
+    const [d1, d2] = ["2026-10-01", "2026-10-02"];
+    const [m1, m2] = [localMidnight(d1, "UTC"), localMidnight(d2, "UTC")];
+    const hr: HrSample[] = [
+      ...Array.from({ length: 60 }, (_, m) => ({ ts: m1 + (8 * 60 + m) * 60, bpm: 65 })),
+      ...Array.from({ length: 60 }, (_, m) => ({ ts: m2 + (8 * 60 + m) * 60, bpm: 105 })),
+    ];
+    await s.putHr(hr);
+    await s.upsertMetrics([emptyMetrics(d1), emptyMetrics(d2)]);
+    await runPipeline(s, UTC_PROFILE, { today: d2 });
+
+    const ownZones = { ...UTC_PROFILE, hrZones: [85, 100, 120, 140, 160] };
+    const order: string[] = [];
+    const origPutSeries = s.putSeries.bind(s);
+    const origPutScores = s.putScores.bind(s);
+    let crashed = false;
+    s.putSeries = async (day, kind, data) => {
+      if (day === d2) order.push(`series:${kind}`);
+      if (day === d2 && kind === "strain" && !crashed) {
+        crashed = true;
+        throw new Error("simulated crash before strain series write");
+      }
+      return origPutSeries(day, kind, data);
+    };
+    s.putScores = async (row) => {
+      if (row.day === d2) order.push("scores");
+      return origPutScores(row);
+    };
+
+    await expect(runPipeline(s, ownZones, { today: d2 })).rejects.toThrow("simulated crash");
+    // The crash happened before putScores, so the old key stayed and the next run finishes the day.
+    order.length = 0;
+    const recovered = await runPipeline(s, ownZones, { today: d2 });
+    expect(recovered.stage1Reran).toBeGreaterThanOrEqual(1);
+    expect(order.indexOf("series:strain")).toBeGreaterThanOrEqual(0);
+    expect(order.indexOf("series:strain")).toBeLessThan(order.indexOf("scores"));
+    const row = await s.getScores(d2);
+    const curve = await s.getSeries(d2, "strain");
+    expect(row!.strain!.engine!.strain!.value).toBeGreaterThan(0);
+    expect(curve!.at(-1)).toBe(row!.strain!.engine!.strain!.value);
+  });
+
+  it("leaves engine.strain null and omits the strain series when only pre-midnight sleep HR exists", async () => {
+    const s = new MemoryStore();
+    const [d1, d2] = ["2026-10-01", "2026-10-02"];
+    const [m1, m2] = [localMidnight(d1, "UTC"), localMidnight(d2, "UTC")];
+    await s.putHr(Array.from({ length: 55 }, (_, i) => ({ ts: m1 + 23 * 3600 + i * 60, bpm: 60 })));
+    await s.upsertSessions([
+      { id: "slp", day: d2, startTs: m1 + 23 * 3600, endTs: m2 + 3600, isMain: true, processed: true, stagesStatus: null, asleepMin: 120, awakeMin: 0, deepMin: null, lightMin: null, remMin: null },
+    ], []);
+    await s.upsertMetrics([emptyMetrics(d1), emptyMetrics(d2)]);
+    await runPipeline(s, UTC_PROFILE, { today: d2 });
+    const r2 = (await s.getScores(d2))!;
+    expect(r2.strain!.hrCount).toBe(0);
+    expect(r2.strain!.engine!.strain).toBeNull();
+    expect(await s.getSeries(d2, "strain")).toBeNull();
+  });
+
+  it("Recovery Time ignores overlapping no-HR logs, keeps slightly overlapping workouts separate, and collapses true duplicates", async () => {
+    const day = "2026-10-01";
+    const mid = localMidnight(day, "UTC");
+    const runWith = async (extra: Exercise[], hrExtra: HrSample[] = []) => {
+      const s = new MemoryStore();
+      const hr: HrSample[] = [
+        ...Array.from({ length: 2700 }, (_, i) => ({ ts: mid + 8 * 3600 + i, bpm: 165 })),
+        ...hrExtra,
+        ...Array.from({ length: 540 }, (_, m) => ({ ts: mid + (11 * 60 + m) * 60, bpm: 65 })),
+      ];
+      await s.putHr(hr);
+      await s.upsertMetrics([{ ...emptyMetrics(day), rhrBpm: 55 }]);
+      const runEx: Exercise = { id: "run1", day, startTs: mid + 8 * 3600, endTs: mid + 8 * 3600 + 2700, type: "RUNNING", name: null, calories: null, distanceM: null };
+      await s.upsertExercises([runEx, ...extra]);
+      await runPipeline(s, UTC_PROFILE, { today: day });
+      return (await s.getScores(day))!.training!.recoveryTime;
+    };
+
+    const alone = await runWith([]);
+    // A 2-hour no-HR manual walk overlapping the last 10 s of the run must not delay recovery countdown.
+    const withNoHrWalk = await runWith([
+      { id: "walk1", day, startTs: mid + 8 * 3600 + 2690, endTs: mid + 10 * 3600 + 2700, type: "WALKING", name: null, calories: null, distanceM: null },
+    ]);
+    expect(withNoHrWalk).toEqual(alone);
+
+    // A staggered duplicate of the same run (40/45 min = 89 % overlap) collapses to one rest, not double-added.
+    const dupHr = Array.from({ length: 300 }, (_, i) => ({ ts: mid + 8 * 3600 + 2700 + i, bpm: 150 }));
+    const withDup = await runWith(
+      [{ id: "run1-copy", day, startTs: mid + 8 * 3600 + 300, endTs: mid + 8 * 3600 + 3000, type: "RUNNING", name: null, calories: null, distanceM: null }],
+      dupHr,
+    );
+    expect(withDup.now).toBeLessThanOrEqual(alone.now + 0.2);
+
+    // Two distinct workouts overlapping by 1 minute (run 08:00–08:45, gym 08:44–09:44, 2 % overlap) both add recovery.
+    const gymHr = Array.from({ length: 3600 }, (_, i) => ({ ts: mid + 8 * 3600 + 2700 + i, bpm: 160 }));
+    const backToBack = await runWith(
+      [{ id: "gym1", day, startTs: mid + 8 * 3600 + 2640, endTs: mid + 8 * 3600 + 6240, type: "STRENGTH_TRAINING", name: null, calories: null, distanceM: null }],
+      gymHr,
+    );
+    const touching = await runWith(
+      [{ id: "gym1", day, startTs: mid + 8 * 3600 + 2700, endTs: mid + 8 * 3600 + 6300, type: "STRENGTH_TRAINING", name: null, calories: null, distanceM: null }],
+      gymHr,
+    );
+    expect(backToBack.now).toBeGreaterThan(alone.now + 10);
+    expect(Math.abs(backToBack.now - touching.now)).toBeLessThan(0.5);
+  });
+
+  it("a single day's duplicate strength workout does not double muscular TRIMP or inflate Recovery Time", async () => {
+    const build = async (duplicate: boolean) => {
+      const s = new MemoryStore();
+      const firstDay = "2026-08-01";
+      const days = 42;
+      const metrics = [];
+      const exs: Exercise[] = [];
+      for (let i = 0; i < days; i++) {
+        const d = addDays(firstDay, i);
+        const mid = localMidnight(d, "UTC");
+        const hr: HrSample[] = Array.from({ length: 840 }, (_, m) => ({ ts: mid + (8 * 60 + m) * 60, bpm: 70 }));
+        if (i < 41) {
+          const bpm = i < 35 ? 145 : 150;
+          for (let t = 0; t < 1800; t += 10) hr.push({ ts: mid + 18 * 3600 + t, bpm });
+          exs.push({ id: `run-${i}`, day: d, startTs: mid + 18 * 3600, endTs: mid + 18 * 3600 + 1800, type: "RUNNING", name: null, calories: null, distanceM: null });
+        } else {
+          for (let t = 0; t < 3600; t += 10) hr.push({ ts: mid + 10 * 3600 + t, bpm: 150 });
+          exs.push({ id: `str-${i}`, day: d, startTs: mid + 10 * 3600, endTs: mid + 10 * 3600 + 3600, type: "STRENGTH_TRAINING", name: null, calories: null, distanceM: null });
+          if (duplicate) exs.push({ id: `str-${i}-copy`, day: d, startTs: mid + 10 * 3600, endTs: mid + 10 * 3600 + 3600, type: "WEIGHTLIFTING", name: null, calories: null, distanceM: null });
+        }
+        await s.putHr(hr);
+        metrics.push({ ...emptyMetrics(d), rhrBpm: 55, hrvMs: 60 });
+      }
+      await s.upsertMetrics(metrics);
+      await s.upsertExercises(exs);
+      const last = addDays(firstDay, days - 1);
+      await runPipeline(s, UTC_PROFILE, { today: last });
+      return (await s.getScores(last))!;
+    };
+    const once = await build(false);
+    const twice = await build(true);
+    expect(twice.strain!.trimp).toBe(once.strain!.trimp);
+    expect(twice.training_load!.acwr).toBe(once.training_load!.acwr);
+    expect(twice.training!.recoveryTime).toEqual(once.training!.recoveryTime);
+  });
+
+  it("cascades a dirty sitting-pulse change across the next 14 days, falls back under 30 still minutes, and clears stale strain series", async () => {
+    const s = new MemoryStore();
+    const first = "2026-10-01";
+    const day = (k: number) => addDays(first, k);
+    const metrics = [];
+    // Day 0: only 20 still waking minutes (< 30 -> sittingHr null, uses wakingFloorDefault fallback).
+    // Day 1: 60 still waking minutes at 72 bpm (the sole sittingHr in the window for Days 2..15).
+    // Days 2..16: 20 still waking minutes (< 30 -> excluded from sittingHrs) + 30 moving minutes at 110 bpm.
+    // Day 17: no HR or steps, pre-seeded with a stale "strain" series that rescoring must delete.
+    for (let k = 0; k <= 17; k++) {
+      const d = day(k);
+      const mid = localMidnight(d, "UTC");
+      metrics.push({ ...emptyMetrics(d), rhrBpm: 55 });
+      if (k === 0) {
+        await s.putHr(Array.from({ length: 20 }, (_, m) => ({ ts: mid + (8 * 60 + m) * 60, bpm: 72 })));
+      } else if (k === 1) {
+        await s.putHr(Array.from({ length: 60 }, (_, m) => ({ ts: mid + (8 * 60 + m) * 60, bpm: 72 })));
+      } else if (k <= 16) {
+        await s.putHr([
+          ...Array.from({ length: 20 }, (_, m) => ({ ts: mid + (8 * 60 + m) * 60, bpm: 72 })),
+          ...Array.from({ length: 30 }, (_, m) => ({ ts: mid + (12 * 60 + m) * 60, bpm: 110 })),
+        ]);
+        await s.putSteps(Array.from({ length: 30 }, (_, m) => ({ ts: mid + (12 * 60 + m) * 60, v: 100 })));
+      }
+    }
+    await s.upsertMetrics(metrics);
+    await s.putSeries(day(17), "strain", [1, 2]);
+    await runPipeline(s, UTC_PROFILE, { today: day(17) });
+
+    // Day 0 had < 30 still minutes: sittingHr is null and line uses wakingFloorDefault (55 + 0.15 * 128 = 74.2 -> 99).
+    const r0 = (await s.getScores(day(0)))!.strain!;
+    expect(r0.sittingHr).toBeNull();
+    expect(r0.engine!.strain!.line).toBe(99);
+    // Days 2..15 read Day 1's 72 bpm -> line 97; Day 16 is 15 days after Day 1 -> fallback 99.
+    for (let k = 2; k <= 15; k++) expect((await s.getScores(day(k)))!.strain!.engine!.strain!.line, day(k)).toBe(97);
+    expect((await s.getScores(day(16)))!.strain!.engine!.strain!.line).toBe(99);
+    // Day 17 has no HR or steps: its stale "strain" series was deleted.
+    expect((await s.getScores(day(17)))!.strain!.engine!.strain).toBeNull();
+    expect(await s.getSeries(day(17), "strain")).toBeNull();
+
+    // Dirtying Day 1 with a new 90 bpm sitting pulse cascades via Stage 1's multi-pass loop to Days 2..15 only.
+    const m1 = localMidnight(day(1), "UTC");
+    await s.putHr(Array.from({ length: 60 }, (_, m) => ({ ts: m1 + (8 * 60 + m) * 60, bpm: 90 })));
+    await s.markIntradayDirty([day(1)]);
+    await runPipeline(s, UTC_PROFILE, { today: day(17) });
+    expect(lastRun.stage1Days).toContain(day(1));
+    expect(lastRun.stage1Days).not.toContain(day(0));
+    expect(lastRun.stage1Days).not.toContain(day(16));
+    for (let k = 2; k <= 15; k++) {
+      expect(lastRun.stage1Days).toContain(day(k));
+      expect((await s.getScores(day(k)))!.strain!.engine!.strain!.line, day(k)).toBe(115);
+    }
+    expect((await s.getScores(day(0)))!.strain!.engine!.strain!.line).toBe(99);
+    expect((await s.getScores(day(16)))!.strain!.engine!.strain!.line).toBe(99);
   });
 });

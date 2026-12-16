@@ -53,9 +53,12 @@ describe("EPOC from heart rate (fitted to Firstbeat's EPOC white paper, Figure 5
     const after = Array.from({ length: 10 * 12 }, (_, j) => ({ ts: 1800 + j * 5, bpm: rest + 10 }));
     const peak = peakEpoc([...run, ...after], rest, max, vo2);
     expect(Math.abs(peak - 155)).toBeLessThanOrEqual(5);
-    // Gaps count at most 10 s: a dropout is not effort.
+    // Gaps count at most a minute: a dropout is not effort.
     const gappy = [run[0], { ts: 3600, bpm: run[0].bpm }];
-    expect(peakEpoc(gappy, rest, max, vo2)).toBeLessThan(2);
+    expect(peakEpoc(gappy, rest, max, vo2)).toBe(peakEpoc([run[0], { ts: 60, bpm: run[0].bpm }], rest, max, vo2));
+    // One reading a minute, as heart rate older than 30 days is kept, peaks the same.
+    const perMinute = [...run, ...after].filter((s) => s.ts % 60 === 0);
+    expect(peakEpoc(perMinute, rest, max, vo2)).toBeCloseTo(peak, 6);
   });
 });
 

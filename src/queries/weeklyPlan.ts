@@ -2,6 +2,7 @@
 // targets (src/state/weeklyPlan.ts), with pace, streaks of weeks met and what each habit is worth on Pulse Age today.
 // The scoring is pure (src/core/algorithms/weeklyPlan.ts); this maps the Store's days into it. Pure over the Store.
 import { STRENGTH_TYPES, type HealthspanContribution } from "@/core/algorithms/healthspan";
+import { joinSpans } from "@/core/engine/context";
 import { HISTORY_WEEKS, PLAN_KEYS, weeklyPlan, type PlanDay, type PlanItem, type PlanKey, type PlanSettings, type WeekPlan } from "@/core/algorithms/weeklyPlan";
 import { i18n } from "@/i18n/config";
 import { addDays } from "@/lib/time";
@@ -71,16 +72,16 @@ export type WeeklyPlanVM = Omit<WeekPlan, "items"> & {
   items: PlanRow[];
 };
 
-/** Strength sessions per day, from the workouts in range. */
+/** Strength sessions per day, from the workouts in range; overlapping recordings of one session count once. */
 export function strengthByDay(exs: readonly ExerciseRow[]): Map<string, number> {
-  const out = new Map<string, number>();
-  for (const e of exs) if (RESISTANCE_TYPES.test(e.type)) out.set(e.day, (out.get(e.day) ?? 0) + 1);
-  return out;
+  const days = new Map<string, ExerciseRow[]>();
+  for (const e of exs) if (RESISTANCE_TYPES.test(e.type)) days.set(e.day, [...(days.get(e.day) ?? []), e]);
+  return new Map([...days].map(([day, xs]) => [day, joinSpans(xs).length]));
 }
 
 /**
- * One stored day as the plan's inputs. Zone minutes are the Pulse engine's zones (% of max HR): zones 1–3 and 4–5, every
- * minute once on any day with HR. Sleep is the night ending that morning, credited as the debt ledger does.
+ * One stored day as the plan's inputs. Zone minutes are the Pulse engine's (the Time in zones card's): zones 1–3 and 4–5,
+ * every minute once, on any day with HR. Sleep is the night ending that morning, credited as the debt ledger does.
  */
 export function planDay(r: DayRow, strengthSessions: number): PlanDay {
   const s1 = r.s1;

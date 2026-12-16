@@ -315,5 +315,7 @@
     "hrrNote": "Drop in the first 60 seconds after you stopped. Above 20 is typical for fit adults.",
     "avgChip": "avg {{value}}"
   },
-  "zoneNoteOwn": "Your own zones, set in Settings › Profile."
+  "zoneNoteOwn": "Your own zones, set in Settings › Profile.",
+  "workLine": "Outside workouts, a minute counts from {{line}} bpm: {{above}} above your usual sitting pulse.",
+  "workLineZone1": "Outside workouts, a minute counts from {{line}} bpm, where zone 1 starts."
 }

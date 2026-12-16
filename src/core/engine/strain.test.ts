@@ -30,10 +30,9 @@ describe("zones and weights", () => {
     expect(weight(190, z)).toBe(20);
     expect(zoneOf(200, z)).toBe(5);
   });
-  it("segments run start to start, capped; the passive pool drops zone 0", () => {
+  it("segments run start to start, capped", () => {
     const segs = segmentsOf([{ ts: 0, bpm: 90 }, { ts: 60, bpm: 120 }, { ts: 4000, bpm: 100 }], 1800);
-    expect(segs).toEqual([{ bpm: 90, seconds: 60 }, { bpm: 120, seconds: 1800 }]);
-    expect(units(segs, z, true)).toBeCloseTo(weight(120, z) * 1800);
+    expect(segs).toEqual([{ ts: 0, bpm: 90, seconds: 60 }, { ts: 60, bpm: 120, seconds: 1800 }]);
     expect(units(segs, z)).toBeCloseTo(weight(90, z) * 60 + weight(120, z) * 1800);
   });
 });

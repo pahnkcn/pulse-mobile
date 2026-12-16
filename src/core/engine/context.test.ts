@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contextAt, find, minuteHr, primaryOf, timeline, within } from "./context";
+import { contextAt, find, joinSpans, minuteHr, primaryOf, spanMinutes, timeline, within } from "./context";
 
 const night = { id: "n", startTs: 1000, endTs: 2000 };
 const tl = timeline({
@@ -51,6 +51,16 @@ describe("helpers", () => {
   it("within is half-open", () => {
     const xs = [10, 20, 30, 40].map((ts) => ({ ts }));
     expect(within(xs, 20, 40).map((x) => x.ts)).toEqual([20, 30]);
+  });
+  it("joins overlapping spans in any order, and keeps apart the ones that only touch", () => {
+    const spans = [{ startTs: 900, endTs: 1200 }, { startTs: 0, endTs: 600 }, { startTs: 300, endTs: 900 }, { startTs: 100, endTs: 200 }];
+    expect(joinSpans(spans)).toEqual([{ startTs: 0, endTs: 900 }, { startTs: 900, endTs: 1200 }]);
+    expect(spanMinutes(spans)).toBe(20);
+    expect(spanMinutes([])).toBe(0);
+  });
+  it("a workout inside another leaves the rest of the longer one a workout", () => {
+    const two = timeline({ sessions: [], segments: [], workouts: [{ startTs: 0, endTs: 3600 }, { startTs: 600, endTs: 1200 }] });
+    expect([0, 900, 1200, 3599, 3600].map((t) => contextAt(two, t))).toEqual(["workout", "workout", "workout", "workout", "awake"]);
   });
   it("primary: longest, then the earlier end (fix 13)", () => {
     const a = { startTs: 0, endTs: 100 };

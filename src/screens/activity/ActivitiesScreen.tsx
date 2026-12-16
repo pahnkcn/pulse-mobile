@@ -4,7 +4,7 @@ import { Trans, useTranslation } from "react-i18next"
 import { router, useLocalSearchParams } from "expo-router"
 import { dayLabel, formatValue, hmm } from "@/lib/format"
 import { activityHref, dayHref, napHref } from "@/lib/url"
-import { ACTIVITY_PAGE_DAYS, getActivities } from "@/queries/activities"
+import { ACTIVITY_PAGE_DAYS, getActivities, itemMinutes } from "@/queries/activities"
 import { SleepCard } from "@/ui/metrics/SleepCard"
 import type { ActivitiesVM } from "@/queries/types"
 import { i18n } from "@/i18n/config"
@@ -114,7 +114,6 @@ export function ActivitiesScreen() {
 /** Count, total time and average activity Strain over what the list shows. */
 function Summary({ items, days }: { items: Group["items"]; days: number }) {
   const { t } = useTranslation("strain")
-  const minutes = items.reduce((m, a) => m + (a.end - a.start) / 60_000, 0)
   const strains = items.flatMap((a) => (a.kind !== "activity" || a.strain.value === null ? [] : [a.strain.value]))
   const avg = strains.length ? strains.reduce((a, b) => a + b, 0) / strains.length : null
   const stat = (value: ReactNode, label: string) => (
@@ -130,7 +129,7 @@ function Summary({ items, days }: { items: Group["items"]; days: number }) {
       </Text>
       <Card className="flex-row gap-3 px-4">
         {stat(items.length, t("activities.statActivity", { count: items.length }))}
-        {stat(hmm(minutes), t("activities.statTime"))}
+        {stat(hmm(itemMinutes(items)), t("activities.statTime"))}
         {avg !== null && stat(<Text className="text-strain-text">{formatValue("pct", avg)}</Text>, t("activities.statAvgStrain"))}
       </Card>
     </View>

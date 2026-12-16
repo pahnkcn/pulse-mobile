@@ -53,13 +53,15 @@
     "summary": "A carga do seu dia em porcentagem: de 0 a 100 na maioria dos dias, acima de 100 em um dia muito intenso.",
     "s0Title": "O que entra",
     "s0R0Term": "Frequência cardíaca acordado",
-    "s0R0Detail": "Médias por minuto fora do sono e dos treinos registrados. Cada uma cobre o intervalo até a próxima, até 30 minutos; minutos abaixo da Zone 1 ficam de fora.",
+    "s0R0Detail": "Médias por minuto fora do sono e dos treinos registrados. Cada uma cobre o intervalo até a próxima, até 10 minutos. Um minuto conta da Zone 1 para cima e só a partir de 25 bpm acima da sua frequência cardíaca habitual sentado; abaixo disso é tempo fora das zonas.",
     "s0R1Term": "Treinos",
-    "s0R1Detail": "Toda leitura de frequência cardíaca durante um treino registrado, cada uma cobrindo o intervalo até a próxima.",
+    "s0R1Detail": "Toda leitura de frequência cardíaca durante um treino registrado, cada uma cobrindo o intervalo até a próxima. Se dois treinos se sobrepõem, o tempo em comum conta uma vez só.",
     "s0R2Term": "Passos",
-    "s0R2Detail": "Os passos que você dá acordado, fora dos treinos.",
+    "s0R2Detail": "Os passos que você dá acordado, fora dos treinos, nos minutos que ainda não contam pela frequência cardíaca.",
     "s0R3Term": "Frequência cardíaca máxima",
     "s0R3Detail": "O valor nas Configurações; senão 220 − sua idade. A Zone 1 começa em 50% dele, depois 60, 70, 80 e 90%.",
+    "s0R4Term": "Frequência cardíaca habitual sentado",
+    "s0R4Detail": "O valor do meio dos seus minutos parados durante o dia nos 14 dias anteriores; no primeiro dia, o do próprio dia.",
     "s1Title": "Como é ponderado",
     "s1P0": "Cada segundo de frequência cardíaca rende unidades conforme a zona, subindo suavemente ao longo dela: quanto mais forte o coração trabalha, mais rápido as unidades se somam.",
     "s1R0Term": "Abaixo da Zone 1",
@@ -215,7 +217,7 @@
     "s2R3Term": "Pace acima de 1,0x",
     "s2R3Detail": "Ele age como se fosse mais velho.",
     "s3Title": "Limites",
-    "s3P0": "O tempo nas zonas é calculado pelo Pulse a partir da sua frequência cardíaca, nas mesmas cinco zonas do Strain, e os minutos semanais são o seu total de 28 dias dividido por quatro. O Pulse Age precisa de 5 dos 9 fatores e é atualizado a cada domingo. Ele se baseia em estudos populacionais, não em um teste clínico do seu corpo."
+    "s3P0": "O tempo nas zonas é calculado pelo Pulse a partir da sua frequência cardíaca, nas mesmas cinco zonas e pela mesma regra do Strain, e os minutos semanais são o seu total de 28 dias dividido por quatro. O Pulse Age precisa de 5 dos 9 fatores e é atualizado a cada domingo. Ele se baseia em estudos populacionais, não em um teste clínico do seu corpo."
   },
   "stress": {
     "name": "Stress Monitor",

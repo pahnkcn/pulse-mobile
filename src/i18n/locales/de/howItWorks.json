@@ -53,13 +53,15 @@
     "summary": "Die Belastung deines Tages in Prozent: 0 bis 100 an den meisten Tagen, über 100 an einem sehr großen.",
     "s0Title": "Was einfließt",
     "s0R0Term": "Herzfrequenz im Wachzustand",
-    "s0R0Detail": "Minutenmittel außerhalb von Schlaf und erfassten Workouts. Jedes deckt die Lücke bis zum nächsten ab, bis zu 30 Minuten; Minuten unter Zone 1 bleiben außen vor.",
+    "s0R0Detail": "Minutenmittel außerhalb von Schlaf und erfassten Workouts. Jedes deckt die Lücke bis zum nächsten ab, bis zu 10 Minuten. Eine Minute zählt ab Zone 1 und erst ab 25 bpm über deinem üblichen Puls im Sitzen; darunter ist sie Zeit außerhalb der Zonen.",
     "s0R1Term": "Workouts",
-    "s0R1Detail": "Jeder Herzfrequenzwert während eines erfassten Workouts, jeweils für die Lücke bis zum nächsten.",
+    "s0R1Detail": "Jeder Herzfrequenzwert während eines erfassten Workouts, jeweils für die Lücke bis zum nächsten. Überschneiden sich zwei Workouts, zählt die gemeinsame Zeit einmal.",
     "s0R2Term": "Schritte",
-    "s0R2Detail": "Die Schritte, die du im Wachzustand außerhalb von Workouts machst.",
+    "s0R2Detail": "Die Schritte, die du im Wachzustand außerhalb von Workouts machst, in Minuten, die nicht schon über die Herzfrequenz zählen.",
     "s0R3Term": "Maximale Herzfrequenz",
     "s0R3Detail": "Der Wert in den Einstellungen; sonst 220 − dein Alter. Zone 1 beginnt bei 50% davon, dann 60, 70, 80 und 90%.",
+    "s0R4Term": "Üblicher Puls im Sitzen",
+    "s0R4Detail": "Der mittlere Wert deiner ruhigen Minuten am Tag über die 14 Tage davor; an deinem ersten Tag der dieses Tages.",
     "s1Title": "Wie gewichtet wird",
     "s1P0": "Jede Sekunde Herzfrequenz bringt je nach Zone Einheiten, die innerhalb der Zone gleichmäßig steigen: Je härter dein Herz arbeitet, desto schneller summieren sich die Einheiten.",
     "s1R0Term": "Unter Zone 1",
@@ -215,7 +217,7 @@
     "s2R3Term": "Pace über 1,0x",
     "s2R3Detail": "Er verhält sich älter.",
     "s3Title": "Grenzen",
-    "s3P0": "Die Zeit in Zonen zählt Pulse aus deiner Herzfrequenz, auf denselben fünf Zonen wie Strain, und die Wochenminuten sind deine 28-Tage-Summe geteilt durch vier. Pulse Age braucht 5 der 9 Faktoren und aktualisiert sich jeden Sonntag. Es beruht auf Bevölkerungsstudien, nicht auf einem klinischen Test deines Körpers."
+    "s3P0": "Die Zeit in Zonen zählt Pulse aus deiner Herzfrequenz, auf denselben fünf Zonen und nach derselben Regel wie Strain, und die Wochenminuten sind deine 28-Tage-Summe geteilt durch vier. Pulse Age braucht 5 der 9 Faktoren und aktualisiert sich jeden Sonntag. Es beruht auf Bevölkerungsstudien, nicht auf einem klinischen Test deines Körpers."
   },
   "stress": {
     "name": "Stress Monitor",

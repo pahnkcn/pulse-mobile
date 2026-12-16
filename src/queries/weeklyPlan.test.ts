@@ -5,12 +5,12 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { PLAN_DEFAULTS, withPlanEnabled } from "@/core/algorithms/weeklyPlan";
 import { MemoryStore } from "@/data/memory";
 import { seedDemo } from "@/data/seed";
-import type { Profile } from "@/data/types";
+import type { Exercise, Profile } from "@/data/types";
 import { addDays } from "@/lib/time";
 import { runPipeline } from "@/pipeline";
 import { exercisesBetween, loadDays } from "./common";
 import type { QueryCtx } from "./ctx";
-import { getWeeklyPlan, PLAN_KEYS, planDays, RESISTANCE_TYPES } from "./weeklyPlan";
+import { getWeeklyPlan, PLAN_KEYS, planDays, RESISTANCE_TYPES, strengthByDay } from "./weeklyPlan";
 
 const TZ = "Asia/Kolkata";
 /** A Friday; its ISO week runs 2026-09-28 to 2026-10-04. */
@@ -32,6 +32,16 @@ describe("RESISTANCE_TYPES", () => {
   it("counts strength, weights, HIIT and calisthenics, not cardio", () => {
     for (const t of ["STRENGTH_TRAINING", "WEIGHTLIFTING", "HIGH_INTENSITY_INTERVAL_TRAINING", "CALISTHENICS", "DEADLIFT"]) expect(RESISTANCE_TYPES.test(t), t).toBe(true);
     for (const t of ["RUNNING", "BIKING", "WALKING", "YOGA", "OTHER_WORKOUT"]) expect(RESISTANCE_TYPES.test(t), t).toBe(false);
+  });
+});
+
+describe("strengthByDay", () => {
+  it("counts one session saved by two apps once, and two sessions back to back as two", () => {
+    const at = (id: string, type: string, fromMin: number, toMin: number) => ({ id, type, day: TODAY, startTs: fromMin * 60, endTs: toMin * 60 }) as Exercise;
+    const sessions = (...xs: Exercise[]) => strengthByDay(xs).get(TODAY);
+    expect(sessions(at("a", "STRENGTH_TRAINING", 600, 645), at("b", "WEIGHTLIFTING", 605, 650))).toBe(1);
+    expect(sessions(at("a", "STRENGTH_TRAINING", 600, 645), at("b", "CALISTHENICS", 645, 660))).toBe(2);
+    expect(sessions(at("a", "RUNNING", 600, 645))).toBeUndefined();
   });
 });
 

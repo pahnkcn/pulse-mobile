@@ -329,5 +329,7 @@
     "hrrNote": "Queda nos primeiros 60 segundos depois que você parou. Acima de 20 é típico para adultos em forma.",
     "avgChip": "média {{value}}"
   },
-  "zoneNoteOwn": "Suas próprias zonas, definidas em Ajustes › Perfil."
+  "zoneNoteOwn": "Suas próprias zonas, definidas em Ajustes › Perfil.",
+  "workLine": "Fora dos treinos, um minuto conta a partir de {{line}} bpm: {{above}} acima da sua frequência cardíaca habitual sentado.",
+  "workLineZone1": "Fora dos treinos, um minuto conta a partir de {{line}} bpm, onde começa a zona 1."
 }

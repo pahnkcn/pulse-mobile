@@ -7,7 +7,7 @@ import { addDays } from "@/lib/time";
 import { slice } from "@/lib/yield";
 import { hrRecovery } from "@/core/scoring/hrRecovery";
 import { sessionRestingHR } from "@/core/scoring/restingHr";
-import { cardioTrimp, defaultRestingHR, effortOfTrimp, muscularTrimp, strain, wakingFloorCap, wakingFloorDefault } from "@/core/scoring/strain";
+import { cardioTrimp, defaultRestingHR, effortOfTrimp, muscularRates, muscularTrimp, strain, wakingFloorCap, wakingFloorDefault } from "@/core/scoring/strain";
 import { isWakingHourOfDay, quantile } from "@/core/scoring/stressBase";
 import type { BaselineState, HrSample } from "@/core/scoring/types";
 import { timeInZone, zones as hrZones } from "@/core/scoring/zones";
@@ -21,9 +21,10 @@ import { MODERATE_FROM_HRR } from "./intensity";
 import { carriedRestingHr, estimateRestingHr, resolveRestingHr } from "./restingHr";
 import { type EngineDayAggs, type EngineWorkout, type PipelineOptions, SCORING_VERSION, type Stage1Activity, type Stage1Day } from "./types";
 import type { Agg } from "@/core/engine/baselines";
-import { contextAt, minuteHr, timeline, within } from "@/core/engine/context";
+import { joinSpans, minuteHr, timeline, within } from "@/core/engine/context";
 import { baseline, BASELINE_DAYS } from "@/core/engine/baselines";
-import { dayStrain, epoc, hrRecovery as engineHrr, PASSIVE_GAP_S, segmentsOf, trimp, units, workoutStrain, zoneSeconds, zonesOf } from "@/core/engine/strain";
+import { dayLedger } from "@/core/engine/dayLedger";
+import { epoc, hrRecovery as engineHrr, segmentsOf, trimp, units, workoutStrain, zoneSeconds, zonesOf } from "@/core/engine/strain";
 import { dayAggregates } from "@/core/engine/days";
 import type { HrvSample } from "@/data/types";
 
@@ -31,11 +32,12 @@ import type { HrvSample } from "@/data/types";
 const MASK_BASELINE: BaselineState = { baseline: 0, spread: 1, nValid: 1, nightsSinceUpdate: 0, status: "calibrating" };
 
 /**
- * Days behind a day's waking floor (Day Strain's floor, strain.ts): the median of their own still waking heart rate on
- * the reserve. 14 days, as WHOOP's resting HR and Stress Monitor baselines (The Locker, 2024-11-21 and 2023-03-29).
+ * Days behind a day's waking floor (Effort's floor, scoring/strain.ts) and its sitting pulse (Day Strain's work line,
+ * engine/dayLedger.ts): the median of their own still waking heart rate. 14 days, as WHOOP's resting HR and Stress Monitor
+ * baselines (The Locker, 2024-11-21 and 2023-03-29).
  */
 export const WAKING_FLOOR_DAYS = 14;
-/** Still waking minutes a day needs before its own median counts toward later days' floors (calibrated). */
+/** Still waking minutes a day needs before its own median counts toward later days' (calibrated). */
 export const WAKING_FLOOR_MIN_MINUTES = 30;
 
 /** Days a measured or Fitbit VO2max is used for after its reading (Training Effect's intensity scale). */
@@ -70,9 +72,9 @@ export function wakingFloorFrom(prior: (number | null | undefined)[]): number | 
 
 /**
  * `carried`: the resting HR carried from earlier days, on a day without a daily one (restingHr.ts). `floor`: the waking
- * floor from the days before (wakingFloorFrom).
+ * floor from the days before (wakingFloorFrom). `sitting`: the sitting pulse from the days before.
  */
-function stage1Key(data: Data, day: string, opts: PipelineOptions, carried: number | null, floor: number | null, rhrBase: number | null) {
+function stage1Key(data: Data, day: string, opts: PipelineOptions, carried: number | null, floor: number | null, rhrBase: number | null, sitting: number | null) {
   const lo = data.dayStart(day);
   const hi = data.dayStart(addDays(day, 1));
   const main = data.mainOf.get(day);
@@ -92,6 +94,7 @@ function stage1Key(data: Data, day: string, opts: PipelineOptions, carried: numb
       AUTO_WORKOUT_VERSION, // mobile: a change to detection redoes every day
       vo2maxFor(data, day), // Training Effect's intensity scale (version 19)
       rhrBase, // the engine's TRIMP and EPOC rest on the 60-day resting-HR baseline (version 21)
+      sitting, // Day Strain's work line rests on it (version 38)
       opts.profile.engineMaxHr, // the engine's zones (version 25)
       // The person's own zones: setting, changing or clearing them redoes every day, as a new max HR does. Left out
       // without them, so the keys of a profile that never set any stay as they were.
@@ -159,7 +162,14 @@ export async function stage1(store: Store, data: Data, dirtyDays: string[], opts
     const b = baseline(Array.from({ length: BASELINE_DAYS }, (_, k) => rhrAggs.get(addDays(d, k - BASELINE_DAYS))), "combined");
     return b && round(b.avg, 2);
   };
-  const keyOf = (d: string) => stage1Key(data, d, opts, carriedFor(d), floorFor(d), rhrBaseFor(d));
+  // The sitting pulse: the median of the 14 days before, whole bpm. Rows of any version seed it, as they do the baseline.
+  const sittingHrs = new Map<string, number>();
+  for (const r of storedRows) if (r.strain?.sittingHr != null) sittingHrs.set(r.day, r.strain.sittingHr);
+  const sittingFor = (d: string) => {
+    const m = median(Array.from({ length: WAKING_FLOOR_DAYS }, (_, k) => sittingHrs.get(addDays(d, k - WAKING_FLOOR_DAYS))).filter((v): v is number => v != null));
+    return m === null ? null : Math.round(m);
+  };
+  const keyOf = (d: string) => stage1Key(data, d, opts, carriedFor(d), floorFor(d), rhrBaseFor(d), sittingFor(d));
   /** The days whose key changed (and the dirty ones), oldest first; sliced (src/lib/yield.ts), as a key reads every session. */
   const stale = async (withDirty: boolean) => {
     const out: string[] = [];
@@ -207,10 +217,11 @@ export async function stage1(store: Store, data: Data, dirtyDays: string[], opts
         const carried = carriedFor(b.day);
         const floor = floorFor(b.day);
         const rhrBase = rhrBaseFor(b.day);
-        const key = stage1Key(data, b.day, opts, carried, floor, rhrBase);
+        const sitting = sittingFor(b.day);
+        const key = stage1Key(data, b.day, opts, carried, floor, rhrBase, sitting);
         const segs = b.main ? segmentRows.filter((g) => g.sessionId === b.main!.id) : [];
         const r = stage1Day(data, b.day, b.start, b.end, b.main, segs, b.exs, between(hrAll, b.lo, b.hi), steps, key, carried, floor, opts);
-        const eng = engineDay(data, b, between(hrAll, b.lo, b.hi), between(hrvAll, b.lo, b.hi), segmentRows, between(stepsAll, b.start, b.end), rhrBase, r.s1.restingHr, opts);
+        const eng = engineDay(data, b, between(hrAll, b.lo, b.hi), between(hrvAll, b.lo, b.hi), segmentRows, between(stepsAll, b.start, b.end), rhrBase, r.s1, sitting, opts);
         r.s1.engine = eng.day;
         for (const a of r.activities) a.engine = eng.workouts.get(a.id);
         if (eng.day.restingHR) rhrAggs.set(b.day, eng.day.restingHR);
@@ -221,14 +232,18 @@ export async function stage1(store: Store, data: Data, dirtyDays: string[], opts
         }
         if (r.s1.wakingHrr != null) waking.set(b.day, r.s1.wakingHrr);
         else waking.delete(b.day);
+        if (r.s1.sittingHr != null) sittingHrs.set(b.day, r.s1.sittingHr);
+        else sittingHrs.delete(b.day);
         stored.set(b.day, key);
         redone.push(b.day);
-        // Stage 1 never stamps scoring_version (a new row gets 0): stage 2 does when it commits, so a crash between
-        // the stages leaves the row visibly unscored.
-        const prev = storedBy.get(b.day) ?? emptyScoreRow(b.day);
-        await store.putScores({ ...prev, strain: r.s1, activities: r.activities, sessionRhrBpm: r.sessionRhr, detected: r.detected });
+        // Series go out before the score row, whose memo key commits the day: a crash mid-write leaves the old key so
+        // the next run finishes the day. Stage 1 never stamps scoring_version (a new row gets 0): stage 2 does when it
+        // commits, so a crash between the stages leaves the row visibly unscored.
         await store.putSeries(b.day, "hr", r.hrSeries);
         await store.putSeries(b.day, "still_hr", r.still);
+        await store.putSeries(b.day, "strain", eng.curve);
+        const prev = storedBy.get(b.day) ?? emptyScoreRow(b.day);
+        await store.putScores({ ...prev, strain: r.s1, activities: r.activities, sessionRhrBpm: r.sessionRhr, detected: r.detected });
       }
       onProgress?.("stage1", redone.length, total);
     }
@@ -243,10 +258,11 @@ const r4 = (a: Agg | null): Agg | null =>
   a && { avg: round(a.avg, 4), sd: round(a.sd, 4), count: a.count, ...(a.hist && { hist: a.hist }) };
 
 /**
- * The Pulse engine's per-day work (src/core/engine): the sample-based aggregates (days.ts), Daily Strain from the waking
- * heart rate and steps and the day's workouts (strain.ts), and each workout's units, strain, TRIMP, EPOC and heart-rate
- * recovery. `rhrBase`: the 60-day resting-HR baseline TRIMP rests on (null without one: no TRIMP); EPOC falls back to
- * the day's resting HR.
+ * The Pulse engine's per-day work (src/core/engine): the sample-based aggregates (days.ts), Daily Strain and its curve
+ * (dayLedger.ts), the day's Training Load, and each workout's units, strain, TRIMP, EPOC and heart-rate recovery.
+ * `rhrBase`: the 60-day resting-HR baseline TRIMP rests on (null without one: no TRIMP); EPOC falls back to the day's
+ * resting HR. `sitting`: the sitting pulse of the days before; without any, the day's own, and until that has its half
+ * hour, where a sedentary adult's sits above the resting HR.
  */
 function engineDay(
   data: Data,
@@ -256,9 +272,10 @@ function engineDay(
   segmentRows: Segment[],
   steps: { ts: number; v: number }[],
   rhrBase: number | null,
-  dayRestingHr: number,
+  s1: Stage1Day,
+  sitting: number | null,
   opts: PipelineOptions,
-): { day: EngineDayAggs; workouts: Map<string, EngineWorkout> } {
+): { day: EngineDayAggs; curve: (number | null)[]; workouts: Map<string, EngineWorkout> } {
   const sessions = touching(data.sessions, b.lo, b.hi);
   const ids = new Set(sessions.map((s) => s.id));
   const tl = timeline({
@@ -274,17 +291,11 @@ function engineDay(
   const own = opts.profile.hrZones ?? null;
   const zones = zonesOf(maxHr, own);
   const workouts = new Map<string, EngineWorkout>();
-  let workoutUnits = 0;
-  const zoneS = [0, 0, 0, 0, 0, 0];
-  const addZones = (segs: ReturnType<typeof segmentsOf>) => zoneSeconds(segs, zones).forEach((v, k) => (zoneS[k] += v));
   for (const e of b.exs) {
-    const xs = hr.filter((s) => s.ts >= e.startTs && s.ts < e.endTs);
-    const segs = segmentsOf(xs);
-    addZones(segs);
+    const segs = segmentsOf(within(hr, e.startTs, e.endTs));
     const u = units(segs, zones);
-    workoutUnits += u;
     const t = trimp(segs, rhrBase, maxHr, sex);
-    const ep = segs.length ? epoc(segs, rhrBase ?? dayRestingHr, maxHr) : null;
+    const ep = segs.length ? epoc(segs, rhrBase ?? s1.restingHr, maxHr) : null;
     const rec = engineHrr(hr.filter((s) => s.ts >= e.startTs && s.ts < e.endTs + 120), e.endTs, zones);
     workouts.set(e.id, {
       units: round(u, 1),
@@ -296,32 +307,37 @@ function engineDay(
       hrr: rec && { drop: round(rec.drop, 1), startHr: rec.startHr, endHr: rec.endHr, startTs: rec.startTs, endTs: rec.endTs },
     });
   }
-  // The waking (passive) pool: minute heart rate labelled awake, gaps capped at 30 minutes, zone 0 left out; steps taken
-  // awake (not asleep, not in a workout).
-  const awake = within(minutes, b.start, b.end).filter((m) => contextAt(tl, m.ts) === "awake");
-  const awakeSegs = segmentsOf(awake, PASSIVE_GAP_S);
-  addZones(awakeSegs);
-  const passive = units(awakeSegs, zones, true);
-  const awakeSteps = steps.reduce((n, s) => n + (contextAt(tl, s.ts, false) === "awake" ? s.v : 0), 0);
+  const led = dayLedger({
+    start: b.start,
+    end: b.end,
+    hr,
+    steps,
+    tl,
+    workouts: b.exs,
+    zones,
+    sitting: sitting ?? s1.sittingHr ?? s1.restingHr + wakingFloorDefault * Math.max(1, s1.maxHr - s1.restingHr),
+  });
+  const load = trimp(joinSpans(b.exs).flatMap((w) => segmentsOf(within(hr, w.startTs, w.endTs))), rhrBase, maxHr, sex);
   const day: EngineDayAggs = {
     restingHRV: r4(a.restingHRV),
     averageHRV: r4(a.averageHRV),
     restingHR: r4(a.restingHR),
     inactiveHR: r4(a.inactiveHR),
     hrv: within(hrv, b.start, b.end).map((s): [number, number] => [s.ts - b.start, s.ms]),
-    strain: hr.length || awakeSteps
+    strain: led.curve.length > 0
       ? {
-          value: round(dayStrain(awakeSteps, passive + workoutUnits), 2),
-          steps: awakeSteps,
-          passiveUnits: round(passive, 1),
-          workoutUnits: round(workoutUnits, 1),
-          zoneS: zoneS.map((v) => Math.round(v)),
+          value: led.value,
+          steps: led.steps,
+          units: round(led.units, 1),
+          zoneS: led.zoneS.map((v) => Math.round(v)),
           maxHr,
+          line: led.line,
           ...(own ? { zones: [...zones.lowest] } : {}),
         }
       : null,
+    ...(load != null && { load: round(load, 2) }),
   };
-  return { day, workouts };
+  return { day, curve: led.curve, workouts };
 }
 
 /** The samples with lo <= ts < hi of a time-ordered list. */
@@ -337,6 +353,23 @@ function between<T extends { ts: number }>(xs: T[], lo: number, hi: number): T[]
     return a;
   };
   return xs.slice(first(lo), first(hi));
+}
+
+/** Muscular TRIMP over a day's workouts, counting each overlapping second once at the highest rate covering it. */
+function dayMuscularTrimp(exs: readonly Exercise[]): number {
+  const spans = exs
+    .map((e) => ({ startTs: e.startTs, endTs: e.endTs, rate: muscularRates[e.type] ?? 0 }))
+    .filter((s) => s.rate > 0 && s.endTs > s.startTs);
+  if (!spans.length) return 0;
+  const cuts = [...new Set(spans.flatMap((s) => [s.startTs, s.endTs]))].sort((a, b) => a - b);
+  let total = 0;
+  for (let i = 0; i + 1 < cuts.length; i++) {
+    const [a, b] = [cuts[i], cuts[i + 1]];
+    let rate = 0;
+    for (const s of spans) if (s.startTs <= a && s.endTs >= b && s.rate > rate) rate = s.rate;
+    total += ((b - a) / 60) * rate;
+  }
+  return total;
 }
 
 function stage1Day(
@@ -383,19 +416,17 @@ function stage1Day(
   const probe = stress({ start, end, hr: dayHr, steps, excluded, baseline: MASK_BASELINE });
   const still = probe.minutes.map((v, m) => (v == null ? null : means[m]));
   const noon = Math.min(n, 720);
-  // Day Strain's waking floor (strain.ts): the share of the reserve of this day's median still waking minute (06–22,
-  // no steps, outside sleep and workouts), which later days' floors read; this day's own floor comes from the 14 days
-  // before it, else from this median, else the default.
+  // This day's own sitting pulse: the median of its still waking minutes (06–22, no steps, outside sleep and workouts),
+  // which later days' work lines read (engine/dayLedger.ts). As a share of the reserve it is Effort's waking floor
+  // (scoring/strain.ts): this day's own floor comes from the 14 days before it, else from this median, else the default.
   const reserve = Math.max(1, maxHr - restingHr);
   const stillWaking = still.filter((v, m): v is number => v != null && isWakingHourOfDay(Math.floor(m / 60)));
-  const wakingHrr =
-    stillWaking.length >= WAKING_FLOOR_MIN_MINUTES
-      ? round(Math.min(1, Math.max(0, (quantile(stillWaking.sort((a, b) => a - b), 0.5) - restingHr) / reserve)), 4)
-      : null;
+  const sittingHr = stillWaking.length >= WAKING_FLOOR_MIN_MINUTES ? quantile(stillWaking.sort((a, b) => a - b), 0.5) : null;
+  const wakingHrr = sittingHr === null ? null : round(Math.min(1, Math.max(0, (sittingHr - restingHr) / reserve)), 4);
   const floorX = floor ?? (wakingHrr == null ? wakingFloorDefault : round(Math.min(wakingHrr, wakingFloorCap), 3));
   const inWorkout = (ts: number) => workouts.some((w) => ts >= w.start && ts <= w.end);
   const dayCardio = cardioTrimp(dayHr, maxHr, restingHr, { sex, floor: { x: floorX, exempt: inWorkout } });
-  const dayMuscular = exs.reduce((a, e) => a + muscularTrimp(e.type, (e.endTs - e.startTs) / 60), 0);
+  const dayMuscular = dayMuscularTrimp(exs);
   const dayTrimp = dayCardio == null ? null : dayCardio + dayMuscular;
   // Sleep Stress over last night's main sleep (sleepStress.ts): its asleep minutes from the stages, its heart rate per
   // minute. Only a staged night has asleep minutes to read.
@@ -424,6 +455,7 @@ function stage1Day(
     effort: dayTrimp == null ? null : effortOfTrimp(dayTrimp),
     trimp: dayTrimp == null ? null : round(dayTrimp, 2),
     wakingHrr,
+    sittingHr: r1(sittingHr),
     floorHrr: floorX,
     zoneLower: zoneSet.zones.map((z) => round(z.lower, 1)),
     zoneSeconds: dayTiz.seconds,

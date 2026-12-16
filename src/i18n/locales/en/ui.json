@@ -259,6 +259,7 @@
     "spokenAbove": "{{min}} and above bpm",
     "spokenBetween": "{{min}} to {{max}} bpm",
     "zoneAria": "{{label}} zone, {{range}}, {{duration}}, {{share}}",
+    "outsideAria": "{{label}}, {{duration}}, {{share}}",
     "shareUnder1": "under 1 percent",
     "sharePct": "{{value}} percent",
     "segmentAria": "{{label}}: {{value}}",
@@ -267,6 +268,7 @@
     "emptyRows": "No heart-rate zones yet today.",
     "emptyStacked": "No days with Recovery in this period.",
     "zone": "Zone {{n}}",
+    "outside": "Outside zones",
     "noteTitle": "Heart-rate zones"
   },
   "strainRecovery": {
@@ -283,7 +285,7 @@
     "recoveryRed": "Red, 1-33%: your body needs rest.",
     "recoveryNote": "Recovery shows from your second night and stays provisional until your data spans 60 days. A night without HRV, heart rate or processed sleep gets no score rather than a guess.",
     "strainTitle": "How Strain works",
-    "strainIntro": "Strain is the load of your day as a percent: 0 to 100 on most days, above 100 on a very big day. It builds from the time you spend in higher heart-rate zones and the steps you take while awake, and each point is harder to earn than the last.",
+    "strainIntro": "Strain is the load of your day as a percent: 0 to 100 on most days, above 100 on a very big day. It builds from the time you spend in higher heart-rate zones and the steps you take while awake, and each point is harder to earn than the last. Sitting at your usual pulse adds nothing.",
     "strainLight": "Light: up to 40%",
     "strainModerate": "Moderate: 41 - 60%",
     "strainStrenuous": "Strenuous: 61 - 79%",

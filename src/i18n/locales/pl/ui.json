@@ -269,6 +269,7 @@
     "spokenAbove": "{{min}} bpm i więcej",
     "spokenBetween": "od {{min}} do {{max}} bpm",
     "zoneAria": "Strefa {{label}}, {{range}}, {{duration}}, {{share}}",
+    "outsideAria": "{{label}}, {{duration}}, {{share}}",
     "shareUnder1": "poniżej 1 procenta",
     "sharePct": "{{value}} procent",
     "segmentAria": "{{label}}: {{value}}",
@@ -279,6 +280,7 @@
     "emptyRows": "Dziś brak stref tętna.",
     "emptyStacked": "Brak dni z Recovery w tym okresie.",
     "zone": "Zone {{n}}",
+    "outside": "Poza strefami",
     "noteTitle": "Strefy tętna"
   },
   "strainRecovery": {
@@ -297,7 +299,7 @@
     "recoveryRed": "Czerwony, 1-33%: Twoje ciało potrzebuje odpoczynku.",
     "recoveryNote": "Recovery pojawia się od drugiej nocy i jest wstępne, dopóki dane nie obejmą 60 dni. Noc bez HRV, tętna lub przetworzonego snu nie dostaje wyniku zamiast zgadywania.",
     "strainTitle": "Jak działa Strain",
-    "strainIntro": "Strain to obciążenie Twojego dnia w procentach: od 0 do 100 w większość dni, powyżej 100 w bardzo duży dzień. Rośnie z czasu spędzonego w wyższych strefach tętna i kroków wykonanych w czuwaniu, a każdy kolejny punkt jest trudniejszy do zdobycia.",
+    "strainIntro": "Strain to obciążenie Twojego dnia w procentach: od 0 do 100 w większość dni, powyżej 100 w bardzo duży dzień. Rośnie z czasu spędzonego w wyższych strefach tętna i kroków wykonanych w czuwaniu, a każdy kolejny punkt jest trudniejszy do zdobycia. Siedzenie przy zwykłym tętnie nic nie dodaje.",
     "strainLight": "Lekki: do 40%",
     "strainModerate": "Umiarkowany: 41 - 60%",
     "strainStrenuous": "Intensywny: 61 - 79%",

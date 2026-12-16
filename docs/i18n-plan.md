@@ -89,7 +89,7 @@ One per area, mirroring the source folders, so parallel workers never edit the s
 | `home` | `src/screens/home`, `src/queries/home.ts`, `homeExtras.ts` |
 | `sleep` | `src/screens/sleep`, `src/queries/sleep.ts`, `sleepGoal.ts` |
 | `recovery` | `src/screens/recovery`, `src/queries/recovery.ts` |
-| `strain` | `src/screens/strain`, `src/screens/activity`, `src/screens/workout`, `src/queries/strain.ts`, `activity.ts`, `activities.ts`, `dayStrain.ts`, `training.ts` |
+| `strain` | `src/screens/strain`, `src/screens/activity`, `src/screens/workout`, `src/queries/strain.ts`, `activity.ts`, `activities.ts`, `training.ts` |
 | `health` | `src/screens/health`, `src/queries/health.ts`, `mobileExtras.ts` |
 | `journal` | `src/screens/journal`, `src/screens/log`, `src/queries/journal*.ts`, `log.ts`, `src/lib/behaviors.ts` |
 | `trends` | `src/screens/trends`, `src/screens/chart`, `src/screens/metric`, `src/queries/trend*.ts`, `chart.ts`, `metric.ts` |

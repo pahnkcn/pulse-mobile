@@ -47,6 +47,7 @@ export type KeyStat = {
   format?: FormatKey;
 };
 
+/** `max: null`: the open top zone, or a day's time outside the zones (zone 0), which has no range. */
 export type ZoneRow = {
   zone: number;
   label: string;

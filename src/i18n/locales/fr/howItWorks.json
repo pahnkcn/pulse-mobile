@@ -53,13 +53,15 @@
     "summary": "La charge de ta journée en pourcentage : de 0 à 100 la plupart des jours, au-delà de 100 lors d’une très grosse journée.",
     "s0Title": "Ce qui entre en jeu",
     "s0R0Term": "Fréquence cardiaque éveillé",
-    "s0R0Detail": "Moyennes par minute hors sommeil et entraînements enregistrés. Chacune couvre l’écart jusqu’à la suivante, jusqu’à 30 minutes ; les minutes sous la Zone 1 sont exclues.",
+    "s0R0Detail": "Moyennes par minute hors sommeil et entraînements enregistrés. Chacune couvre l’écart jusqu’à la suivante, jusqu’à 10 minutes. Une minute compte dès la Zone 1, et seulement à partir de 25 bpm au-dessus de ton pouls habituel en position assise ; en dessous, c’est du temps hors zones.",
     "s0R1Term": "Entraînements",
-    "s0R1Detail": "Chaque relevé de fréquence cardiaque pendant un entraînement enregistré, chacun couvrant l’écart jusqu’au suivant.",
+    "s0R1Detail": "Chaque relevé de fréquence cardiaque pendant un entraînement enregistré, chacun couvrant l’écart jusqu’au suivant. Si deux entraînements se chevauchent, le temps commun compte une seule fois.",
     "s0R2Term": "Pas",
-    "s0R2Detail": "Les pas faits éveillé, hors entraînements.",
+    "s0R2Detail": "Les pas faits éveillé, hors entraînements, dans les minutes que la fréquence cardiaque ne compte pas déjà.",
     "s0R3Term": "Fréquence cardiaque max",
     "s0R3Detail": "La valeur dans Réglages ; sinon 220 − ton âge. La Zone 1 commence à 50% de cette valeur, puis 60, 70, 80 et 90%.",
+    "s0R4Term": "Pouls habituel en position assise",
+    "s0R4Detail": "La valeur du milieu de tes minutes immobiles en journée sur les 14 jours précédents ; le premier jour, celle de ce jour-là.",
     "s1Title": "Comment c’est pondéré",
     "s1P0": "Chaque seconde de fréquence cardiaque rapporte des unités selon sa zone, en montant progressivement dans la zone : plus ton cœur travaille, plus les unités s’accumulent vite.",
     "s1R0Term": "Sous la Zone 1",
@@ -215,7 +217,7 @@
     "s2R3Term": "Rythme au-dessus de 1,0x",
     "s2R3Detail": "Il se comporte plus vieux.",
     "s3Title": "Limites",
-    "s3P0": "Le temps par zone est compté par Pulse à partir de ta fréquence cardiaque, sur les mêmes cinq zones que Strain, et les minutes hebdo sont ton total sur 28 jours divisé par quatre. Pulse Age a besoin de 5 des 9 facteurs et se met à jour chaque dimanche. Il repose sur des études de population, pas sur un test clinique de ton corps."
+    "s3P0": "Le temps par zone est compté par Pulse à partir de ta fréquence cardiaque, sur les mêmes cinq zones et selon la même règle que Strain, et les minutes hebdo sont ton total sur 28 jours divisé par quatre. Pulse Age a besoin de 5 des 9 facteurs et se met à jour chaque dimanche. Il repose sur des études de population, pas sur un test clinique de ton corps."
   },
   "stress": {
     "name": "Stress Monitor",

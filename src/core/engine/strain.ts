@@ -60,22 +60,18 @@ export type Seg = { bpm: number; seconds: number };
 
 /**
  * Heart-rate segments: each reading lasts until the next one (start to start), at most `cap` seconds; the last reading
- * has no successor and adds nothing. Workouts take no cap; the day's waking heart rate caps at 30 minutes.
+ * has no successor and adds nothing. Workouts take no cap; the day's waking heart rate does (dayLedger.ts).
  */
-export function segmentsOf(xs: readonly { ts: number; bpm: number }[], cap = Infinity): Seg[] {
-  const out: Seg[] = [];
-  for (let i = 0; i + 1 < xs.length; i++) out.push({ bpm: xs[i].bpm, seconds: Math.min(cap, Math.max(0, xs[i + 1].ts - xs[i].ts)) });
+export function segmentsOf(xs: readonly { ts: number; bpm: number }[], cap = Infinity): (Seg & { ts: number })[] {
+  const out: (Seg & { ts: number })[] = [];
+  for (let i = 0; i + 1 < xs.length; i++) out.push({ ts: xs[i].ts, bpm: xs[i].bpm, seconds: Math.min(cap, Math.max(0, xs[i + 1].ts - xs[i].ts)) });
   return out;
 }
 
-/** Strain units of segments: Σ weight · seconds. `dropBelowZone1`: the day's waking (passive) pool leaves out zone 0. */
-export function units(segs: readonly Seg[], z: Zones, dropBelowZone1 = false): number {
-  let u = 0;
-  for (const s of segs) if (!(dropBelowZone1 && s.bpm >= 0 && s.bpm < z.lowest[0])) u += weight(s.bpm, z) * s.seconds;
-  return u;
-}
+/** A workout's Strain units: Σ weight · seconds over its segments. */
+export const units = (segs: readonly Seg[], z: Zones): number => segs.reduce((u, s) => u + weight(s.bpm, z) * s.seconds, 0);
 
-/** Seconds per zone 0–5 over segments (the day's zone breakdown, Pulse Age's zone minutes). */
+/** Seconds per zone 0–5 over a workout's segments. */
 export function zoneSeconds(segs: readonly Seg[], z: Zones): number[] {
   const out = [0, 0, 0, 0, 0, 0];
   for (const s of segs) out[zoneOf(s.bpm, z)] += s.seconds;
@@ -85,12 +81,9 @@ export function zoneSeconds(segs: readonly Seg[], z: Zones): number[] {
 /** Strength-type workouts (strength, weights, calisthenics, HIIT): Pulse Age's strength minutes. */
 export const STRENGTH_TYPES = /STRENGTH|WEIGHT|CALISTHENICS|HIGH_INTENSITY_INTERVAL/;
 
-/** The passive pool's gap cap, seconds. */
-export const PASSIVE_GAP_S = 1800;
-
 /**
- * Daily Strain, a percent: 16·atan(steps / 7000) + 66·atan(U / 20000), with steps taken awake and U the day's units
- * (waking heart rate above zone 1, and each workout's cardio units). 0–100 on most days, up to about 128.8.
+ * Daily Strain, a percent: 16·atan(steps / 7000) + 66·atan(U / 20000), with U the day's heart-rate units and the steps
+ * those units did not count (dayLedger.ts). 0–100 on most days, up to about 128.8.
  */
 export const dayStrain = (steps: number, u: number) => 16 * Math.atan(steps / 7000) + 66 * Math.atan(u / 20000);
 
