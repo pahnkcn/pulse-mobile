@@ -95,8 +95,8 @@ function Rows({ zones, note, noteLink, keepEmpty }: { zones: ZoneRow[]; note?: s
         {sorted.filter((z) => keepEmpty || z.seconds > 0).map((z) => {
           const below = z.zone === 0;
           const outside = below && z.max === null;
-          const range = below ? `<${z.max! + 1} bpm` : z.max === null ? `${z.min}+ bpm` : `${z.min}-${z.max} bpm`;
-          const spoken = below ? i18n.t("ui:zones.spokenUnder", { max: z.max! + 1 }) : z.max === null ? i18n.t("ui:zones.spokenAbove", { min: z.min }) : i18n.t("ui:zones.spokenBetween", { min: z.min, max: z.max });
+          const range = outside ? "" : below ? `<${z.max! + 1} bpm` : z.max === null ? `${z.min}+ bpm` : `${z.min}-${z.max} bpm`;
+          const spoken = outside ? "" : below ? i18n.t("ui:zones.spokenUnder", { max: z.max! + 1 }) : z.max === null ? i18n.t("ui:zones.spokenAbove", { min: z.min }) : i18n.t("ui:zones.spokenBetween", { min: z.min, max: z.max });
           const sh = share(z.seconds, total);
           const t = Math.round(z.seconds);
           const minutes = Math.floor(t / 60);

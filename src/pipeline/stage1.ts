@@ -7,7 +7,7 @@ import { addDays } from "@/lib/time";
 import { slice } from "@/lib/yield";
 import { hrRecovery } from "@/core/scoring/hrRecovery";
 import { sessionRestingHR } from "@/core/scoring/restingHr";
-import { cardioTrimp, defaultRestingHR, effortOfTrimp, muscularTrimp, strain, wakingFloorCap, wakingFloorDefault } from "@/core/scoring/strain";
+import { cardioTrimp, defaultRestingHR, effortOfTrimp, muscularRates, muscularTrimp, strain, wakingFloorCap, wakingFloorDefault } from "@/core/scoring/strain";
 import { isWakingHourOfDay, quantile } from "@/core/scoring/stressBase";
 import type { BaselineState, HrSample } from "@/core/scoring/types";
 import { timeInZone, zones as hrZones } from "@/core/scoring/zones";
@@ -236,13 +236,14 @@ export async function stage1(store: Store, data: Data, dirtyDays: string[], opts
         else sittingHrs.delete(b.day);
         stored.set(b.day, key);
         redone.push(b.day);
-        // Stage 1 never stamps scoring_version (a new row gets 0): stage 2 does when it commits, so a crash between
-        // the stages leaves the row visibly unscored.
-        const prev = storedBy.get(b.day) ?? emptyScoreRow(b.day);
-        await store.putScores({ ...prev, strain: r.s1, activities: r.activities, sessionRhrBpm: r.sessionRhr, detected: r.detected });
+        // Series go out before the score row, whose memo key commits the day: a crash mid-write leaves the old key so
+        // the next run finishes the day. Stage 1 never stamps scoring_version (a new row gets 0): stage 2 does when it
+        // commits, so a crash between the stages leaves the row visibly unscored.
         await store.putSeries(b.day, "hr", r.hrSeries);
         await store.putSeries(b.day, "still_hr", r.still);
         await store.putSeries(b.day, "strain", eng.curve);
+        const prev = storedBy.get(b.day) ?? emptyScoreRow(b.day);
+        await store.putScores({ ...prev, strain: r.s1, activities: r.activities, sessionRhrBpm: r.sessionRhr, detected: r.detected });
       }
       onProgress?.("stage1", redone.length, total);
     }
@@ -323,7 +324,7 @@ function engineDay(
     restingHR: r4(a.restingHR),
     inactiveHR: r4(a.inactiveHR),
     hrv: within(hrv, b.start, b.end).map((s): [number, number] => [s.ts - b.start, s.ms]),
-    strain: hr.length || led.steps
+    strain: led.curve.length > 0
       ? {
           value: led.value,
           steps: led.steps,
@@ -352,6 +353,23 @@ function between<T extends { ts: number }>(xs: T[], lo: number, hi: number): T[]
     return a;
   };
   return xs.slice(first(lo), first(hi));
+}
+
+/** Muscular TRIMP over a day's workouts, counting each overlapping second once at the highest rate covering it. */
+function dayMuscularTrimp(exs: readonly Exercise[]): number {
+  const spans = exs
+    .map((e) => ({ startTs: e.startTs, endTs: e.endTs, rate: muscularRates[e.type] ?? 0 }))
+    .filter((s) => s.rate > 0 && s.endTs > s.startTs);
+  if (!spans.length) return 0;
+  const cuts = [...new Set(spans.flatMap((s) => [s.startTs, s.endTs]))].sort((a, b) => a - b);
+  let total = 0;
+  for (let i = 0; i + 1 < cuts.length; i++) {
+    const [a, b] = [cuts[i], cuts[i + 1]];
+    let rate = 0;
+    for (const s of spans) if (s.startTs <= a && s.endTs >= b && s.rate > rate) rate = s.rate;
+    total += ((b - a) / 60) * rate;
+  }
+  return total;
 }
 
 function stage1Day(
@@ -408,7 +426,7 @@ function stage1Day(
   const floorX = floor ?? (wakingHrr == null ? wakingFloorDefault : round(Math.min(wakingHrr, wakingFloorCap), 3));
   const inWorkout = (ts: number) => workouts.some((w) => ts >= w.start && ts <= w.end);
   const dayCardio = cardioTrimp(dayHr, maxHr, restingHr, { sex, floor: { x: floorX, exempt: inWorkout } });
-  const dayMuscular = exs.reduce((a, e) => a + muscularTrimp(e.type, (e.endTs - e.startTs) / 60), 0);
+  const dayMuscular = dayMuscularTrimp(exs);
   const dayTrimp = dayCardio == null ? null : dayCardio + dayMuscular;
   // Sleep Stress over last night's main sleep (sleepStress.ts): its asleep minutes from the stages, its heart rate per
   // minute. Only a staged night has asleep minutes to read.

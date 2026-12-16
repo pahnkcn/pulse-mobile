@@ -1,6 +1,6 @@
 // A day's Strain through its one interface, on constructed days (docs/adr/0001-day-strain-counts-work-above-the-sitting-pulse.md).
 import { describe, expect, it } from "vitest";
-import { type Span, timeline } from "./context";
+import { type Span, type StageSpan, timeline } from "./context";
 import { dayLedger } from "./dayLedger";
 import { dayStrain, weight, zonesOf } from "./strain";
 
@@ -17,14 +17,22 @@ const beat = (from: number, to: number, bpm: number, every = 60): Reading[] =>
 const walk = (from: number, to: number, perMin = 110) => Array.from({ length: to - from }, (_, k) => ({ ts: at(from + k), v: perMin }));
 const span = (from: number, to: number): Span => ({ startTs: at(from), endTs: at(to) });
 
-type Day = { hr?: Reading[]; steps?: { ts: number; v: number }[]; workouts?: Span[]; asleep?: Span[]; sitting?: number; zones?: typeof Z };
-const ledger = ({ hr = [], steps = [], workouts = [], asleep = [], sitting = SITS, zones = Z }: Day) =>
+type Day = {
+  hr?: Reading[];
+  steps?: { ts: number; v: number }[];
+  workouts?: Span[];
+  asleep?: Span[];
+  segments?: (StageSpan & { sessionId: string })[];
+  sitting?: number;
+  zones?: typeof Z;
+};
+const ledger = ({ hr = [], steps = [], workouts = [], asleep = [], segments = [], sitting = SITS, zones = Z }: Day) =>
   dayLedger({
     start: at(0),
     end: at(1440),
     hr: [...hr].sort((a, b) => a.ts - b.ts),
     steps,
-    tl: timeline({ sessions: asleep.map((s, i) => ({ id: `s${i}`, ...s })), segments: [], workouts }),
+    tl: timeline({ sessions: asleep.map((s, i) => ({ id: `s${i}`, ...s })), segments, workouts }),
     workouts,
     zones,
     sitting,
@@ -69,6 +77,16 @@ describe("a minute earns points one way", () => {
     const night = ledger({ hr: beat(0, 420, 120), steps: walk(60, 90), asleep: [span(0, 420)] });
     expect(night).toMatchObject({ value: 0, steps: 0, units: 0, zoneS: [0, 0, 0, 0, 0, 0] });
   });
+
+  it("excludes steps across a 10-minute sparse waking HR hold and counts them again once the hold ends", () => {
+    const sparse = ledger({
+      hr: [{ ts: at(600), bpm: 120 }, { ts: at(615), bpm: 80 }],
+      steps: walk(600, 615, 100),
+    });
+    expect(sparse.zoneS[3]).toBe(600);
+    expect(sparse.units).toBeCloseTo(600 * weight(120, Z), 6);
+    expect(sparse.steps).toBe(500); // minutes 610..614 only (minutes 600..609 covered by HR hold)
+  });
 });
 
 describe("a recorded workout", () => {
@@ -95,6 +113,23 @@ describe("a recorded workout", () => {
     const late = ledger({ hr: [{ ts: at(590), bpm: 140 }, ...beat(598, 601, 140)], workouts: [span(595, 601)] });
     expect(late.zoneS.reduce((a, s) => a + s, 0)).toBe((5 + 2) * 60);
   });
+
+  it("does not leak workout HR into pre-workout waking seconds when starting mid-minute", () => {
+    const startTs = at(600) + 50;
+    const endTs = at(630) + 50;
+    const workoutHr = Array.from({ length: 1800 }, (_, k) => ({ ts: startTs + k, bpm: 160 }));
+    // Unworn before the workout: zero phantom pre-workout seconds or units.
+    const unworn = ledger({ hr: workoutHr, workouts: [{ startTs, endTs }] });
+    expect(unworn.zoneS[5]).toBe(1799);
+    expect(unworn.zoneS[0]).toBe(0);
+    expect(unworn.units).toBeCloseTo(1799 * weight(160, Z), 6);
+    // Sitting at 80 bpm at 10:00:10 before the 10:00:50 start: those 50 s stay outside zones (no Zone 4/5 units).
+    const sittingBefore = ledger({ hr: [{ ts: at(600) + 10, bpm: 80 }, ...workoutHr], workouts: [{ startTs, endTs }] });
+    expect(sittingBefore.zoneS[0]).toBe(50);
+    expect(sittingBefore.zoneS[5]).toBe(1799);
+    expect(sittingBefore.zoneS[4]).toBe(0);
+    expect(sittingBefore.units).toBeCloseTo(1799 * weight(160, Z), 6);
+  });
 });
 
 describe("a late reading", () => {
@@ -107,6 +142,29 @@ describe("a late reading", () => {
   it("stands until the next one inside a workout, as the person said they were working", () => {
     const lost = ledger({ hr: [...run, ...beat(660, 671, 140)], workouts: [span(600, 671)] });
     expect(inZones(lost)).toBe(70 * 60);
+  });
+  it("stops waking readings at bedtime sleep, a mid-night sleep stage, and midnight", () => {
+    // Bedtime sleep at 22:00 stops a 21:59 waking reading whose next sample is at 22:09.
+    const bedtime = ledger({
+      hr: [{ ts: at(1319), bpm: 120 }, { ts: at(1329), bpm: 60 }],
+      asleep: [span(1320, 1800)],
+    });
+    expect(bedtime.zoneS[3]).toBe(60);
+    expect(bedtime.units).toBeCloseTo(60 * weight(120, Z), 6);
+    // A brief mid-night "awake" stage [02:00, 02:02) stops at "deep" [02:02, 06:00).
+    const midNight = ledger({
+      hr: [{ ts: at(121), bpm: 120 }, { ts: at(131), bpm: 55 }],
+      asleep: [span(0, 360)],
+      segments: [
+        { sessionId: "s0", ...span(0, 120), stage: "light" },
+        { sessionId: "s0", ...span(120, 122), stage: "awake" },
+        { sessionId: "s0", ...span(122, 360), stage: "deep" },
+      ],
+    });
+    expect(midNight.zoneS[3]).toBe(60);
+    // A waking reading at 23:58 whose next sample is past midnight stops at midnight (end).
+    const midnight = ledger({ hr: [{ ts: at(1438), bpm: 120 }, { ts: at(1444), bpm: 80 }] });
+    expect(midnight.zoneS[3]).toBe(120);
   });
 });
 
@@ -143,6 +201,28 @@ describe("the curve", () => {
     expect(curve).toHaveLength(1440);
     expect(zoneS.reduce((a, s) => a + s, 0)).toBe(50 * 60 - 5);
     expect(curve.at(-1)).toBe(value);
+  });
+
+  it("clamps a post-midnight workout without daytime HR to the day's last minute, and keeps a pre-midnight workout", () => {
+    const postWithSteps = ledger({
+      hr: beat(1440, 1470, 140, 5),
+      steps: walk(720, 750, 100),
+      workouts: [span(1435, 1470)],
+    });
+    expect(postWithSteps.curve).toHaveLength(1440);
+    expect(postWithSteps.curve.at(-1)).toBe(postWithSteps.value);
+    expect(postWithSteps.value).toBeCloseTo(dayStrain(3000, (30 * 60 - 5) * weight(140, Z)), 2);
+
+    const postOnly = ledger({ hr: beat(1441, 1470, 140, 5), workouts: [span(1435, 1470)] });
+    expect(postOnly.curve).toHaveLength(1440);
+    expect(postOnly.curve.at(-1)).toBe(postOnly.value);
+    expect(postOnly.value).toBeGreaterThan(35);
+
+    const beforeStart = ledger({ hr: beat(-30, -5, 140, 5), workouts: [span(-30, -5)] });
+    expect(beforeStart.curve).toHaveLength(1);
+    expect(beforeStart.curve[0]).toBe(beforeStart.value);
+    expect(beforeStart.zoneS[4]).toBe(25 * 60 - 5);
+    expect(beforeStart.value).toBeGreaterThan(30);
   });
 
   it("has steps alone on a day without heart rate, and nothing on an empty one", () => {

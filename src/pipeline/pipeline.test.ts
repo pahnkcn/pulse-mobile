@@ -5,10 +5,10 @@ import crypto from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { MemoryStore } from "@/data/memory";
 import { zonesOf } from "@/core/engine/strain";
-import { addDays } from "@/lib/time";
+import { addDays, localMidnight } from "@/lib/time";
 import { DEMO_PROFILE, SCENARIO, seedDemo } from "@/data/seed";
 import type { ScoreRow, SeriesKind } from "@/data/store";
-import type { Profile } from "@/data/types";
+import { emptyMetrics, type Exercise, type HrSample, type Profile } from "@/data/types";
 import {
   type HealthMonitorRow,
   type JournalImpactRow,
@@ -825,5 +825,207 @@ describe("incremental runs", () => {
 
   it("an empty store runs to nothing", async () => {
     expect(await runPipeline(new MemoryStore(), PROFILE, { today: TODAY })).toEqual({ days: 0, stage1Reran: 0 });
+  });
+});
+
+describe("Day Strain ledger, sitting pulse and deduplication edge cases", () => {
+  const UTC_PROFILE: Profile = { ...PROFILE, timeZone: "UTC" };
+
+  it("writes series before scores so a crash before putScores recovers on the next run", async () => {
+    const s = new MemoryStore();
+    const [d1, d2] = ["2026-10-01", "2026-10-02"];
+    const [m1, m2] = [localMidnight(d1, "UTC"), localMidnight(d2, "UTC")];
+    const hr: HrSample[] = [
+      ...Array.from({ length: 60 }, (_, m) => ({ ts: m1 + (8 * 60 + m) * 60, bpm: 65 })),
+      ...Array.from({ length: 60 }, (_, m) => ({ ts: m2 + (8 * 60 + m) * 60, bpm: 105 })),
+    ];
+    await s.putHr(hr);
+    await s.upsertMetrics([emptyMetrics(d1), emptyMetrics(d2)]);
+    await runPipeline(s, UTC_PROFILE, { today: d2 });
+
+    const ownZones = { ...UTC_PROFILE, hrZones: [85, 100, 120, 140, 160] };
+    const order: string[] = [];
+    const origPutSeries = s.putSeries.bind(s);
+    const origPutScores = s.putScores.bind(s);
+    let crashed = false;
+    s.putSeries = async (day, kind, data) => {
+      if (day === d2) order.push(`series:${kind}`);
+      if (day === d2 && kind === "strain" && !crashed) {
+        crashed = true;
+        throw new Error("simulated crash before strain series write");
+      }
+      return origPutSeries(day, kind, data);
+    };
+    s.putScores = async (row) => {
+      if (row.day === d2) order.push("scores");
+      return origPutScores(row);
+    };
+
+    await expect(runPipeline(s, ownZones, { today: d2 })).rejects.toThrow("simulated crash");
+    // The crash happened before putScores, so the old key stayed and the next run finishes the day.
+    order.length = 0;
+    const recovered = await runPipeline(s, ownZones, { today: d2 });
+    expect(recovered.stage1Reran).toBeGreaterThanOrEqual(1);
+    expect(order.indexOf("series:strain")).toBeGreaterThanOrEqual(0);
+    expect(order.indexOf("series:strain")).toBeLessThan(order.indexOf("scores"));
+    const row = await s.getScores(d2);
+    const curve = await s.getSeries(d2, "strain");
+    expect(row!.strain!.engine!.strain!.value).toBeGreaterThan(0);
+    expect(curve!.at(-1)).toBe(row!.strain!.engine!.strain!.value);
+  });
+
+  it("leaves engine.strain null and omits the strain series when only pre-midnight sleep HR exists", async () => {
+    const s = new MemoryStore();
+    const [d1, d2] = ["2026-10-01", "2026-10-02"];
+    const [m1, m2] = [localMidnight(d1, "UTC"), localMidnight(d2, "UTC")];
+    await s.putHr(Array.from({ length: 55 }, (_, i) => ({ ts: m1 + 23 * 3600 + i * 60, bpm: 60 })));
+    await s.upsertSessions([
+      { id: "slp", day: d2, startTs: m1 + 23 * 3600, endTs: m2 + 3600, isMain: true, processed: true, stagesStatus: null, asleepMin: 120, awakeMin: 0, deepMin: null, lightMin: null, remMin: null },
+    ], []);
+    await s.upsertMetrics([emptyMetrics(d1), emptyMetrics(d2)]);
+    await runPipeline(s, UTC_PROFILE, { today: d2 });
+    const r2 = (await s.getScores(d2))!;
+    expect(r2.strain!.hrCount).toBe(0);
+    expect(r2.strain!.engine!.strain).toBeNull();
+    expect(await s.getSeries(d2, "strain")).toBeNull();
+  });
+
+  it("Recovery Time ignores overlapping no-HR logs, keeps slightly overlapping workouts separate, and collapses true duplicates", async () => {
+    const day = "2026-10-01";
+    const mid = localMidnight(day, "UTC");
+    const runWith = async (extra: Exercise[], hrExtra: HrSample[] = []) => {
+      const s = new MemoryStore();
+      const hr: HrSample[] = [
+        ...Array.from({ length: 2700 }, (_, i) => ({ ts: mid + 8 * 3600 + i, bpm: 165 })),
+        ...hrExtra,
+        ...Array.from({ length: 540 }, (_, m) => ({ ts: mid + (11 * 60 + m) * 60, bpm: 65 })),
+      ];
+      await s.putHr(hr);
+      await s.upsertMetrics([{ ...emptyMetrics(day), rhrBpm: 55 }]);
+      const runEx: Exercise = { id: "run1", day, startTs: mid + 8 * 3600, endTs: mid + 8 * 3600 + 2700, type: "RUNNING", name: null, calories: null, distanceM: null };
+      await s.upsertExercises([runEx, ...extra]);
+      await runPipeline(s, UTC_PROFILE, { today: day });
+      return (await s.getScores(day))!.training!.recoveryTime;
+    };
+
+    const alone = await runWith([]);
+    // A 2-hour no-HR manual walk overlapping the last 10 s of the run must not delay recovery countdown.
+    const withNoHrWalk = await runWith([
+      { id: "walk1", day, startTs: mid + 8 * 3600 + 2690, endTs: mid + 10 * 3600 + 2700, type: "WALKING", name: null, calories: null, distanceM: null },
+    ]);
+    expect(withNoHrWalk).toEqual(alone);
+
+    // A staggered duplicate of the same run (40/45 min = 89 % overlap) collapses to one rest, not double-added.
+    const dupHr = Array.from({ length: 300 }, (_, i) => ({ ts: mid + 8 * 3600 + 2700 + i, bpm: 150 }));
+    const withDup = await runWith(
+      [{ id: "run1-copy", day, startTs: mid + 8 * 3600 + 300, endTs: mid + 8 * 3600 + 3000, type: "RUNNING", name: null, calories: null, distanceM: null }],
+      dupHr,
+    );
+    expect(withDup.now).toBeLessThanOrEqual(alone.now + 0.2);
+
+    // Two distinct workouts overlapping by 1 minute (run 08:00–08:45, gym 08:44–09:44, 2 % overlap) both add recovery.
+    const gymHr = Array.from({ length: 3600 }, (_, i) => ({ ts: mid + 8 * 3600 + 2700 + i, bpm: 160 }));
+    const backToBack = await runWith(
+      [{ id: "gym1", day, startTs: mid + 8 * 3600 + 2640, endTs: mid + 8 * 3600 + 6240, type: "STRENGTH_TRAINING", name: null, calories: null, distanceM: null }],
+      gymHr,
+    );
+    const touching = await runWith(
+      [{ id: "gym1", day, startTs: mid + 8 * 3600 + 2700, endTs: mid + 8 * 3600 + 6300, type: "STRENGTH_TRAINING", name: null, calories: null, distanceM: null }],
+      gymHr,
+    );
+    expect(backToBack.now).toBeGreaterThan(alone.now + 10);
+    expect(Math.abs(backToBack.now - touching.now)).toBeLessThan(0.5);
+  });
+
+  it("a single day's duplicate strength workout does not double muscular TRIMP or inflate Recovery Time", async () => {
+    const build = async (duplicate: boolean) => {
+      const s = new MemoryStore();
+      const firstDay = "2026-08-01";
+      const days = 42;
+      const metrics = [];
+      const exs: Exercise[] = [];
+      for (let i = 0; i < days; i++) {
+        const d = addDays(firstDay, i);
+        const mid = localMidnight(d, "UTC");
+        const hr: HrSample[] = Array.from({ length: 840 }, (_, m) => ({ ts: mid + (8 * 60 + m) * 60, bpm: 70 }));
+        if (i < 41) {
+          const bpm = i < 35 ? 145 : 150;
+          for (let t = 0; t < 1800; t += 10) hr.push({ ts: mid + 18 * 3600 + t, bpm });
+          exs.push({ id: `run-${i}`, day: d, startTs: mid + 18 * 3600, endTs: mid + 18 * 3600 + 1800, type: "RUNNING", name: null, calories: null, distanceM: null });
+        } else {
+          for (let t = 0; t < 3600; t += 10) hr.push({ ts: mid + 10 * 3600 + t, bpm: 150 });
+          exs.push({ id: `str-${i}`, day: d, startTs: mid + 10 * 3600, endTs: mid + 10 * 3600 + 3600, type: "STRENGTH_TRAINING", name: null, calories: null, distanceM: null });
+          if (duplicate) exs.push({ id: `str-${i}-copy`, day: d, startTs: mid + 10 * 3600, endTs: mid + 10 * 3600 + 3600, type: "WEIGHTLIFTING", name: null, calories: null, distanceM: null });
+        }
+        await s.putHr(hr);
+        metrics.push({ ...emptyMetrics(d), rhrBpm: 55, hrvMs: 60 });
+      }
+      await s.upsertMetrics(metrics);
+      await s.upsertExercises(exs);
+      const last = addDays(firstDay, days - 1);
+      await runPipeline(s, UTC_PROFILE, { today: last });
+      return (await s.getScores(last))!;
+    };
+    const once = await build(false);
+    const twice = await build(true);
+    expect(twice.strain!.trimp).toBe(once.strain!.trimp);
+    expect(twice.training_load!.acwr).toBe(once.training_load!.acwr);
+    expect(twice.training!.recoveryTime).toEqual(once.training!.recoveryTime);
+  });
+
+  it("cascades a dirty sitting-pulse change across the next 14 days, falls back under 30 still minutes, and clears stale strain series", async () => {
+    const s = new MemoryStore();
+    const first = "2026-10-01";
+    const day = (k: number) => addDays(first, k);
+    const metrics = [];
+    // Day 0: only 20 still waking minutes (< 30 -> sittingHr null, uses wakingFloorDefault fallback).
+    // Day 1: 60 still waking minutes at 72 bpm (the sole sittingHr in the window for Days 2..15).
+    // Days 2..16: 20 still waking minutes (< 30 -> excluded from sittingHrs) + 30 moving minutes at 110 bpm.
+    // Day 17: no HR or steps, pre-seeded with a stale "strain" series that rescoring must delete.
+    for (let k = 0; k <= 17; k++) {
+      const d = day(k);
+      const mid = localMidnight(d, "UTC");
+      metrics.push({ ...emptyMetrics(d), rhrBpm: 55 });
+      if (k === 0) {
+        await s.putHr(Array.from({ length: 20 }, (_, m) => ({ ts: mid + (8 * 60 + m) * 60, bpm: 72 })));
+      } else if (k === 1) {
+        await s.putHr(Array.from({ length: 60 }, (_, m) => ({ ts: mid + (8 * 60 + m) * 60, bpm: 72 })));
+      } else if (k <= 16) {
+        await s.putHr([
+          ...Array.from({ length: 20 }, (_, m) => ({ ts: mid + (8 * 60 + m) * 60, bpm: 72 })),
+          ...Array.from({ length: 30 }, (_, m) => ({ ts: mid + (12 * 60 + m) * 60, bpm: 110 })),
+        ]);
+        await s.putSteps(Array.from({ length: 30 }, (_, m) => ({ ts: mid + (12 * 60 + m) * 60, v: 100 })));
+      }
+    }
+    await s.upsertMetrics(metrics);
+    await s.putSeries(day(17), "strain", [1, 2]);
+    await runPipeline(s, UTC_PROFILE, { today: day(17) });
+
+    // Day 0 had < 30 still minutes: sittingHr is null and line uses wakingFloorDefault (55 + 0.15 * 128 = 74.2 -> 99).
+    const r0 = (await s.getScores(day(0)))!.strain!;
+    expect(r0.sittingHr).toBeNull();
+    expect(r0.engine!.strain!.line).toBe(99);
+    // Days 2..15 read Day 1's 72 bpm -> line 97; Day 16 is 15 days after Day 1 -> fallback 99.
+    for (let k = 2; k <= 15; k++) expect((await s.getScores(day(k)))!.strain!.engine!.strain!.line, day(k)).toBe(97);
+    expect((await s.getScores(day(16)))!.strain!.engine!.strain!.line).toBe(99);
+    // Day 17 has no HR or steps: its stale "strain" series was deleted.
+    expect((await s.getScores(day(17)))!.strain!.engine!.strain).toBeNull();
+    expect(await s.getSeries(day(17), "strain")).toBeNull();
+
+    // Dirtying Day 1 with a new 90 bpm sitting pulse cascades via Stage 1's multi-pass loop to Days 2..15 only.
+    const m1 = localMidnight(day(1), "UTC");
+    await s.putHr(Array.from({ length: 60 }, (_, m) => ({ ts: m1 + (8 * 60 + m) * 60, bpm: 90 })));
+    await s.markIntradayDirty([day(1)]);
+    await runPipeline(s, UTC_PROFILE, { today: day(17) });
+    expect(lastRun.stage1Days).toContain(day(1));
+    expect(lastRun.stage1Days).not.toContain(day(0));
+    expect(lastRun.stage1Days).not.toContain(day(16));
+    for (let k = 2; k <= 15; k++) {
+      expect(lastRun.stage1Days).toContain(day(k));
+      expect((await s.getScores(day(k)))!.strain!.engine!.strain!.line, day(k)).toBe(115);
+    }
+    expect((await s.getScores(day(0)))!.strain!.engine!.strain!.line).toBe(99);
+    expect((await s.getScores(day(16)))!.strain!.engine!.strain!.line).toBe(99);
   });
 });

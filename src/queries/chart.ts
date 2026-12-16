@@ -274,8 +274,9 @@ export async function getChartDay(view: DayView, day: string, ctx: QueryCtx): Pr
     const s1 = row?.s1 ?? null;
     const curve = series ?? [];
     const first = curve.findIndex((y) => y !== null);
-    const last = day === today ? curve.length : Math.round((dayStartOf(ctx, addDays(day, 1)) - start) / 60);
-    const xs = first < 0 ? [] : Array.from({ length: last - first + 1 }, (_, k) => first + k);
+    const startAt = first >= 0 ? first : curve.length > 0 && s1?.engine?.strain?.value === 0 ? 0 : -1;
+    const last = day === today ? curve.length : Math.max(curve.length, Math.round((dayStartOf(ctx, addDays(day, 1)) - start) / 60));
+    const xs = startAt < 0 ? [] : Array.from({ length: last - startAt + 1 }, (_, k) => startAt + k);
     const spans = await daySpans(ctx, row, day, start);
     const target = row?.strainTarget;
     return {
@@ -283,7 +284,7 @@ export async function getChartDay(view: DayView, day: string, ctx: QueryCtx): Pr
       // A day the clocks went back has 25 hours: its Strain's last point (the day's Strain) stays in view.
       to: Math.max(1440, xs.at(-1) ?? 0),
       xs,
-      ys: xs.map((x) => (x === first ? 0 : curve[Math.min(x, curve.length) - 1])),
+      ys: xs.map((x) => (x === startAt ? 0 : (curve[Math.min(x, curve.length) - 1] ?? 0))),
       spans: spansOf(spans),
       now: day === today && s1?.lastHrTs != null ? m(ms(s1.lastHrTs)) : null,
       band: target && target.reason === null ? { lo: target.low, hi: target.high } : null,

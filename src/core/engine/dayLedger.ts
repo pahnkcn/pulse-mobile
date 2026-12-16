@@ -1,7 +1,7 @@
 // A day's Strain as a ledger: what each stretch of the day adds, every second at most once
 // (docs/adr/0001-day-strain-counts-work-above-the-sitting-pulse.md). Nothing else adds the day up: stage 1 stores the
 // result with its curve, and the Strain chart draws that curve, so it always ends on the day's value.
-import { contextAt, joinSpans, minuteHr, type Span, type Timeline, within } from "./context";
+import { contextAt, joinSpans, type Span, type Timeline, within } from "./context";
 import { dayStrain, segmentsOf, weight, zoneOf, type Zones } from "./strain";
 
 /** The work line's distance above the sitting pulse, bpm: an ordinary walk clears it, light housework does not. */
@@ -25,6 +25,33 @@ export type DayLedger = {
   /** Day Strain after each minute of the day, to the minute of its last reading; null before anything is recorded. */
   curve: (number | null)[];
 };
+
+/**
+ * Per-minute mean heart rate of awake samples only. Minutes with only non-awake samples stay as endpoints (`bpm: NaN`)
+ * so a waking reading right before a workout or sleep still ends cleanly in `segmentsOf` without mixing non-awake
+ * samples into it.
+ */
+function awakeMinuteHr(hr: readonly { ts: number; bpm: number }[], tl: Timeline): { ts: number; bpm: number }[] {
+  const out: { ts: number; bpm: number }[] = [];
+  let cur = NaN;
+  let sum = 0;
+  let n = 0;
+  for (const s of hr) {
+    const m = s.ts - (((s.ts % 60) + 60) % 60);
+    if (m !== cur) {
+      if (!Number.isNaN(cur)) out.push({ ts: cur, bpm: n ? sum / n : NaN });
+      cur = m;
+      sum = 0;
+      n = 0;
+    }
+    if (contextAt(tl, s.ts) === "awake") {
+      sum += s.bpm;
+      n++;
+    }
+  }
+  if (!Number.isNaN(cur)) out.push({ ts: cur, bpm: n ? sum / n : NaN });
+  return out;
+}
 
 /**
  * The day [start, end), unix seconds: its workouts' heart rate in full (a second under two of them once), the waking
@@ -60,13 +87,16 @@ export function dayLedger({
   const spans = joinSpans(workouts);
   for (const w of spans) for (const g of segmentsOf(within(hr, w.startTs, w.endTs))) addHr(g.ts, g.bpm, g.seconds, true);
 
-  // A waking minute stands until the next minute with a reading, the next workout or READING_HOLD_S, whichever is first.
+  // A waking minute stands until the next minute with a reading, any non-awake stretch (workout or sleep), the day's
+  // end or READING_HOLD_S, whichever is first.
+  const stops = joinSpans([...spans, ...tl.workouts, ...tl.exercise, ...tl.unspecified, ...tl.stages.filter((g) => g.stage !== "awake")]);
   const worked: Span[] = [];
   let k = 0;
-  for (const g of segmentsOf(minuteHr(hr), READING_HOLD_S)) {
-    if (g.ts < start || g.ts >= end || contextAt(tl, g.ts) !== "awake") continue;
-    while (k < spans.length && spans[k].startTs <= g.ts) k++;
-    const seconds = Math.min(g.seconds, (spans[k]?.startTs ?? Infinity) - g.ts);
+  for (const g of segmentsOf(awakeMinuteHr(hr, tl), READING_HOLD_S)) {
+    if (g.ts < start || g.ts >= end || !Number.isFinite(g.bpm) || contextAt(tl, g.ts) !== "awake") continue;
+    while (k < stops.length && stops[k].startTs <= g.ts) k++;
+    const seconds = Math.min(g.seconds, (stops[k]?.startTs ?? end) - g.ts, end - g.ts);
+    if (seconds <= 0) continue;
     const counts = g.bpm >= line;
     addHr(g.ts, g.bpm, seconds, counts);
     if (counts) worked.push({ startTs: g.ts, endTs: g.ts + seconds });
@@ -87,8 +117,8 @@ export function dayLedger({
   let units = 0;
   let i = 0;
   // The last minute takes everything left: steps can arrive past the last reading, and a workout can run past midnight.
-  const last = hr.findLast((s) => s.ts >= start && s.ts < end)?.ts ?? entries.at(-1)?.ts;
-  const minutes = last === undefined ? 0 : Math.floor((last - start) / 60) + 1;
+  const rawLast = hr.findLast((s) => s.ts >= start && s.ts < end)?.ts ?? entries.at(-1)?.ts;
+  const minutes = rawLast === undefined ? 0 : Math.floor((Math.min(end - 1, Math.max(start, rawLast)) - start) / 60) + 1;
   for (let m = 1; m <= minutes; m++) {
     for (; i < entries.length && (m === minutes || entries[i].ts < start + m * 60); i++) {
       steps += entries[i].steps;
