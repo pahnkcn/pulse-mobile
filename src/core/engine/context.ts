@@ -17,6 +17,20 @@ export type Timeline = { stages: StageSpan[]; unspecified: Span[]; workouts: Spa
 const byStartEndStage = (a: StageSpan, b: StageSpan) => a.startTs - b.startTs || a.endTs - b.endTs || (a.stage < b.stage ? -1 : a.stage > b.stage ? 1 : 0);
 const byStart = (a: Span, b: Span) => a.startTs - b.startTs || a.endTs - b.endTs;
 
+/** Spans in time order, overlapping ones joined, so a second two of them cover counts once. Touching ones stay apart. */
+export function joinSpans(xs: readonly Span[]): Span[] {
+  const out: Span[] = [];
+  for (const { startTs, endTs } of [...xs].sort(byStart)) {
+    const last = out.at(-1);
+    if (last && startTs < last.endTs) last.endTs = Math.max(last.endTs, endTs);
+    else out.push({ startTs, endTs });
+  }
+  return out;
+}
+
+/** Minutes the spans cover, a minute under two of them once. */
+export const spanMinutes = (xs: readonly Span[]): number => joinSpans(xs).reduce((a, s) => a + (s.endTs - s.startTs) / 60, 0);
+
 /**
  * Sleep sessions with their stage segments, workouts, and (optionally) exercise windows. A session without segments
  * counts as unstaged sleep over its whole span, as the study's asleepUnspecified stage; staged segments win over it.
@@ -31,7 +45,7 @@ export function timeline(input: {
   return {
     stages: input.segments.map((g) => ({ startTs: g.startTs, endTs: g.endTs, stage: g.stage })).sort(byStartEndStage),
     unspecified: input.sessions.filter((s) => !staged.has(s.id)).map((s) => ({ startTs: s.startTs, endTs: s.endTs })).sort(byStart),
-    workouts: input.workouts.map((w) => ({ startTs: w.startTs, endTs: w.endTs })).sort(byStart),
+    workouts: joinSpans(input.workouts),
     exercise: (input.exercise ?? []).map((w) => ({ startTs: w.startTs, endTs: w.endTs })).sort(byStart),
   };
 }

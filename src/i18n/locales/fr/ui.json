@@ -264,6 +264,7 @@
     "spokenAbove": "{{min}} bpm et plus",
     "spokenBetween": "{{min}} à {{max}} bpm",
     "zoneAria": "Zone {{label}}, {{range}}, {{duration}}, {{share}}",
+    "outsideAria": "{{label}}, {{duration}}, {{share}}",
     "shareUnder1": "moins de 1 pour cent",
     "sharePct": "{{value}} pour cent",
     "segmentAria": "{{label}} : {{value}}",
@@ -273,6 +274,7 @@
     "emptyRows": "Pas encore de zones de fréquence cardiaque aujourd’hui.",
     "emptyStacked": "Aucun jour avec Recovery sur cette période.",
     "zone": "Zone {{n}}",
+    "outside": "Hors zones",
     "noteTitle": "Zones de fréquence cardiaque"
   },
   "strainRecovery": {
@@ -290,7 +292,7 @@
     "recoveryRed": "Rouge, 1-33% : ton corps a besoin de repos.",
     "recoveryNote": "Recovery s’affiche dès ta deuxième nuit et reste provisoire tant que tes données ne couvrent pas 60 jours. Une nuit sans HRV, fréquence cardiaque ou sommeil traité n’a pas de score plutôt qu’une estimation au hasard.",
     "strainTitle": "Comment fonctionne Strain",
-    "strainIntro": "Strain est la charge de ta journée en pourcentage : de 0 à 100 la plupart des jours, au-delà de 100 lors d’une très grosse journée. Il se construit à partir du temps passé dans les zones de fréquence cardiaque élevées et des pas faits éveillé, et chaque point est plus dur à gagner que le précédent.",
+    "strainIntro": "Strain est la charge de ta journée en pourcentage : de 0 à 100 la plupart des jours, au-delà de 100 lors d’une très grosse journée. Il se construit à partir du temps passé dans les zones de fréquence cardiaque élevées et des pas faits éveillé, et chaque point est plus dur à gagner que le précédent. Rester assis à ton pouls habituel n’ajoute rien.",
     "strainLight": "Léger : jusqu’à 40%",
     "strainModerate": "Modéré : 41 - 60%",
     "strainStrenuous": "Intense : 61 - 79%",

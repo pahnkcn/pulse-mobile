@@ -103,7 +103,7 @@ describe("targetCrossing", () => {
 describe("workoutSetup", () => {
   type Row = Pick<DayRow, "s1" | "strainTarget" | "recovery">;
   const s1 = (restingHr: number, units: number | null, hrCount = 500) =>
-    ({ restingHr, maxHr: 185, hrCount, engine: units == null ? {} : { strain: { value: 40, steps: 5000, passiveUnits: units - 1000, workoutUnits: 1000 } } }) as unknown as DayRow["s1"];
+    ({ restingHr, maxHr: 185, hrCount, engine: units == null ? {} : { strain: { value: 40, steps: 5000, units } } }) as unknown as DayRow["s1"];
 
   it("reads today's resting and max HR, Strain inputs, target and Recovery", () => {
     const rows = new Map<string, Row>([
@@ -117,6 +117,11 @@ describe("workoutSetup", () => {
       ],
     ]);
     expect(workoutSetup(rows, "2026-10-07", 190)).toEqual({ restingHr: 52, maxHr: 185, base: { units: 9000, steps: 5000 }, target: [40, 60], recovery: 71, synced: true, sex: "male" });
+  });
+
+  it("has no base on a day stored before its units were, until the rescore", () => {
+    const old = { restingHr: 52, maxHr: 185, hrCount: 500, engine: { strain: { value: 40, steps: 5000 } } } as unknown as DayRow["s1"];
+    expect(workoutSetup(new Map<string, Row>([["2026-10-07", { s1: old, strainTarget: null, recovery: null }]]), "2026-10-07", 190).base).toBeNull();
   });
 
   it("falls back to the week's resting HR and the profile's max before today has a row", () => {

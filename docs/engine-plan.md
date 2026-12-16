@@ -156,6 +156,13 @@ seed), Target Strain (fold `B·0.75 + v·0.25`, recovery factor, bounds), heart-
 (fix 1). UI: the strain ring and every strain chart move to the percent scale (decision above): `src/ui` dials,
 `StrainRecoveryChart`, Strain screen, Home dials, Trends. Copy says "Strain 42 %".
 
+Done 2026-12-16 (SCORING_VERSION 38): Daily Strain leaves the study on purpose
+(`docs/adr/0001-day-strain-counts-work-above-the-sitting-pulse.md`). Outside a workout a minute counts only from the work
+line, 25 bpm above the person's own sitting pulse, or Zone 1 when that is higher; a minute the heart counts adds no steps,
+a second under two workouts counts once, and a late waking reading stands for at most 10 minutes. `src/core/engine/dayLedger.ts`
+adds the day up once; stage 1 stores its curve (the `strain` series) and the Strain chart draws it. Training Effect holds a
+reading for up to a minute, so it no longer drops once heart rate older than 30 days is kept per minute.
+
 ### Phase 5: Stress and Energy Bank
 
 `recovery-stress-energy.md` § Stress and § Energy Bank: 6-minute slots on the local grid (fix 15), per-slot heart

@@ -15,7 +15,10 @@ import { InfoButton } from "../shells/InfoButton";
 import { SECONDARY_ROW } from "../Card";
 import { BAR_CORNERS } from "@/ui/radius";
 
-/** `zone` 0-5 orders the rows (0 is time under Zone 1: `min` 0, `max` the bpm below Zone 1); `label` names it ("Zone 1"). */
+/**
+ * `zone` 0-5 orders the rows; `label` names it ("Zone 1"). 0 is a workout's time under Zone 1 (`min` 0, `max` the bpm below
+ * Zone 1), or a day's time outside the zones, which has no range (`max` null).
+ */
 export type ZoneRow = {
   zone: number;
   label: string;
@@ -91,6 +94,7 @@ function Rows({ zones, note, noteLink, keepEmpty }: { zones: ZoneRow[]; note?: s
             (owner, 2026-12-06): an unreached zone is left out on every page. */}
         {sorted.filter((z) => keepEmpty || z.seconds > 0).map((z) => {
           const below = z.zone === 0;
+          const outside = below && z.max === null;
           const range = below ? `<${z.max! + 1} bpm` : z.max === null ? `${z.min}+ bpm` : `${z.min}-${z.max} bpm`;
           const spoken = below ? i18n.t("ui:zones.spokenUnder", { max: z.max! + 1 }) : z.max === null ? i18n.t("ui:zones.spokenAbove", { min: z.min }) : i18n.t("ui:zones.spokenBetween", { min: z.min, max: z.max });
           const sh = share(z.seconds, total);
@@ -103,12 +107,12 @@ function Rows({ zones, note, noteLink, keepEmpty }: { zones: ZoneRow[]; note?: s
             <View
               key={z.zone}
               accessible
-              accessibilityLabel={i18n.t("ui:zones.zoneAria", { label: z.label, range: spoken, duration: durationWords(minutes), share: sh === "<1%" ? i18n.t("ui:zones.shareUnder1") : i18n.t("ui:zones.sharePct", { value: sh.replace("%", "") }) })}
+              accessibilityLabel={i18n.t(outside ? "ui:zones.outsideAria" : "ui:zones.zoneAria", { label: z.label, range: spoken, duration: durationWords(minutes), share: sh === "<1%" ? i18n.t("ui:zones.shareUnder1") : i18n.t("ui:zones.sharePct", { value: sh.replace("%", "") }) })}
               className={cn(SECONDARY_ROW, "gap-2 px-3 py-2.5", !z.seconds && "opacity-40")}
             >
               <View className="flex-row items-baseline gap-2">
                 <Text className={cn(LABEL)}>{z.label}</Text>
-                <Text className={cn(LABEL, "font-numeric text-muted-foreground")}>{range}</Text>
+                {!outside && <Text className={cn(LABEL, "font-numeric text-muted-foreground")}>{range}</Text>}
                 {/* The share in the zone's colour, 0% included; Zones 0 and 1 stay white. */}
                 <Text className={cn(LABEL, "font-numeric tabular-nums", color && z.zone > 1 ? color.text : "text-foreground")}>{sh}</Text>
                 <Text className="ml-auto font-numeric text-lg font-bold leading-6 tabular-nums">
@@ -180,7 +184,8 @@ export function ZoneBars(p: ZoneBarsProps) {
   );
 }
 
-export function ZoneBarsSkeleton({ variant }: { variant: "rows" | "stacked" }) {
+/** `day`: a whole day's rows, whose lowest is its time outside the zones. */
+export function ZoneBarsSkeleton({ variant, day }: { variant: "rows" | "stacked"; day?: boolean }) {
   if (variant === "rows")
     return (
       // Each zone row's own box: the real zone name, bars for range and time, the hatched track.
@@ -188,7 +193,7 @@ export function ZoneBarsSkeleton({ variant }: { variant: "rows" | "stacked" }) {
         {[5, 4, 3, 2, 1, 0].map((k) => (
           <View key={k} className={cn(SECONDARY_ROW, "gap-2 px-3 py-2.5")}>
             <View className="flex-row items-center gap-3">
-              <Text className={LABEL}>{i18n.t("ui:zones.zone", { n: k })}</Text>
+              <Text className={LABEL}>{day && !k ? i18n.t("ui:zones.outside") : i18n.t("ui:zones.zone", { n: k })}</Text>
               <SkeletonText className="w-20" />
               <SkeletonText className="ml-auto w-14" lh={24} fs={18} />
             </View>

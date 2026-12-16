@@ -315,5 +315,7 @@
     "hrrNote": "Abfall in den ersten 60 Sekunden nach dem Stopp. Über 20 ist bei fitten Erwachsenen typisch.",
     "avgChip": "Ø {{value}}"
   },
-  "zoneNoteOwn": "Deine eigenen Zonen, festgelegt unter Einstellungen › Profil."
+  "zoneNoteOwn": "Deine eigenen Zonen, festgelegt unter Einstellungen › Profil.",
+  "workLine": "Außerhalb von Workouts zählt eine Minute ab {{line}} bpm: {{above}} über deinem üblichen Puls im Sitzen.",
+  "workLineZone1": "Außerhalb von Workouts zählt eine Minute ab {{line}} bpm, dem Beginn von Zone 1."
 }

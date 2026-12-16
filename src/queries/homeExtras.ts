@@ -8,7 +8,7 @@ import { EXTRA_METRICS, type ExtraKey, type ExtraMetric } from "@/lib/extraMetri
 import type { ReasonCode } from "@/lib/reasons";
 import { addDays } from "@/lib/time";
 import { metricHref, trendHref } from "@/lib/url";
-import { activityKind, type DayRow, exercisesBetween, finite, hrReason, loadDays, maybe, priorStats, recoveryMetric, sleepMetric, dayStrainOf, vitalReason, vo2Of } from "./common";
+import { activityKind, type DayRow, exercisesBetween, finite, hrReason, loadDays, maybe, priorStats, recoveryMetric, sleepMetric, dayStrainOf, vitalReason, vo2Of, workoutMinutes } from "./common";
 import type { QueryCtx } from "./ctx";
 import { getStress } from "./health";
 import { worn, zoneSum } from "./trendView";
@@ -41,11 +41,8 @@ const spec = (
 };
 
 /** Strength-workout minutes per day over [from, to]. */
-async function strengthMinutes(ctx: QueryCtx, from: string, to: string): Promise<Map<string, number>> {
-  const out = new Map<string, number>();
-  for (const e of await exercisesBetween(ctx, from, to)) if (activityKind(e.type) === "strength") out.set(e.day, (out.get(e.day) ?? 0) + (e.endTs - e.startTs) / 60);
-  return out;
-}
+const strengthMinutes = async (ctx: QueryCtx, from: string, to: string) =>
+  workoutMinutes((await exercisesBetween(ctx, from, to)).filter((e) => activityKind(e.type) === "strength"));
 
 /** A daily pick summed over the 7 days ending on the row's day; null when none of them has a value. */
 const weekly = (rows: Map<string, DayRow>, pick: (r: DayRow) => number | null | undefined) => (r: DayRow) => {

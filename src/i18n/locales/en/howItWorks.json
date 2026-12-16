@@ -53,13 +53,15 @@
     "summary": "The load of your day as a percent: 0 to 100 on most days, above 100 on a very big one.",
     "s0Title": "What goes in",
     "s0R0Term": "Heart rate while awake",
-    "s0R0Detail": "Minute averages outside sleep and recorded workouts. Each covers the gap to the next one, up to 30 minutes; minutes below Zone 1 are left out.",
+    "s0R0Detail": "Minute averages outside sleep and recorded workouts. Each covers the gap to the next one, up to 10 minutes. A minute counts from Zone 1 up, and only from 25 bpm above your usual sitting pulse; below that it is time outside the zones.",
     "s0R1Term": "Workouts",
-    "s0R1Detail": "Every heart-rate reading during a recorded workout, each covering the gap to the next one.",
+    "s0R1Detail": "Every heart-rate reading during a recorded workout, each covering the gap to the next one. Time under two overlapping workouts counts once.",
     "s0R2Term": "Steps",
-    "s0R2Detail": "The steps you take while awake, outside workouts.",
+    "s0R2Detail": "The steps you take while awake, outside workouts, in minutes your heart rate does not already count.",
     "s0R3Term": "Max heart rate",
     "s0R3Detail": "The value in Settings; else 220 − your age. Zone 1 starts at 50% of it, then 60, 70, 80 and 90%.",
+    "s0R4Term": "Usual sitting pulse",
+    "s0R4Detail": "The middle value of your still daytime minutes over the 14 days before; on your first day, that day’s own.",
     "s1Title": "How it is weighted",
     "s1P0": "Each second of heart rate earns units by its zone, rising smoothly across the zone: the harder your heart works, the faster units add up.",
     "s1R0Term": "Below Zone 1",
@@ -215,7 +217,7 @@
     "s2R3Term": "Pace above 1.0x",
     "s2R3Detail": "It behaves older.",
     "s3Title": "Limits",
-    "s3P0": "Time in zones is counted by Pulse from your heart rate, on the same five zones as Strain, and weekly minutes are your 28-day total divided by four. Pulse Age needs 5 of the 9 factors and updates each Sunday. It rests on population studies, not a clinical test of your body."
+    "s3P0": "Time in zones is counted by Pulse from your heart rate, on the same five zones and by the same rule as Strain, and weekly minutes are your 28-day total divided by four. Pulse Age needs 5 of the 9 factors and updates each Sunday. It rests on population studies, not a clinical test of your body."
   },
   "stress": {
     "name": "Stress Monitor",

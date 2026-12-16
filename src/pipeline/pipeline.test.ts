@@ -4,6 +4,7 @@
 import crypto from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { MemoryStore } from "@/data/memory";
+import { zonesOf } from "@/core/engine/strain";
 import { addDays } from "@/lib/time";
 import { DEMO_PROFILE, SCENARIO, seedDemo } from "@/data/seed";
 import type { ScoreRow, SeriesKind } from "@/data/store";
@@ -33,7 +34,7 @@ const DAY_S = 86_400;
 const NOW = Date.parse("2026-10-02T14:00:00+05:30") / 1000;
 const PROFILE: Profile = { birthDate: "1990-01-01", sex: "male", maxHr: 183, heightCm: 178, timeZone: TZ };
 const dayAt = (i: number) => new Date(Date.parse(ANCHOR) + i * DAY_S * 1000).toISOString().slice(0, 10);
-const SERIES: SeriesKind[] = ["hr", "still_hr", "stress", "energy_bank"];
+const SERIES: SeriesKind[] = ["hr", "still_hr", "strain", "stress", "energy_bank"];
 
 /** A store that counts the pipeline's writes, so a no-op run can be shown to write nothing. */
 class CountingStore extends MemoryStore {
@@ -199,13 +200,17 @@ describe("parity with the web app", () => {
     // 34: Pulse Age corrects for overlap, leaves missing factors neutral and stores the what-if plan. Version 33's value was "d67ef409b32b162f".
     // 35: Pulse Age's cardio is one Active Zone Minutes term, weighted once. Version 34's value was "d26a5f9b186528ab".
     // 36: Health Monitor's HRV is one-sided (issue #112). Version 35's value was "a9b1f080eecea71e".
-    "daily_scores.scoring_version": "35b5f90fccadfebf",
+    // 38: Day Strain counts work above the sitting pulse (docs/adr/0001) and Training Effect holds a reading up to a minute;
+    // the lines below say what each moved. Version 37's value was "35b5f90fccadfebf".
+    "daily_scores.scoring_version": "db3ece13631b6d6f",
     // Version 15: Activity Strain is the session's Banister TRIMP plus its muscular load through 5.05 · ln(1 + 0.09 · T)
     // (a seeded 45-minute strength session goes from 8.2 to 9.9 on 0–21), each activity stores its `cardioTrimp` and
     // `muscularTrimp`, and its zone seconds count Zone 1 from 40 % of the reserve. Version 14's value was "cb2d75373aaf4d20".
     // Version 19: each activity also stores its peak EPOC, the VO2max it was read on and its time by % of max HR (Training
     // Effect's inputs); every earlier field is unchanged. Version 18's value was "ea888703b987b5a2".
-    "daily_scores.activities": "630ee2607f93bac5",
+    // Version 38: only the peak EPOC and the time by % of max HR moved, as a reading now stands for up to a minute (was
+    // 10 s; the seed's come further apart). Version 37's value was "630ee2607f93bac5".
+    "daily_scores.activities": "c16583800546f037",
     "daily_scores.session_rhr_bpm": "2f808b51bd7a0bc8",
     // Version 15: only the forecast moved (it reads today's and the last 14 days' Effort); every Recovery score, input,
     // baseline and driver is unchanged. Version 14's value was "f30d80524db0f63f".
@@ -218,7 +223,8 @@ describe("parity with the web app", () => {
     // and 41 % green (was 58.6, 14 %, 37 %). Version 16's value was "238d071f788df5f8".
     // Version 29: HRV and resting HR are Fitbit's nightly HRV and the day's resting HR (dayRestingHr), baselines pooled from them. Version 28's value was "b3aa02f4aeed76aa".
     // Version 33: Recovery follows the Sleep Score's new need. Version 32's value was "d3b2d626013150ba".
-    "daily_scores.recovery": "2e9143cc3ee931db",
+    // Version 38: likewise, as the need reads the new Day Strain (1.3 points at most). Version 37's value was "2e9143cc3ee931db".
+    "daily_scores.recovery": "1a831db5e4f3d565",
     // Version 16: Sleep Performance is WHOOP's 2025 four parts (hours against the night's full need, WHOOP-style 4-day
     // consistency, efficiency against 95 %, 100 − Sleep Stress) with restorative sleep left out; rows gain `parts`,
     // `needMin`, `stressPct` and the night's `latencyMin`, `consistency` is the 4-day measure (SRI stays in `sri`), and debt
@@ -226,7 +232,9 @@ describe("parity with the web app", () => {
     // "ccb090c5c5766471".
     // Version 33: the night's need follows WHOOP's strain sigmoid and half-bank debt (fix 19); today's Sleep Performance
     // 86.4 → 77.3 (7 h 13 min asleep against a 521 min need). Version 32's value was "f145dca5e4ad925d".
-    "daily_scores.sleep": "9c998fced2d796b8",
+    // Version 38: the need reads the new Day Strain (today's Sleep Performance 77.3 → 78.6). Version 37's value was
+    // "9c998fced2d796b8".
+    "daily_scores.sleep": "0660cf732863bab1",
     // A worn day too short of heart rate for an Effort is missing, not 0 (src/pipeline/scores.ts scoreTrainingLoad): the
     // band-back day 2026-09-10 (32 samples) no longer pulls the acute load down, so from that day on the ACWR differs
     // (0.82 there, was 0.73) and the run of days restarts one day later. The web's value was "c6a22d117dfa06bc".
@@ -249,7 +257,8 @@ describe("parity with the web app", () => {
     // 42 days' ranges move (today's 9.2–11.4 is unchanged). Version 17's value was "58d9671c01a08352".
     // Version 29: follows Recovery. Version 28's value was "a2f03bec24de4bfb".
     // Version 33: follows the new Sleep Performance and Recovery. Version 32's value was "1c4d8fff1ac51dd9".
-    "daily_scores.strain_target": "5a1c117e28105c08",
+    // Version 38: its base folds the new Day Strain (today's 60.5–98.1 → 48.8–86.6). Version 37's value was "5a1c117e28105c08".
+    "daily_scores.strain_target": "2ba453ff32bbd05d",
     // Version 15: the planner's strain term reads the recalibrated Effort against its 28-day mean (2026-10-01's need 506 →
     // 502 minutes). Version 14's value was "bf57a92ddfecd8e0".
     // Version 16: need = baseline + WHOOP's patented strain sigmoid + half the debt (at most an hour) − naps, in 6.5–11 h,
@@ -257,7 +266,9 @@ describe("parity with the web app", () => {
     // now 514, WHOOP's published member average is 8 h 34 min). Version 15's value was "b1b372539fa00d58".
     // Version 33: the planner's parts read the same need now (the seed's heaviest day, 2026-09-24 at 87 %, asks 60.6 min
     // for strain and the debt cap of 60; today's plan 462 → 478 minutes). Version 32's value was "21ded9d9241c7d3c".
-    "daily_scores.sleep_planner": "1318c3c508b3c5a1",
+    // Version 38: the strain part reads the new Day Strain (2026-09-24 is now at 75 % and asks 42.1 min). Version 37's value
+    // was "1318c3c508b3c5a1".
+    "daily_scores.sleep_planner": "05e629887f07f4d1",
     // Version 16: each morning starts from 0.6 × Recovery + 0.4 × Sleep Performance, both moved by the new Sleep
     // Performance (today's start 83.6 → 81.6). Version 15's value was "f822e67fed343673".
     // Version 17: its start follows the new Recovery (today's 81.6 → 82.0). Version 16's value was "6e4699097a6c6d00".
@@ -318,13 +329,17 @@ describe("parity with the web app", () => {
     // Version 29: Training Readiness follows Recovery and HRV. Version 28's value was "bd09a22c06111df2".
     // Version 32: Training Status reads HRV Status a week sooner. Version 31's value was "b366c75557cc378a".
     // Version 33: Training Readiness follows the new Recovery. Version 32's value was "f07bb976141eaa91".
-    "daily_scores.training": "fb4c2024e66778db",
+    // Version 38: Training Effect and the Recovery Time after a workout rise where readings come over 10 s apart (3.14 →
+    // 3.43 and 22.7 → 30.4 h on average over the seed). Version 37's value was "fb4c2024e66778db".
+    "daily_scores.training": "accd2578f2d0eebe",
     // Version 16: the curve follows its start level (above). Version 15's value was "237320b091a7a358".
     // Version 17: likewise. Version 16's value was "081d84cb00f2d1a6". Version 18: the curve runs from midnight (the night's
     // recharge included) on the new rates. Version 17's value was "ea5921ebc2c6e657".
     "intraday_series.energy_bank": "8ccf48581238829f",
     "intraday_series.hr": "5ca83bb68dad9033",
     "intraday_series.still_hr": "c0bf14266ee71abd",
+    // New at version 38: Day Strain minute by minute (src/core/engine/dayLedger.ts), what the Strain chart draws.
+    "intraday_series.strain": "1f26a188053cc74b",
     "intraday_series.stress": "34660dca062d2b00",
     // Each report's training balance is the period's last ACWR, so it follows training_load. The web's was "7c7cfdf8c1583777".
     // Version 15: its Strain averages and training balance follow the recalibrated Strain. Version 14's was "1354f14bbf246252".
@@ -334,7 +349,8 @@ describe("parity with the web app", () => {
     // "60efbad5a80cb17c".
     // Version 29: HRV, resting HR and Recovery averages follow Fitbit's vitals. Version 28's value was "1d3f0b8d953960c6".
     // Version 33: sleep and Recovery averages follow the new need. Version 32's value was "f8047bb194a9f3e4".
-    reports: "0ed0219dfbb7b139",
+    // Version 38: strain, sleep and Recovery averages follow the new Day Strain. Version 37's value was "0ed0219dfbb7b139".
+    reports: "facfc0bf15200663",
   };
   const canon = (v: unknown): unknown =>
     typeof v === "number"
@@ -429,12 +445,24 @@ describe("the last 30 days", () => {
     const hard = col(dayAt(SCENARIO.shortSleep.end - 1), "sleep_planner");
     const easy = col(dayAt(SCENARIO.shortSleep.start - 2), "sleep_planner");
     if (hard.reason !== null || easy.reason !== null) throw new Error(`planner reason: ${hard.reason ?? easy.reason}`);
-    expect(hard.parts.strainMin).toBeGreaterThan(50);
+    expect(hard.parts.strainMin).toBeGreaterThan(40);
     expect(easy.parts.strainMin).toBeLessThan(5);
-    expect(hard.parts.strainMin - easy.parts.strainMin).toBeGreaterThan(50);
     expect(hard.parts.debtMin).toBe(60);
     // The night it plans is scored against the same need.
     expect(col(dayAt(SCENARIO.shortSleep.end), "sleep").needMin).toBeCloseTo(hard.needMin, 0);
+  });
+
+  it("count Day Strain from 25 bpm above the middle sitting pulse of the 14 days before", () => {
+    for (const d of last30()) {
+      const strain = col(d, "strain").engine?.strain;
+      if (!strain) continue;
+      const before = Array.from({ length: 14 }, (_, k) => rows.get(addDays(d, -k - 1))?.strain?.sittingHr).filter((v) => v != null).sort((a, b) => a - b);
+      const sitting = (before[(before.length - 1) >> 1] + before[before.length >> 1]) / 2;
+      expect(strain.line, d).toBe(Math.max(zonesOf(strain.maxHr!).lowest[0], Math.round(sitting) + 25));
+    }
+    // The first day has no day before it: its own.
+    const first = col(ANCHOR, "strain");
+    expect(first.engine!.strain!.line).toBe(Math.round(first.sittingHr!) + 25);
   });
 
   it("have Strain's effort on 0–100 whenever the band was on", () => {
@@ -618,6 +646,19 @@ describe("numbers checked by hand", () => {
     expect(col(dayAt(120), "energy_bank").value).toBeTypeOf("number");
     expect(await store.getSeries(dayAt(156), "energy_bank")).toBeNull();
     expect(col(dayAt(156), "energy_bank")).toMatchObject({ value: null, reason: "band_not_worn" });
+  });
+
+  it("a workout saved by two apps counts once: Day Strain, Training Load, Pulse Age and Recovery Time stay as they are", async () => {
+    const twice = await seeded();
+    await twice.upsertExercises((await twice.allExercises()).map((e) => ({ ...e, id: `${e.id}-copy` })));
+    await run(twice);
+    for (const r of await allRows(twice)) {
+      const once = rows.get(r.day)!;
+      expect(r.activities, r.day).toHaveLength(2 * once.activities!.length);
+      for (const k of ["strain", "load"] as const) expect(r.strain!.engine![k], `${r.day} ${k}`).toEqual(once.strain!.engine![k]);
+      for (const k of ["strain_target", "healthspan", "sleep_planner"] as const) expect(r[k], `${r.day} ${k}`).toEqual(once[k]);
+      for (const k of ["activityClass", "recoveryTime"] as const) expect(r.training![k], `${r.day} ${k}`).toEqual(once.training![k]);
+    }
   });
 
   it("reports cover each ISO week and month, the current ones partial", async () => {

@@ -35,10 +35,12 @@ export function workoutSetup(
   let restingHr = s1?.restingHr ?? null;
   for (let k = 1; restingHr === null && k <= 7; k++) restingHr = rows.get(addDays(today, -k))?.s1?.restingHr ?? null;
   const t = row?.strainTarget;
+  const strain = s1?.engine?.strain;
   return {
     restingHr: restingHr ?? defaultRestingHR,
     maxHr: s1?.maxHr ?? fallbackMaxHr,
-    base: s1?.engine?.strain ? { units: s1.engine.strain.passiveUnits + s1.engine.strain.workoutUnits, steps: s1.engine.strain.steps, maxHr: s1.engine.strain.maxHr } : null,
+    // A day stored before version 38 has no total units until the rescore that follows the update reaches it.
+    base: strain?.units != null ? { units: strain.units, steps: strain.steps, maxHr: strain.maxHr } : null,
     target: t && t.reason === null ? [t.low, t.high] : null,
     recovery: row?.recovery?.value ?? null,
     synced: !!s1 && s1.hrCount > 0,

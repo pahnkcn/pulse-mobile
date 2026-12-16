@@ -343,5 +343,7 @@
     "hrrNote": "Spadek w pierwszych 60 sekundach po zatrzymaniu się. Powyżej 20 jest typowe dla sprawnych dorosłych.",
     "avgChip": "śr. {{value}}"
   },
-  "zoneNoteOwn": "Twoje własne strefy, ustawione w Ustawienia › Profil."
+  "zoneNoteOwn": "Twoje własne strefy, ustawione w Ustawienia › Profil.",
+  "workLine": "Poza treningami minuta liczy się od {{line}} bpm: {{above}} powyżej Twojego zwykłego tętna na siedząco.",
+  "workLineZone1": "Poza treningami minuta liczy się od {{line}} bpm, czyli od początku strefy 1."
 }

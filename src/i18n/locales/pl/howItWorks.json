@@ -53,13 +53,15 @@
     "summary": "Obciążenie Twojego dnia w procentach: od 0 do 100 w większość dni, powyżej 100 w bardzo duży.",
     "s0Title": "Co wchodzi",
     "s0R0Term": "Tętno w czuwaniu",
-    "s0R0Detail": "Średnie z minut poza snem i zapisanymi treningami. Każda obejmuje przerwę do następnej, do 30 minut; minuty poniżej Zone 1 są pomijane.",
+    "s0R0Detail": "Średnie z minut poza snem i zapisanymi treningami. Każda obejmuje przerwę do następnej, do 10 minut. Minuta liczy się od Zone 1 i dopiero od 25 bpm powyżej Twojego zwykłego tętna na siedząco; poniżej to czas poza strefami.",
     "s0R1Term": "Treningi",
-    "s0R1Detail": "Każdy odczyt tętna podczas zapisanego treningu, każdy obejmuje przerwę do następnego.",
+    "s0R1Detail": "Każdy odczyt tętna podczas zapisanego treningu, każdy obejmuje przerwę do następnego. Gdy dwa treningi się nakładają, wspólny czas liczy się raz.",
     "s0R2Term": "Kroki",
-    "s0R2Detail": "Kroki wykonane w czuwaniu, poza treningami.",
+    "s0R2Detail": "Kroki wykonane w czuwaniu, poza treningami, w minutach, których nie liczy już tętno.",
     "s0R3Term": "Tętno maksymalne",
     "s0R3Detail": "Wartość z Ustawień; w przeciwnym razie 220 − Twój wiek. Zone 1 zaczyna się przy 50% tej wartości, potem 60, 70, 80 i 90%.",
+    "s0R4Term": "Zwykłe tętno na siedząco",
+    "s0R4Detail": "Środkowa wartość Twoich spokojnych minut w ciągu dnia z 14 poprzednich dni; pierwszego dnia z tego samego dnia.",
     "s1Title": "Jak jest ważone",
     "s1P0": "Każda sekunda tętna zdobywa jednostki według strefy, rosnąc płynnie w jej obrębie: im ciężej pracuje serce, tym szybciej jednostki się sumują.",
     "s1R0Term": "Poniżej Zone 1",
@@ -215,7 +217,7 @@
     "s2R3Term": "Tempo powyżej 1,0x",
     "s2R3Detail": "Zachowuje się starzej.",
     "s3Title": "Ograniczenia",
-    "s3P0": "Czas w strefach liczy Pulse z Twojego tętna, w tych samych pięciu strefach co Strain, a minuty tygodniowe to Twoja suma z 28 dni podzielona przez cztery. Pulse Age potrzebuje 5 z 9 czynników i aktualizuje się w każdą niedzielę. Opiera się na badaniach populacyjnych, nie na klinicznym badaniu Twojego ciała."
+    "s3P0": "Czas w strefach liczy Pulse z Twojego tętna, w tych samych pięciu strefach i według tej samej zasady co Strain, a minuty tygodniowe to Twoja suma z 28 dni podzielona przez cztery. Pulse Age potrzebuje 5 z 9 czynników i aktualizuje się w każdą niedzielę. Opiera się na badaniach populacyjnych, nie na klinicznym badaniu Twojego ciała."
   },
   "stress": {
     "name": "Stress Monitor",

@@ -145,6 +145,30 @@ describe("getChartDay", () => {
     expect(today.xs.at(-1)!).toBeLessThanOrEqual(Math.floor(today.now!) + 1);
   });
 
+  it("draws Day Strain as scoring stored it, so a day whose heart rate was condensed to minutes since looks the same", async () => {
+    const store = new MemoryStore();
+    await seedDemo(store, { today: TODAY, timeZone: TZ, now: NOW, days: 21 });
+    await runPipeline(store, PROFILE, { today: TODAY });
+    const old: QueryCtx = { ...ctx, store };
+    const days = Array.from({ length: 14 }, (_, k) => addDays(TODAY, -k - 6));
+    const before = await Promise.all(days.map((d) => getChartDay("strain", d, old)));
+    expect(await store.compactHr(NOW - 5 * 86_400)).toBeGreaterThan(0);
+    const after = await Promise.all(days.map((d) => getChartDay("strain", d, old)));
+    for (const [i, d] of days.entries()) {
+      expect(after[i].ys, d).toEqual(before[i].ys);
+      expect(after[i].ys.at(-1), d).toBe((await getStrain(d, old)).strain.value);
+    }
+    // From zero at the first recorded minute, then each minute's value at its end. A past day keeps its last one to
+    // midnight, today stops there, and a day without its curve yet draws nothing.
+    for (const d of [days[0], TODAY]) await store.putSeries(d, "strain", [null, null, 4, 9]);
+    const past = await getChartDay("strain", days[0], old);
+    expect([past.xs.slice(0, 4), past.ys.slice(0, 4)]).toEqual([[2, 3, 4, 5], [0, 4, 9, 9]]);
+    expect([past.xs.at(-1), past.ys.at(-1)]).toEqual([1440, 9]);
+    expect(await getChartDay("strain", TODAY, old)).toMatchObject({ xs: [2, 3, 4], ys: [0, 4, 9] });
+    await store.putSeries(days[0], "strain", []);
+    expect(await getChartDay("strain", days[0], old)).toMatchObject({ xs: [], ys: [], to: 1440 });
+  });
+
   it("shades the day's Strain Target under Day Strain", async () => {
     const vm = await getChartDay("strain", day, ctx);
     const target = (await getStrain(day, ctx)).target.value;

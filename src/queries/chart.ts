@@ -7,11 +7,9 @@
 import { i18n } from "@/i18n/config";
 import { metricLabel } from "@/lib/metricLabels";
 import { inUnits } from "@/lib/units";
-import { timeline } from "@/core/engine/context";
 import { addDays, fractionalYears } from "@/lib/time";
 import { type FormatKey, type GoodDirection } from "./_lib";
-import { type DayRow, dayStartOf, daySpans, exercisesBetween, finite, firstDay, loadDays, loadSeries, meanSd, ms, type QueryCtx, todayOf } from "./common";
-import { strainCurve } from "./dayStrain";
+import { type DayRow, dayStartOf, daySpans, exercisesBetween, finite, firstDay, loadDays, loadSeries, meanSd, ms, type QueryCtx, todayOf, workoutMinutes } from "./common";
 import { getHeartRate, getStress } from "./health";
 import { energyBankVM } from "./home";
 import { STEP_TARGET } from "./metric";
@@ -178,8 +176,7 @@ export async function getChartSeries(key: string, ctx: QueryCtx): Promise<ChartS
   let from = first < earliest ? earliest : first;
   if (from > addDays(today, -6)) from = addDays(today, -6);
   const [rows, exs] = await Promise.all([loadDays(ctx, from, today), def.source === "workouts" ? exercisesBetween(ctx, from, today) : Promise.resolve([])]);
-  const workoutMin = new Map<string, number>();
-  for (const e of exs) workoutMin.set(e.day, (workoutMin.get(e.day) ?? 0) + (e.endTs - e.startTs) / 60);
+  const workoutMin = workoutMinutes(exs);
 
   const days: string[] = [];
   const values: (number | null)[] = [];
@@ -269,32 +266,24 @@ export async function getChartDay(view: DayView, day: string, ctx: QueryCtx): Pr
     };
   }
   if (view === "strain") {
-    // Day Strain minute by minute, from the same samples and math as the day's Strain (dayStrain.ts).
+    // Day Strain as scoring added it up (src/core/engine/dayLedger.ts): from zero at the first recorded minute, each
+    // minute's value at its end. A past day keeps its last value to midnight; today stops at the last reading.
     const start = dayStartOf(ctx, day);
-    const end = dayStartOf(ctx, addDays(day, 1));
-    const [rows, exercises, sessions] = await Promise.all([loadDays(ctx, day, day), ctx.store.allExercises(), ctx.store.allSessions()]);
+    const [rows, series] = await Promise.all([loadDays(ctx, day, day), loadSeries(ctx, day, "strain")]);
     const row = rows.get(day);
     const s1 = row?.s1 ?? null;
-    // Stage 1's labelling: the sleeps and workouts touching the day; the day's own workouts count their heart rate in full.
-    const touching = <T extends { startTs: number; endTs: number }>(xs: T[]) => xs.filter((x) => x.endTs > start && x.startTs < end);
-    const near = touching(sessions);
-    const own = exercises.filter((e) => e.day === day).sort((a, b) => a.startTs - b.startTs || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-    const [hr, steps, segments] = await Promise.all([
-      ctx.store.readHr(start, Math.max(end, ...own.map((e) => e.endTs))),
-      ctx.store.readSteps(start, end),
-      ctx.store.segmentsFor(near.map((s) => s.id)),
-    ]);
-    const tl = timeline({ sessions: near, segments, workouts: touching(exercises) });
-    const inputs = s1 && { value: s1.engine?.strain?.value ?? null, maxHr: s1.engine?.strain?.maxHr ?? s1.maxHr, lastHrTs: s1.lastHrTs, zones: s1.engine?.strain?.zones };
-    const curve = strainCurve(hr, steps, tl, inputs, start, end, day === today, own);
+    const curve = series ?? [];
+    const first = curve.findIndex((y) => y !== null);
+    const last = day === today ? curve.length : Math.round((dayStartOf(ctx, addDays(day, 1)) - start) / 60);
+    const xs = first < 0 ? [] : Array.from({ length: last - first + 1 }, (_, k) => first + k);
     const spans = await daySpans(ctx, row, day, start);
     const target = row?.strainTarget;
     return {
       ...base,
       // A day the clocks went back has 25 hours: its Strain's last point (the day's Strain) stays in view.
-      to: Math.max(1440, curve.xs.at(-1) ?? 0),
-      xs: curve.xs,
-      ys: curve.ys,
+      to: Math.max(1440, xs.at(-1) ?? 0),
+      xs,
+      ys: xs.map((x) => (x === first ? 0 : curve[Math.min(x, curve.length) - 1])),
       spans: spansOf(spans),
       now: day === today && s1?.lastHrTs != null ? m(ms(s1.lastHrTs)) : null,
       band: target && target.reason === null ? { lo: target.low, hi: target.high } : null,

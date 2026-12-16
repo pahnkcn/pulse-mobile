@@ -28,7 +28,7 @@ import { activityKind, exercisesBetween, finite, firstDay, loadDays, meanSd, tod
 export type TrendViewGroup = "recovery" | "sleep" | "strain" | "health";
 export type TrendViewChart = "bars" | "line" | "stack" | "range" | "pair";
 
-type Ctx = { strength: Map<string, { min: number; byType: Record<string, number> }>; tz: string; rows: Map<string, DayRow> };
+type Ctx = { strength: Map<string, { min: number; byType: Record<string, number>; until: number }>; tz: string; rows: Map<string, DayRow> };
 
 type Def = {
   group: TrendViewGroup;
@@ -358,10 +358,12 @@ export async function getTrendView(key: TrendViewKey, end: string, range: TrendV
   const strength: Ctx["strength"] = new Map();
   for (const e of exs) {
     if (activityKind(e.type) !== "strength") continue;
-    const s = strength.get(e.day) ?? { min: 0, byType: {} };
-    const min = (e.endTs - e.startTs) / 60;
+    const s = strength.get(e.day) ?? { min: 0, byType: {}, until: 0 };
+    // A minute under two recordings of one workout counts once, for the one that started first (exs are in start order).
+    const min = Math.max(0, e.endTs - Math.max(e.startTs, s.until)) / 60;
+    s.until = Math.max(s.until, e.endTs);
     s.min += min;
-    s.byType[typeName(e)] = (s.byType[typeName(e)] ?? 0) + min;
+    if (min) s.byType[typeName(e)] = (s.byType[typeName(e)] ?? 0) + min;
     strength.set(e.day, s);
   }
   const x: Ctx = { strength, tz: ctx.timeZone, rows };

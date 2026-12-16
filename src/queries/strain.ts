@@ -1,4 +1,5 @@
 // Strain `/strain` (spec §7.3). Ported from Pulse's src/server/queries/strain.ts.
+import { WORK_ABOVE_SITTING_BPM } from "@/core/engine/dayLedger";
 import { i18n } from "@/i18n/config";
 import { inUnits } from "@/lib/units";
 import { addDays } from "@/lib/time";
@@ -29,7 +30,9 @@ import {
   dayStrainOf,
   type ExerciseRow,
   trendPoints,
+  workoutMinutes,
 } from "./common";
+import type { Stage1Activity } from "@/pipeline/types";
 import type { HrChart, KeyStat, Metric, SplitPoint, StrainVM, ZoneRow } from "./types";
 
 /** The activity roll-ups the Strain summary shows after Steps (spec §11 EX1). */
@@ -56,7 +59,7 @@ export async function getStrain(day: string, ctx: QueryCtx): Promise<StrainVM> {
         ? fromReason(t.reason, isToday, t.nightsLeft)
         : ok({ low: t.low, high: t.high, estimate: t.coldStart, acwrRule: t.acwrRule });
 
-  const strengthMin = (d: string) => exs.filter((e) => e.day === d && isStrength(e)).reduce((a, e) => a + (e.endTs - e.startTs) / 60, 0);
+  const strengthMin = workoutMinutes(exs.filter(isStrength));
   // Time in zones from..to-1 (0-based), the same zones as the zone chart and Pulse Age.
   const zoneMin = (r: DayRow | undefined, from: number, to: number) =>
     r?.s1 && r.s1.hrCount > 0 ? r.s1.zoneSeconds.slice(from, to).reduce((a, b) => a + b, 0) / 60 : null;
@@ -77,7 +80,7 @@ export async function getStrain(day: string, ctx: QueryCtx): Promise<StrainVM> {
   const summary: KeyStat[] = [
     { ...stat("zones13", i18n.t("strain:stat.zones13"), (d) => zoneMin(rows.get(d), 0, 3), "min"), href: trendHref("zones13") },
     { ...stat("zones45", i18n.t("strain:stat.zones45"), (d) => zoneMin(rows.get(d), 3, 5), "min"), href: trendHref("zones45") },
-    { ...stat("strength", i18n.t("strain:stat.strength"), (d) => (worn(d) ? strengthMin(d) : null), "min"), href: "/activities?kind=strength" },
+    { ...stat("strength", i18n.t("strain:stat.strength"), (d) => (worn(d) ? (strengthMin.get(d) ?? 0) : null), "min"), href: "/activities?kind=strength" },
     { ...stat("steps", i18n.t("strain:stat.steps"), (d) => rows.get(d)?.metrics?.steps ?? null, undefined), href: metricHref("steps") },
     ...STRAIN_EXTRAS.map(extra),
   ];
@@ -85,12 +88,9 @@ export async function getStrain(day: string, ctx: QueryCtx): Promise<StrainVM> {
   const pts = trendPoints(rows, day, (r) => dayStrainOf(r.s1));
   // Today's calories and workouts are running totals: drawn faded, like a provisional score.
   const soFar = (r: DayRow) => isToday && r.day === day;
-  const workoutMin = new Map<string, number>();
+  const workoutMin = workoutMinutes(exs);
   const workoutKcal = new Map<string, number>();
-  for (const e of exs) {
-    workoutMin.set(e.day, (workoutMin.get(e.day) ?? 0) + (e.endTs - e.startTs) / 60);
-    if (finite(e.calories)) workoutKcal.set(e.day, (workoutKcal.get(e.day) ?? 0) + e.calories);
-  }
+  for (const e of exs) if (finite(e.calories)) workoutKcal.set(e.day, (workoutKcal.get(e.day) ?? 0) + e.calories);
 
   return {
     day,
@@ -103,7 +103,7 @@ export async function getStrain(day: string, ctx: QueryCtx): Promise<StrainVM> {
     hr: hrChartOf(ctx, row, day, isToday, hrSeries, exs.filter((e) => e.day === day)),
     zones: zoneRows(row),
     maxHr: row?.s1?.maxHr ?? maxHrOf(ctx),
-    zoneNote: zoneNote(row, ctx),
+    zoneNote: dayZoneNote(row, ctx),
     activities: exs.filter((e) => e.day === day).map((e) => activityItem(e, row)).sort((a, b) => b.start - a.start),
     trend: { points: pts, target: target.value ? [target.value.low, target.value.high] : null },
     calories: calorieSplit(rows, day, soFar, 30, workoutKcal),
@@ -153,16 +153,28 @@ export function coach(strain: Metric<number>, target: { low: number; high: numbe
 export const zoneBounds = (lower: number[]): ZoneRow[] =>
   lower.map((min, i) => ({ zone: i + 1, label: i18n.t("ui:zones.zone", { n: i + 1 }), min: Math.ceil(min), max: i < lower.length - 1 ? Math.ceil(lower[i + 1]) - 1 : null, seconds: 0 }));
 
-/** How the day's zones are set, under the zone rows. */
+/** How the zones are set, under the zone rows. */
 export const zoneNote = (row: DayRow | undefined, ctx: QueryCtx) =>
   row?.s1?.engine?.strain?.zones ? i18n.t("strain:zoneNoteOwn") : i18n.t("strain:zoneNote", { maxHr: row?.s1?.maxHr ?? maxHrOf(ctx) });
 
-export function zoneRows(row: DayRow | undefined, seconds = row?.s1?.zoneSeconds, below = row?.s1?.zoneBelowSeconds): Metric<ZoneRow[]> {
+/** The same for a whole day, with the pulse a minute outside workouts counts from (src/core/engine/dayLedger.ts). */
+export function dayZoneNote(row: DayRow | undefined, ctx: QueryCtx): string {
+  const line = row?.s1?.engine?.strain?.line;
+  if (line == null) return zoneNote(row, ctx);
+  const fromZone1 = line <= row!.s1!.zoneLower[0];
+  return `${zoneNote(row, ctx)} ${fromZone1 ? i18n.t("strain:workLineZone1", { line }) : i18n.t("strain:workLine", { line, above: WORK_ABOVE_SITTING_BPM })}`;
+}
+
+/** Time in zones, of the day or of one `workout` in it. */
+export function zoneRows(row: DayRow | undefined, workout?: Pick<Stage1Activity, "zoneSeconds" | "zoneBelowSeconds">): Metric<ZoneRow[]> {
   const s1 = row?.s1;
-  if (!s1 || s1.hrCount === 0 || !seconds) return none(hrReason(s1 ?? null));
-  const rows = zoneBounds(s1.zoneLower).map((z, i) => ({ ...z, seconds: Math.round(seconds[i]) }));
-  // Zone 0: time under Zone 1, from the Zone 1 floor. Days stored before it was kept have no such row.
-  if (below != null) rows.push({ zone: 0, label: i18n.t("ui:zones.zone", { n: 0 }), min: 0, max: rows[0].min - 1, seconds: Math.round(below) });
+  if (!s1 || s1.hrCount === 0) return none(hrReason(s1 ?? null));
+  const { zoneSeconds, zoneBelowSeconds: below } = workout ?? s1;
+  const rows = zoneBounds(s1.zoneLower).map((z, i) => ({ ...z, seconds: Math.round(zoneSeconds[i]) }));
+  // A workout's Zone 0 is its time under Zone 1. A day's time outside the zones has no range: a waking minute under the
+  // day's work line is out of them at any bpm. Days stored before it was kept have no such row.
+  if (below != null)
+    rows.push({ zone: 0, label: workout ? i18n.t("ui:zones.zone", { n: 0 }) : i18n.t("ui:zones.outside"), min: 0, max: workout ? rows[0].min - 1 : null, seconds: Math.round(below) });
   return ok(rows);
 }
 

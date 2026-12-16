@@ -329,5 +329,7 @@
     "hrrNote": "Baisse durant les 60 premières secondes après l’arrêt. Plus de 20 est typique chez un adulte en forme.",
     "avgChip": "moy. {{value}}"
   },
-  "zoneNoteOwn": "Tes propres zones, définies dans Réglages › Profil."
+  "zoneNoteOwn": "Tes propres zones, définies dans Réglages › Profil.",
+  "workLine": "Hors entraînements, une minute compte à partir de {{line}} bpm : {{above}} au-dessus de ton pouls habituel en position assise.",
+  "workLineZone1": "Hors entraînements, une minute compte à partir de {{line}} bpm, là où commence la zone 1."
 }

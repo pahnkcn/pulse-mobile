@@ -264,6 +264,7 @@
     "spokenAbove": "{{min}} bpm o más",
     "spokenBetween": "de {{min}} a {{max}} bpm",
     "zoneAria": "Zona {{label}}, {{range}}, {{duration}}, {{share}}",
+    "outsideAria": "{{label}}, {{duration}}, {{share}}",
     "shareUnder1": "menos de 1 por ciento",
     "sharePct": "{{value}} por ciento",
     "segmentAria": "{{label}}: {{value}}",
@@ -273,6 +274,7 @@
     "emptyRows": "Aún no hay zonas de frecuencia cardíaca hoy.",
     "emptyStacked": "No hay días con Recovery en este periodo.",
     "zone": "Zone {{n}}",
+    "outside": "Fuera de las zonas",
     "noteTitle": "Zonas de frecuencia cardíaca"
   },
   "strainRecovery": {
@@ -290,7 +292,7 @@
     "recoveryRed": "Rojo, 1-33%: tu cuerpo necesita descanso.",
     "recoveryNote": "Recovery aparece desde tu segunda noche y es preliminar hasta que tus datos abarquen 60 días. Una noche sin HRV, frecuencia cardíaca o sueño procesado no recibe puntuación en lugar de una estimación.",
     "strainTitle": "Cómo funciona Strain",
-    "strainIntro": "Strain es la carga de tu día en porcentaje: de 0 a 100 en la mayoría de los días y más de 100 en un día muy exigente. Se acumula con el tiempo que pasas en zonas de frecuencia cardíaca más altas y los pasos que das despierto, y cada punto cuesta más que el anterior.",
+    "strainIntro": "Strain es la carga de tu día en porcentaje: de 0 a 100 en la mayoría de los días y más de 100 en un día muy exigente. Se acumula con el tiempo que pasas en zonas de frecuencia cardíaca más altas y los pasos que das despierto, y cada punto cuesta más que el anterior. Estar sentado con tu pulso habitual no suma nada.",
     "strainLight": "Ligero: hasta 40%",
     "strainModerate": "Moderado: 41 - 60%",
     "strainStrenuous": "Intenso: 61 - 79%",

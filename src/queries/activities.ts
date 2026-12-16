@@ -1,11 +1,15 @@
 // Activities `/activities`. Ported from Pulse's src/server/queries/activities.ts.
+import { spanMinutes } from "@/core/engine/context";
 import { addDays } from "@/lib/time";
 import { detectedItem, getActivityCost } from "./activityCost";
 import { timelineOf, loadDays, type QueryCtx, todayOf, dayStrainOf } from "./common";
-import type { ActivitiesVM } from "./types";
+import type { ActivitiesVM, TimelineItem } from "./types";
 
 /** Days per page of `/activities`; "Show older" adds another page. */
 export const ACTIVITY_PAGE_DAYS = 30;
+
+/** The minutes a list of items covers; time under two recordings of one workout counts once. */
+export const itemMinutes = (items: readonly TimelineItem[]): number => spanMinutes(items.map((a) => ({ startTs: a.start / 1000, endTs: a.end / 1000 })));
 
 export async function getActivities(days = ACTIVITY_PAGE_DAYS, ctx: QueryCtx): Promise<ActivitiesVM> {
   const today = todayOf(ctx);
@@ -21,11 +25,10 @@ export async function getActivities(days = ACTIVITY_PAGE_DAYS, ctx: QueryCtx): P
     .map((day) => {
       const row = rows.get(day);
       const items = timelineOf(row, day, byDay.get(day)!);
-      const minutes = items.reduce((m, a) => m + (a.end - a.start) / 60_000, 0);
       return {
         day,
         items,
-        minutes,
+        minutes: itemMinutes(items),
         steps: row?.metrics?.steps ?? null,
         dayStrain: dayStrainOf(row?.s1),
         detected: (row?.detected ?? []).map(detectedItem).sort((a, b) => b.start - a.start),

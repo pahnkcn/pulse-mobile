@@ -94,7 +94,7 @@ export async function getActivity(id: string, ctx: QueryCtx): Promise<ActivityVM
     hr: hrChartOf(ctx, row, e.day, e.day === todayOf(ctx), series, recent.filter((y) => y.id === id), e.startTs - 600, e.endTs + 600),
     zones: a
       ? withTypical(
-          zoneRows(row, a.zoneSeconds, a.zoneBelowSeconds),
+          zoneRows(row, a),
           same.flatMap((x) => {
             const s = statOf(x);
             return s ? [[...s.zoneSeconds, s.zoneBelowSeconds ?? 0]] : [];

@@ -2,6 +2,7 @@
 // Ported from Pulse's src/server/queries/common.ts; every Postgres read is a Store read.
 import type { DetectedActivity } from "@/core/algorithms/autoWorkout";
 import { STRENGTH_TYPES } from "@/core/algorithms/healthspan";
+import { spanMinutes } from "@/core/engine/context";
 import { zonesOf as engineZones } from "@/core/engine/strain";
 import { i18n } from "@/i18n/config";
 import type { Exercise, Metrics } from "@/data/types";
@@ -44,9 +45,9 @@ export type MetricsRow = Metrics;
 
 /**
  * The screens' zones are the Pulse engine's (% of max HR, max HR the profile's or 220 − age): a stored day or workout
- * with engine zone seconds shows those, zone 0 as the time below zone 1, with the engine's lower bounds (the person's
- * own when the day was scored on them, Profile.hrZones). Halo's zones on heart-rate reserve stay in the stored row for
- * halo's extras.
+ * with engine zone seconds shows those, zone 0 as a workout's time below zone 1 or a day's outside the zones, with the
+ * engine's lower bounds (the person's own when the day was scored on them, Profile.hrZones). Halo's zones on heart-rate
+ * reserve stay in the stored row for halo's extras.
  */
 function engineZoned(s1: Stage1Day): Stage1Day {
   const st = s1.engine?.strain;
@@ -277,6 +278,13 @@ const byStart = (a: ExerciseRow, b: ExerciseRow) => a.startTs - b.startTs || a.i
 /** Workouts with `from <= day <= to`, by start time then id. */
 export async function exercisesBetween(ctx: QueryCtx, from: string, to: string): Promise<ExerciseRow[]> {
   return (await ctx.store.allExercises()).filter((e) => e.day >= from && e.day <= to).sort(byStart);
+}
+
+/** Workout minutes per day; a minute under two recordings of one workout counts once. */
+export function workoutMinutes(exs: readonly ExerciseRow[]): Map<string, number> {
+  const days = new Map<string, ExerciseRow[]>();
+  for (const e of exs) days.set(e.day, [...(days.get(e.day) ?? []), e]);
+  return new Map([...days].map(([day, xs]) => [day, spanMinutes(xs)]));
 }
 
 export function activityItem(e: ExerciseRow, row: DayRow | undefined): Extract<TimelineItem, { kind: "activity" }> {

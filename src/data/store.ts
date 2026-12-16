@@ -187,7 +187,7 @@ export interface Store {
 /** A coach chat in the list: its title follows the first question. `updatedAt` is unix seconds. */
 export type CoachChatRow = { id: string; title: string; updatedAt: number };
 
-export type SeriesKind = "hr" | "still_hr" | "stress" | "energy_bank";
+export type SeriesKind = "hr" | "still_hr" | "strain" | "stress" | "energy_bank";
 
 /** Hidden tags are unchecked. Removed tags also leave the picker; their rows still label past answers. */
 export type JournalTagRow = { tag: string; label: string; isDefault: boolean; hidden: boolean; position: number; removed?: boolean };

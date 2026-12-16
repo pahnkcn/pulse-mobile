@@ -21,7 +21,7 @@ export type ScoreDoc = {
 type Shape = [slug: string, group: string, href: string | null, sections: [number, number][]]
 const SHAPES: Shape[] = [
   ["recovery", "recovery", "/recovery", [[1,5],[1,5],[1,3],[1,0]]],
-  ["strain", "strain", "/strain", [[0,4],[1,6],[1,4],[2,0]]],
+  ["strain", "strain", "/strain", [[0,5],[1,6],[1,4],[2,0]]],
   ["strain-target", "strainTarget", "/strain", [[0,2],[1,0],[0,3],[2,0],[1,0]]],
   ["sleep", "sleep", "/sleep", [[1,6],[1,6],[1,3],[1,0]]],
   ["sleep-planner", "sleepPlanner", "/sleep", [[0,4],[3,0],[0,3],[1,0]]],

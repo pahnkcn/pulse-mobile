@@ -329,5 +329,7 @@
     "hrrNote": "Calo nei primi 60 secondi dopo che ti sei fermato. Sopra 20 è nella norma per gli adulti allenati.",
     "avgChip": "media {{value}}"
   },
-  "zoneNoteOwn": "Le tue zone, impostate in Impostazioni › Profilo."
+  "zoneNoteOwn": "Le tue zone, impostate in Impostazioni › Profilo.",
+  "workLine": "Fuori dagli allenamenti, un minuto conta da {{line}} bpm: {{above}} sopra il tuo battito abituale da seduto.",
+  "workLineZone1": "Fuori dagli allenamenti, un minuto conta da {{line}} bpm, dove inizia la zona 1."
 }
