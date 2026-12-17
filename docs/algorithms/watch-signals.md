@@ -53,9 +53,10 @@ flowchart TD
 - **Full day.** Worn at least 720 minutes (Pulse Age's rule, `HEALTHSPAN_MIN_HR_MINUTES`), at least 100 steps, the
   watch's resting heart rate, an HRV and the main sleep's time in bed. Today never counts: it isn't over.
 - **The watch's resting heart rate** is the daily value in Health Connect (`metrics.rhrBpm`), which the formulas were
-  fitted on. Where a day has none, other screens fall back to Pulse's estimate from the night; here the day is left out.
-  The estimate reads lower (one wearer saw 52 against 57, `docs/reddit-feedback-2026-10-16.md` B17), so months that
-  pass from one to the other would say "Higher" of someone who hasn't changed.
+  fitted on. Where a day has none, other screens show a stand-in for it, or the sleeping pulse of someone Fitbit gives no
+  value (`docs/adr/0002-one-resting-heart-rate-on-fitbits-level.md`); here the day is left out. A night's own number
+  reads lower (one wearer saw 52 against 57, `docs/reddit-feedback-2026-10-16.md` B17), so months that pass from one to
+  the other would say "Higher" of someone who hasn't changed.
 - **Month.** The calendar month, from 15 full days, the fewest the All of Us step study kept [8]. This month is shown as
   "so far" once it has them; until then the last month is, if it has them.
 - **The months before.** The three calendar months before it, together at least 30 full days.

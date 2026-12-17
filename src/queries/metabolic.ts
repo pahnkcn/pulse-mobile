@@ -6,7 +6,7 @@ import { bmiOf, metabolicIndices, type IndexKey, type IndexResult } from "@/core
 import { PHENOAGE_MARKERS, phenoAge } from "@/core/algorithms/phenoAge";
 import type { Metric } from "@/lib/reasons";
 import { addDays, daysBetween, fractionalYears } from "@/lib/time";
-import { dayStrainOf, finite, loadDays, none, ok, vo2Of, type DayRow } from "./common";
+import { dayStrainOf, finite, loadDays, none, ok, rowsAsOf, vo2Of, type DayRow } from "./common";
 import type { QueryCtx } from "./ctx";
 import { panelValues, readPanels, type LabPanel } from "./labs";
 import { TREND_LEVELS, type TrendData, type TrendKind, type TrendLevel } from "./log";
@@ -195,7 +195,7 @@ export async function getMetabolic(ctx: QueryCtx): Promise<MetabolicVM> {
 
   const trends = trendsOf(trendEntries);
   const alcohol = new Set(journal.filter((j) => j.tag === "alcohol" && j.value > 0).map((j) => j.day));
-  const monthTable = monthRows(rows, alcohol, months, trends);
+  const monthTable = monthRows(rowsAsOf(rows, today), alcohol, months, trends);
   return {
     signal: watchSignal("ir", rows, ctx.profile, today, panels),
     indices: indices ?? fallback,

@@ -1,16 +1,35 @@
-// The resting HR a day's zones, Strain and minute load sit on, when the day has neither Fitbit's daily value nor a
-// sleep-session estimate (mobile addition; the web falls straight back to 60 bpm). Health Connect often carries heart
-// rate without resting HR or sleep, and 60 bpm put an unfit person's zones far too low: at a true resting HR of 78 and
-// max 189, Zone 1 started at 124.5 bpm instead of 133.5, so an hour's brisk walk at 128 bpm counted as 60 zone minutes and
-// Strain 9.7 instead of nothing.
+// A day's resting heart rate: one number, decided here once, that every score, average, graph, report and page reads
+// (docs/adr/0002). Health Connect gives a day up to two readings, and they are not the same thing:
 //
-// The chain: the day's daily record → its session estimate → the newest of either in the 30 days before (resting HR
-// moves slowly) → an estimate from the day's own HR → 60 bpm.
-import { addDays } from "@/lib/time";
+// - Fitbit's value (`metrics.rhrBpm`): the day's resting heart rate as Fitbit works it out. It can arrive later than the
+//   night itself, and some days never get one.
+// - The sleeping pulse (sessionRestingHR, stage 1): the lowest steady five minutes of the night. It reads several bpm
+//   lower, by an amount that differs from person to person.
+//
+// The line is on Fitbit's level. A day without Fitbit's value gets a stand-in on the same level: what Fitbit usually
+// gives this person after such a night, learned from their own earlier days. Someone Fitbit never gave a value has the
+// sleeping pulse as their whole line. When Fitbit's value starts later, the days before it keep the sleeping pulse they
+// were shown with, and restingLine moves them up when a day on Fitbit's level is compared with them.
+//
+// A day with neither reading has no resting heart rate. Its zones, Strain and minute load still need a number (mobile
+// addition; the web falls straight back to 60 bpm): the newest of the 30 days before, else an estimate from the day's own
+// still heart rate, else 60 bpm. Those are never shown or scored as the day's own. Health Connect often carries heart
+// rate without resting HR or sleep, and 60 bpm put an unfit person's zones far too low: at a true resting HR of 78 and
+// max 189, Zone 1 started at 124.5 bpm instead of 133.5, so an hour's brisk walk at 128 bpm counted as 60 zone minutes
+// and Strain 9.7 instead of nothing.
 import { restingHRCfg } from "@/core/scoring/baselines";
 
-/** Days a known resting HR is carried forward. */
+/** Days a known resting HR is carried forward, and days a night still says what the usual one is. */
 export const RESTING_HR_CARRY_DAYS = 30;
+/** Nights whose mean is the usual sleeping pulse, and days with both readings the usual difference is read from. */
+export const USUAL_DAYS = 7;
+/** Days with both readings behind a stand-in's share, and behind the move onto Fitbit's level (restingLine). */
+export const LEARN_DAYS = 30;
+/**
+ * The share of one night's change that shows in Fitbit's value, before this person's days say otherwise: a half, weighed
+ * like 30 bpm² of their own nights' spread, so a week of calm nights can't claim that all or none of it does.
+ */
+export const SHARE_GUESS = { share: 0.5, weight: 30 };
 /** Length of the rolling window the day's own estimate takes its lowest mean over, minutes. */
 export const RESTING_WINDOW_MIN = 30;
 /** Resting minutes (with HR, still) a window needs before its mean counts. */
@@ -18,15 +37,163 @@ export const RESTING_WINDOW_MIN_MINUTES = 20;
 /** A minute is still when it and the minutes this far either side have no steps (the Stress Monitor's rule). */
 export const STILL_WINDOW_MIN = 2;
 
-export type RestingHrSource = "daily" | "session" | "carried" | "estimated" | "default";
+/**
+ * A day's own resting HR, bpm: Fitbit's value ("daily"), a stand-in for it ("standIn", which the screens say is an
+ * estimate), or the sleeping pulse of someone Fitbit has given no value yet ("session").
+ */
+export type RestingHr = { bpm: number; source: "daily" | "standIn" | "session" };
+/** Where the number under a day's zones came from: the day's own resting HR, or one borrowed for the zones alone. */
+export type RestingHrSource = RestingHr["source"] | "carried" | "still" | "default";
 
-/** The newest resting HR in the RESTING_HR_CARRY_DAYS before `day`, from `known` (day → bpm), or null. */
-export function carriedRestingHr(day: string, known: ReadonlyMap<string, number>): number | null {
-  for (let k = 1; k <= RESTING_HR_CARRY_DAYS; k++) {
-    const v = known.get(addDays(day, -k));
-    if (v != null) return v;
+/** How Fitbit's value follows this person's nights: their usual sleeping pulse, the value that goes with it, and the share. */
+export type StandIn = { night: number; daily: number; share: number };
+/**
+ * What earlier days add to a day's resting HR, the part of its stage-1 key that comes from them. Null on a day with
+ * Fitbit's value, which nothing earlier can move.
+ */
+export type RestingBasis = { standIn: StandIn | null; carried: number | null } | null;
+
+/** Stage 1's stored answer, as much of it as this module reads. */
+type Resolved = { restingHr: number; restingHrSource: RestingHrSource };
+
+const mean = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+const round = (x: number, dp: number) => Math.round(x * 10 ** dp) / 10 ** dp;
+
+/** The day's own resting HR: Fitbit's value as soon as it is in, else what stage 1 made of the night; null with neither. */
+export function ownRestingHr(daily: number | null | undefined, s1: Resolved | null | undefined): RestingHr | null {
+  if (daily != null) return { bpm: daily, source: "daily" };
+  const source = s1?.restingHrSource;
+  return source === "standIn" || source === "session" ? { bpm: s1!.restingHr, source } : null;
+}
+
+/** The resting HR stage 1 stores for a day and where it came from; see the file comment for the order. */
+export function resolveRestingHr(
+  daily: number | null,
+  night: number | null,
+  basis: RestingBasis,
+  still: () => number | null,
+  fallback: number,
+): Resolved {
+  if (daily != null) return { restingHr: daily, restingHrSource: "daily" };
+  if (night != null) {
+    const s = basis?.standIn;
+    return s ? { restingHr: Math.round(s.daily + s.share * (night - s.night)), restingHrSource: "standIn" } : { restingHr: night, restingHrSource: "session" };
   }
-  return null;
+  if (basis?.carried != null) return { restingHr: basis.carried, restingHrSource: "carried" };
+  const own = still();
+  return own != null ? { restingHr: own, restingHrSource: "still" } : { restingHr: fallback, restingHrSource: "default" };
+}
+
+/**
+ * Stage 1's working copy of the line, oldest day first. `stored` is what earlier runs left of a day; `set` takes in each
+ * day as this run redoes it, so the days after it learn from the new values. `days` are calendar days in a row.
+ */
+export function restingChain(
+  days: readonly string[],
+  dailyOf: (day: string) => number | null | undefined,
+  stored: (day: string) => { night: number | null; s1: Resolved | null },
+) {
+  const at = new Map(days.map((d, i) => [d, i]));
+  const daily = days.map((d) => dailyOf(d) ?? null);
+  const before = days.map(stored);
+  const night = before.map((s) => s.night);
+  const line = before.map((s, i) => ownRestingHr(daily[i], s.s1)?.bpm ?? null);
+  const everDaily = daily.some((v) => v != null);
+
+  /** How Fitbit's value follows the nights before day `i`; null until a day has had both readings. */
+  const learn = (i: number): StandIn | null => {
+    if (!everDaily) return null;
+    const usual: number[] = [];
+    const both: { night: number; daily: number }[] = [];
+    // Newest first, by index: a value gone for good years ago makes this walk long.
+    for (let j = i - 1; j >= 0 && both.length < LEARN_DAYS; j--) {
+      const n = night[j];
+      if (n == null) continue;
+      if (usual.length < USUAL_DAYS && i - j <= RESTING_HR_CARRY_DAYS) usual.push(n);
+      const d = daily[j];
+      if (d != null) both.push({ night: n, daily: d });
+    }
+    if (!both.length) return null;
+    const near = both.slice(0, USUAL_DAYS);
+    const gap = mean(near.map((p) => p.daily - p.night));
+    // Back after a month or more without a night: the old ones don't say what the usual one is now, so last night does.
+    if (!usual.length) return { night: 0, daily: round(gap, 2), share: 1 };
+    const [n0, d0] = [mean(both.map((p) => p.night)), mean(both.map((p) => p.daily))];
+    const { share, weight } = SHARE_GUESS;
+    const spread = both.reduce((a, p) => a + (p.night - n0) ** 2, 0);
+    const together = both.reduce((a, p) => a + (p.night - n0) * (p.daily - d0), 0);
+    return {
+      night: round(mean(usual), 2),
+      daily: round(mean(usual) + gap, 2),
+      share: round(Math.min(1, Math.max(0, (together + share * weight) / (spread + weight))), 3),
+    };
+  };
+
+  /** The newest resting HR in the RESTING_HR_CARRY_DAYS before day `i`. */
+  const carry = (i: number): number | null => {
+    for (let j = i - 1; j >= Math.max(0, i - RESTING_HR_CARRY_DAYS); j--) if (line[j] != null) return line[j];
+    return null;
+  };
+
+  return {
+    basisOf(day: string): RestingBasis {
+      const i = at.get(day)!;
+      return daily[i] != null ? null : { standIn: learn(i), carried: carry(i) };
+    },
+    set(day: string, sleepingPulse: number | null, s1: Resolved) {
+      const i = at.get(day)!;
+      night[i] = sleepingPulse;
+      line[i] = ownRestingHr(daily[i], s1)?.bpm ?? null;
+    },
+  };
+}
+
+/** The line as one day sees it, every value on that day's level. */
+export type RestingView = {
+  /** An earlier day's resting HR (or the day's own); null without one, or when the two can't be compared. */
+  on: (day: string) => number | null;
+  /** The `n` days up to and including this one, oldest first. */
+  last: (n: number) => (number | null)[];
+  /** Day rows with the resting HR `on` gives; the same rows when the whole line is on one level. */
+  rows: <T extends { day: string; rhr?: number | null }>(rows: T[]) => T[];
+};
+export type RestingLine = { own: (day: string) => RestingHr | null; asOf: (day: string) => RestingView };
+
+/**
+ * The whole line, for the scores and averages that set a day against the days before it. Days from before Fitbit's value
+ * started are on the sleeping pulse, several bpm lower; a later day compares itself with them moved up by the usual
+ * difference, over the last LEARN_DAYS days with both readings up to and including itself (on the first one there is no
+ * other). Until a day has both, days on different levels can't be compared and are left out. What a day sees depends only
+ * on it and earlier days, so it never changes afterwards, and neither do the values the days were shown with.
+ * `rows` are calendar days in a row.
+ */
+export function restingLine(rows: readonly { day: string; daily: number | null; night: number | null; s1: Resolved | null }[]): RestingLine {
+  const at = new Map(rows.map((r, i) => [r.day, i]));
+  const line = rows.map((r) => ownRestingHr(r.daily, r.s1));
+  const own = (day: string) => line[at.get(day) ?? -1] ?? null;
+  // Nearly everyone's line: Fitbit's value from the first day, or never.
+  const oneLevel = line.every((x) => x?.source !== "session") || line.every((x) => !x || x.source === "session");
+  const differences: number[] = [];
+  let low = false;
+  const level = oneLevel ? [] : rows.map((r, i) => {
+    if (r.daily != null && r.night != null) differences.push(r.daily - r.night);
+    if (line[i]) low = line[i]!.source === "session";
+    const recent = differences.slice(-LEARN_DAYS);
+    return { low, up: recent.length && !low ? mean(recent) : null };
+  });
+
+  const asOf = (day: string): RestingView => {
+    const i = at.get(day);
+    const { low, up } = level[i ?? -1] ?? { low: false, up: null };
+    const seen = (x: RestingHr | null | undefined) => (!x ? null : oneLevel || (x.source === "session") === low ? x.bpm : up === null ? null : x.bpm + up);
+    const on = (d: string) => seen(own(d));
+    return {
+      on,
+      last: (n) => (i === undefined ? [] : line.slice(Math.max(0, i + 1 - n), i + 1).map(seen)),
+      rows: (xs) => (oneLevel ? xs : xs.map((r) => ({ ...r, rhr: on(r.day) }))),
+    };
+  };
+  return { own, asOf };
 }
 
 /**
@@ -67,34 +234,11 @@ export function estimateRestingHr(
     add(m, 1);
     if (m >= RESTING_WINDOW_MIN) add(m - RESTING_WINDOW_MIN, -1);
     if (m >= RESTING_WINDOW_MIN - 1 && count >= RESTING_WINDOW_MIN_MINUTES) {
-      const mean = sum / count;
-      if (best == null || mean < best) best = mean;
+      const avg = sum / count;
+      if (best == null || avg < best) best = avg;
     }
   }
   if (best == null) return null;
   const bpm = Math.round(best);
   return bpm >= restingHRCfg.minVal && bpm <= restingHRCfg.maxVal ? bpm : null;
-}
-
-/**
- * The day's own resting heart rate, the one every score and screen uses: Fitbit's daily value from Health Connect (Fitbit
- * reads it from still periods, sleep included), else Pulse's estimate from the night's sleep session (the lowest steady
- * 5 minutes). The carried and estimated steps of the chain below only place a day's zones; they are never shown as the
- * day's value.
- */
-export const dayRestingHr = (daily: number | null | undefined, session: number | null | undefined): number | null => daily ?? session ?? null;
-
-/** The day's resting HR and where it came from (see the file comment for the chain). */
-export function resolveRestingHr(
-  daily: number | null,
-  session: number | null,
-  carried: number | null,
-  estimate: () => number | null,
-  fallback: number,
-): { restingHr: number; source: RestingHrSource } {
-  if (daily != null) return { restingHr: daily, source: "daily" };
-  if (session != null) return { restingHr: session, source: "session" };
-  if (carried != null) return { restingHr: carried, source: "carried" };
-  const e = estimate();
-  return e != null ? { restingHr: e, source: "estimated" } : { restingHr: fallback, source: "default" };
 }

@@ -393,6 +393,7 @@ describe("scoreHealthspan's coverage gate", () => {
       day,
       dm: { steps: full ? 5000 : 500, rhrBpm: 70, vo2maxRun: null, vo2maxDaily: null, weightKg: null, bodyFatPct: null },
       rhr: 70,
+      resting: { last: (n: number) => new Array(Math.min(n, i + 1)).fill(70) },
       main: null,
       worn: true,
       s1: { hrMinutesAm: full ? 600 : 300, hrMinutesPm: full ? 600 : 60, boutZoneSeconds: [1800, 0] as [number, number] },
@@ -447,6 +448,7 @@ describe("Pulse Age's WHOOP definitions (version 18)", () => {
     return {
       day,
       dm: { steps: 9000 + 100 * (i % 7), rhrBpm: 58 + (i % 5), vo2maxRun: 45, vo2maxDaily: null, weightKg: null, bodyFatPct: null },
+      resting: { last: () => [] },
       main: null,
       worn: true,
       s1: { hrMinutesAm: 700, hrMinutesPm: 700, boutZoneSeconds: [1200 + 60 * (i % 4), 300, 120] as [number, number, number] },

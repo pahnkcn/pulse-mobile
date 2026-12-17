@@ -13,7 +13,8 @@ export const REASON_CODES = [
 ] as const;
 export type ReasonCode = (typeof REASON_CODES)[number];
 
-export type MetricTag = "stale_baseline" | "updated";
+/** `estimated`: the value is Pulse's estimate of one the source didn't give (the resting HR on a day without Fitbit's). */
+export type MetricTag = "stale_baseline" | "updated" | "estimated";
 
 /** One nullable metric in a view model. `undefined` (the whole metric) means still loading. */
 export type Metric<T> = {
@@ -108,6 +109,12 @@ export const TAG_COPY = {
     },
     get explain() {
       return i18n.t("reasons:tag.updatedExplain");
+    },
+  },
+  /** What it is an estimate of is in the metric's own description, behind its page's (i). */
+  estimated: {
+    get label() {
+      return i18n.t("reasons:tag.estimatedLabel");
     },
   },
 };

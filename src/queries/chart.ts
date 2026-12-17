@@ -9,7 +9,7 @@ import { metricLabel } from "@/lib/metricLabels";
 import { inUnits } from "@/lib/units";
 import { addDays, fractionalYears } from "@/lib/time";
 import { type FormatKey, type GoodDirection } from "./_lib";
-import { type DayRow, dayStartOf, daySpans, exercisesBetween, finite, firstDay, loadDays, loadSeries, meanSd, ms, type QueryCtx, todayOf, workoutMinutes } from "./common";
+import { type DayRow, dayStartOf, daySpans, exercisesBetween, finite, firstDay, loadDays, loadSeries, meanSd, ms, type QueryCtx, rowsAsOf, todayOf, workoutMinutes } from "./common";
 import { getHeartRate, getStress } from "./health";
 import { energyBankVM } from "./home";
 import { STEP_TARGET } from "./metric";
@@ -34,6 +34,8 @@ export type ChartDef = {
   /** The day's value from its row (absent for workouts, which come from the exercise table). */
   pick?: (r: DayRow) => number | null | undefined;
   provisional?: (r: DayRow) => boolean;
+  /** The row's value is Pulse's estimate: drawn faded, named in the readout, and counted like any other. */
+  estimated?: (r: DayRow) => boolean;
   /** Accrues through the day: today is drawn as a running total ("so far") and kept out of every average. */
   partialToday?: boolean;
   /** Bars (daily totals, scores) or a line (readings) when zoomed in to weeks. */
@@ -77,6 +79,7 @@ export const CHART_METRICS: readonly ChartDef[] = [
       pick: m.pick,
       ...(m.deviation && { deviation: true }),
       ...(m.provisional && { provisional: m.provisional }),
+      ...(m.estimated && { estimated: m.estimated }),
       ...(m.partialToday && { partialToday: true }),
       mark: LINE.has(m.key) ? "line" : "bar",
       ...(SPARSE.has(m.key) && { sparse: true }),
@@ -162,6 +165,8 @@ export type ChartSeriesVM = {
   provisional: boolean[];
   /** Today's running total of a metric that accrues through the day: drawn, but not a day's value yet. */
   partial: boolean[];
+  /** Days whose value is Pulse's estimate. */
+  estimated: boolean[];
   /** Mean ± 1 σ of the last 90 days, for metrics that shade a normal range. */
   baseline: { mean: number; sd: number } | null;
   reference: { y: number; label: string } | null;
@@ -175,13 +180,15 @@ export async function getChartSeries(key: string, ctx: QueryCtx): Promise<ChartS
   // At least a week, so W always has a full window.
   let from = first < earliest ? earliest : first;
   if (from > addDays(today, -6)) from = addDays(today, -6);
-  const [rows, exs] = await Promise.all([loadDays(ctx, from, today), def.source === "workouts" ? exercisesBetween(ctx, from, today) : Promise.resolve([])]);
+  const [loaded, exs] = await Promise.all([loadDays(ctx, from, today), def.source === "workouts" ? exercisesBetween(ctx, from, today) : Promise.resolve([])]);
+  const rows = rowsAsOf(loaded, today);
   const workoutMin = workoutMinutes(exs);
 
   const days: string[] = [];
   const values: (number | null)[] = [];
   const provisional: boolean[] = [];
   const partial: boolean[] = [];
+  const estimated: boolean[] = [];
   for (let d = from; d <= today; d = addDays(d, 1)) {
     const r = rows.get(d);
     let v: number | null | undefined = null;
@@ -191,6 +198,7 @@ export async function getChartSeries(key: string, ctx: QueryCtx): Promise<ChartS
     values.push(finite(v) ? v : null);
     provisional.push(!!(r && def.provisional?.(r)));
     partial.push(!!def.partialToday && d === today && finite(v));
+    estimated.push(!!(r && def.estimated?.(r)));
   }
 
   let baseline: ChartSeriesVM["baseline"] = null;
@@ -200,7 +208,7 @@ export async function getChartSeries(key: string, ctx: QueryCtx): Promise<ChartS
     if (mean !== null && sd !== undefined && recent.length >= 7) baseline = { mean, sd };
   }
   const reference = def.reference ?? (def.key === "pulse_age" ? { y: fractionalYears(ctx.profile.birthDate, today), label: i18n.t("trends:chart.yourAge") } : null);
-  return { key: def.key, today, days, values, provisional, partial, baseline, reference };
+  return { key: def.key, today, days, values, provisional, partial, estimated, baseline, reference };
 }
 
 // ── Intraday views ──────────────────────────────────────────────────────────

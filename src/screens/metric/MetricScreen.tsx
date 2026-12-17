@@ -7,6 +7,7 @@ import { View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { deltaTone } from "@/lib/bands";
 import { DAY, formatDay, formatValue, unitLabel } from "@/lib/format";
+import { TAG_COPY } from "@/lib/reasons";
 import { parseRange, RANGES, type TrendRange } from "@/lib/url";
 import { getMetricDetail, isDetailKey, isLevelMetric, type DetailKey, type MetricDetailVM } from "@/queries/metric";
 import { cardOf, Divided, HistoryChart, HistoryChartSkeleton, LoadError, period } from "@/screens/trends/parts";
@@ -48,7 +49,7 @@ function shape(vm: MetricDetailVM) {
   const deltas = Object.fromEntries(
     RANGES.map((r) => [r, vm.ranges[r].average === null || vm.ranges[r].prior === null ? null : Math.round((vm.ranges[r].average! - vm.ranges[r].prior!) * k) / k]),
   ) as Record<TrendRange, number | null>;
-  return { data: mapMetric(vm.history, (ps) => ps.map((p) => ({ date: p.day, value: p.value, provisional: p.provisional, parts: p.parts }))), deltas };
+  return { data: mapMetric(vm.history, (ps) => ps.map((p) => ({ date: p.day, value: p.value, provisional: p.provisional, estimated: p.estimated, parts: p.parts }))), deltas };
 }
 
 export default function MetricScreen() {
@@ -146,7 +147,7 @@ function Hero({ vm }: { vm: MetricDetailVM }) {
     <View className="w-full max-w-[360px] items-center gap-2 py-4">
       {!!when && <Text className={cn(LABEL, "text-center text-muted-foreground")}>{when}</Text>}
       <MetricState metric={vm.value} skeleton={null} renderReason={(r) => <ReasonPlaceholder reason={r} size="lg" className="py-3" />}>
-        {(value) => {
+        {(value, meta) => {
           const avg = vm.average;
           const t = avg !== null ? deltaTone(vm.direction, value, avg, vm.sd) : null;
           const diff = avg !== null ? value - avg : null;
@@ -155,6 +156,7 @@ function Hero({ vm }: { vm: MetricDetailVM }) {
           return (
             <>
               <ValueUnit value={shown(value, vm.pair?.value)} unit={vm.unit} className="font-numeric text-[64px] font-bold leading-[64px] tracking-[-0.02em]" unitClassName="text-xl font-semibold leading-7 text-foreground-secondary" />
+              {meta.tags.includes("estimated") && <Text className={cn(CAPTION, "text-center")}>{TAG_COPY.estimated.label}</Text>}
               {/* A running total against whole days would always read "below": today shows the average alone. */}
               {t && diff !== null && !vm.soFar && !vm.pair && (
                 <StatusChip tone={t.tone === "good" ? "optimal" : t.tone === "bad" ? "warning" : "neutral"} delta={t.dir} className="mt-1 self-center">

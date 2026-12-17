@@ -13,8 +13,11 @@ export type { Band, ChipTone, GoodDirection, Metric, MetricTag, ReasonCode, Stre
 export type SleepStatus = "poor" | "sufficient" | "optimal";
 export type ActivityKind = "run" | "ride" | "walk" | "strength" | "workout";
 
-/** `partial`: today's running total of a metric that accrues through the day (drawn faded, kept out of averages). */
-export type DayPoint = { day: string; value: number | null; provisional?: boolean; partial?: boolean };
+/**
+ * `partial`: today's running total of a metric that accrues through the day (drawn faded, kept out of averages).
+ * `estimated`: Pulse's estimate of a value Fitbit didn't give (drawn faded, and it counts like any other day).
+ */
+export type DayPoint = { day: string; value: number | null; provisional?: boolean; partial?: boolean; estimated?: boolean };
 /** 182 days ending on the selected day (the chart slices W / M / 6M). */
 export type Trend = {
   points: DayPoint[];

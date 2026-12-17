@@ -20,7 +20,7 @@ import {
   type TrendViewRange,
 } from "@/lib/trend";
 import { addDays, localMinutes } from "@/lib/time";
-import { activityKind, exercisesBetween, finite, firstDay, loadDays, meanSd, todayOf, dayStrainOf, type DayRow, type ExerciseRow, type QueryCtx, vo2Of } from "./common";
+import { activityKind, exercisesBetween, finite, firstDay, loadDays, meanSd, rhrEstimated, rowsAsOf, todayOf, dayStrainOf, type DayRow, type ExerciseRow, type QueryCtx, vo2Of } from "./common";
 
 // The Trend View `/trend/[key]` (spec §11 R29): one metric over a W / M / 6M window that steps back through time,
 // against the window before it, with a verdict, a breakdown and an explainer.
@@ -56,6 +56,8 @@ type Def = {
   partBreakdown?: "series" | "strength";
   /** Shades the personal typical range (mean ± 1 σ over the 60 days to the window's end). */
   typical?: boolean;
+  /** The row's value is Pulse's estimate: drawn faded, and counted like any other. */
+  estimated?: (r: DayRow) => boolean;
   /** Accrues through the day: today's value is drawn but left out of the average. */
   partialToday?: boolean;
   /** Fixed axis floor and ceiling. */
@@ -120,7 +122,7 @@ export const TREND_VIEW = {
   },
   rhr: {
     group: "recovery", get label() { return i18n.t("trends:viewLabel.rhr"); }, get short() { return i18n.t("trends:viewShort.rhr"); }, unit: "bpm", format: "int", direction: "down", colorBy: "single", chart: "line", agg: "daily",
-    pick: (r) => r.rhr, typical: true,
+    pick: (r) => r.rhr, typical: true, estimated: rhrEstimated,
     get about() { return { body: [
       i18n.t("trends:aboutBody.rhr1"),
       i18n.t("trends:aboutBody.rhr2"),
@@ -350,11 +352,12 @@ export async function getTrendView(key: TrendViewKey, end: string, range: TrendV
   const prior = periodWindow(end, range, offset + 1, m.agg);
   // The typical range looks back 60 days from the window's end, so it may reach before the prior window.
   const loadFrom = m.typical ? (addDays(win.to, -59) < prior.from ? addDays(win.to, -59) : prior.from) : prior.from;
-  const [rows, first, exs] = await Promise.all([
+  const [loaded, first, exs] = await Promise.all([
     loadDays(ctx, addDays(loadFrom, -1), win.to),
     firstDay(ctx),
     m.partBreakdown === "strength" ? exercisesBetween(ctx, prior.from, win.to) : Promise.resolve([] as ExerciseRow[]),
   ]);
+  const rows = rowsAsOf(loaded, win.to);
   const strength: Ctx["strength"] = new Map();
   for (const e of exs) {
     if (activityKind(e.type) !== "strength") continue;
@@ -375,6 +378,7 @@ export async function getTrendView(key: TrendViewKey, end: string, range: TrendV
       day: d,
       value: finite(v) ? v : null,
       ...(m.partialToday && d === today && { provisional: true }),
+      ...(r && m.estimated?.(r) && { estimated: true }),
       ...(m.parts && { parts: r && finite(v) ? m.parts(r, x) : null }),
     };
   };
@@ -413,7 +417,7 @@ export async function getTrendView(key: TrendViewKey, end: string, range: TrendV
           const days = cur.flatMap((p) => (p.day >= from && p.day <= to && "parts" in p && p.parts ? [{ value: p.value, bed: p.parts.bed, wake: p.parts.wake }] : []));
           return { from, to, value: mean(days.map((d) => d.value)), parts: days.length ? { bed: mean(days.map((d) => d.bed))!, wake: mean(days.map((d) => d.wake))! } : null };
         })
-    : cur.map((p) => ({ from: p.day, to: p.day, value: p.value, ...(p.provisional && { provisional: true }), ...("parts" in p && { parts: p.parts }) }));
+    : cur.map((p) => ({ from: p.day, to: p.day, value: p.value, ...(p.provisional && { provisional: true }), ...(p.estimated && { estimated: true }), ...("parts" in p && { parts: p.parts }) }));
 
   const b = m.bands;
   const k = 10 ** (b?.round ?? 0);

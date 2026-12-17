@@ -4,7 +4,7 @@ import { View } from "react-native";
 import { ChevronRight } from "lucide-react-native";
 import { deltaTone, type ChipTone, type DeltaDir, type GoodDirection, type Tone } from "@/lib/bands";
 import { formatValue, MISSING, statSentence, type FormatKey, unitLabel } from "@/lib/format";
-import { reasonCopy, type Metric, type ReasonCode } from "@/lib/reasons";
+import { reasonCopy, TAG_COPY, type Metric, type ReasonCode } from "@/lib/reasons";
 import { CARD_CLASS, CardFill, useCardStyle } from "../Card";
 import { cn } from "../cn";
 import { Icon } from "../Icon";
@@ -88,17 +88,24 @@ function Frame({ p, className, children, sentence, style }: { p: KeyStatRowProps
   );
 }
 
+/** An estimate says so. */
+const tagOf = (c: Computed) => (c.meta?.tags.includes("estimated") ? TAG_COPY.estimated.label : null);
+/** The small line under the label (row) or the chip (tile): the tag, then the caller's own caption. */
+const captionOf = (p: KeyStatRowProps, c: Computed) => [tagOf(c), p.caption].filter(Boolean).join(" · ");
+
 const TONE_TEXT: Record<Tone, string> = { good: "text-optimal-text", bad: "text-warning-text", neutral: "text-foreground-secondary" };
 const unitSuffix = (unit?: string) => (unit ? (unit === "%" ? "%" : ` ${unitLabel(unit)}`) : "");
 
 function Row({ p, c }: { p: KeyStatRowProps; c: Computed }) {
   const card = p.variant === "card";
   const shadow = useCardStyle();
+  // Under the label, so a phone never truncates it.
+  const caption = c.reason ?? captionOf(p, c);
   const sentence = c.loading
     ? ""
     : c.reason
       ? `${p.label}: ${c.reason}`
-      : statSentence({ label: p.label, valueText: c.valueText, unit: p.unit, averageText: c.avgText, averageLabel: p.averageLabel, dir: c.dir, tone: c.tone });
+      : [statSentence({ label: p.label, valueText: c.valueText, unit: p.unit, averageText: c.avgText, averageLabel: p.averageLabel, dir: c.dir, tone: c.tone }), tagOf(c)].filter(Boolean).join(", ");
   const disabled = c.loading ? { ...p, href: undefined, onSelect: undefined } : p;
   return (
     <Frame p={disabled} sentence={sentence} className={card ? cn(CARD_CLASS, "min-h-14 flex-row items-center gap-3 px-4 py-2", p.className) : cn("min-h-14 flex-row items-center gap-3 py-2", p.className)} style={card ? shadow : undefined}>
@@ -107,12 +114,11 @@ function Row({ p, c }: { p: KeyStatRowProps; c: Computed }) {
       <View className="min-w-0 flex-1">
         {/* Long metric labels must wrap to fit narrow phone widths. */}
         {p.label ? <Text className={LABEL}>{p.label}</Text> : <SkeletonText className="w-32" />}
-        {!!(c.reason || p.caption) && (
+        {!!caption && (
           <Text className={cn(CAPTION, "mt-0.5")} numberOfLines={1}>
-            {c.reason ?? p.caption}
+            {caption}
           </Text>
         )}
-        {/* Tags sit under the label so a phone never truncates it. */}
       </View>
       {p.status && (
         <View className="shrink-0 flex-row gap-1">
@@ -149,11 +155,12 @@ function Tile({ p, c }: { p: KeyStatRowProps; c: Computed }) {
   const { c: colors } = useTheme();
   const flagged = !c.reason && !c.loading && (p.chip?.tone === "warning" || p.chip?.tone === "alert");
   const wide = !!p.wide;
+  const caption = captionOf(p, c);
   const sentence = c.loading
     ? ""
     : c.reason
       ? `${p.label}: ${c.reason}`
-      : [statSentence({ label: p.label, valueText: c.valueText, unit: p.unit, averageText: p.chip ? undefined : c.avgText, averageLabel: p.averageLabel, dir: c.dir, tone: c.tone }), p.chip?.text, p.caption].filter(Boolean).join(", ");
+      : [statSentence({ label: p.label, valueText: c.valueText, unit: p.unit, averageText: p.chip ? undefined : c.avgText, averageLabel: p.averageLabel, dir: c.dir, tone: c.tone }), p.chip?.text, caption].filter(Boolean).join(", ");
   const shadow = useCardStyle(flagged && ring(colors["warning-ring"]));
   return (
     <Frame
@@ -205,7 +212,7 @@ function Tile({ p, c }: { p: KeyStatRowProps; c: Computed }) {
                     </StatusChip>
                   )
                 ))}
-              {!!p.caption && <Text className={CAPTION}>{p.caption}</Text>}
+              {!!caption && <Text className={CAPTION}>{caption}</Text>}
             </>
           )}
         </View>

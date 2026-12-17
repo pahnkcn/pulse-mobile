@@ -71,6 +71,12 @@ export function xTickKeys(keys: string[], range: TrendRange, weekly: boolean) {
 export const colorOf = (colorBy: ColorBy, v: number, recoveryColor: (v: number) => string, css: Record<"strain" | "sleep" | "single", string>) =>
   colorBy === "band" ? recoveryColor(v) : colorBy === "strain" ? css.strain : colorBy === "sleep" ? css.sleep : css.single;
 
+/** How much of its ink a day keeps that isn't a settled reading: today's running total, or an estimate. */
+export const FADED = 0.45;
+
+/** Whether the chart draws an estimated day as one, so its legend names the faded dot (a month reads as its average). */
+export const showsEstimates = (bars: readonly TrendViewBar[], range: TrendRange) => !byMonth(range) && bars.some((b) => b.estimated && b.value !== null);
+
 export type Row = TrendViewBar & { key: string; value: number | null; span: [number, number] | null; text: string; opacity: number };
 
 export type Model = {
@@ -104,7 +110,7 @@ export function buildModel(p: TrendViewChartProps, fmt: (v: number) => string): 
   const rows: Row[] = p.bars.map((b) => ({
     ...b,
     key: b.from,
-    opacity: b.provisional ? 0.45 : 1,
+    opacity: b.provisional || b.estimated ? FADED : 1,
     text: b.value === null ? "" : `${fmt(b.value)}${p.unit === "%" ? "%" : ""}`,
     span: b.parts && p.chart === "range" ? [b.parts.bed, b.parts.wake] : null,
   }));

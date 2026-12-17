@@ -11,7 +11,7 @@ import { addDays, daysBetween } from "@/lib/time";
 import { getActivities } from "@/queries/activities";
 import { costDigest } from "@/queries/activityCost";
 import { getActivity } from "@/queries/activity";
-import { dayStartOf, firstDay, loadDays, maybe, meanSd, todayOf, type QueryCtx } from "@/queries/common";
+import { dayStartOf, firstDay, loadDays, maybe, meanSd, rowsAsOf, todayOf, type QueryCtx } from "@/queries/common";
 import { acwrStatus, getFitness, getHealthHub, getMonitor, getStress } from "@/queries/health";
 import { energyBankVM, latestReport } from "@/queries/home";
 import { getJournalInsights } from "@/queries/journal";
@@ -34,9 +34,9 @@ import { defaultTexts, type Texts } from "./texts";
 
 const round = (v: number, dp = 0) => Math.round(v * 10 ** dp) / 10 ** dp;
 
-/** A number metric as `{ value }` or `{ value: null, reason }`; provisional only when it is. */
+/** A number metric as `{ value }` or `{ value: null, reason }`; provisional, and estimated, only when it is. */
 export function num(m: Metric<number>, dp = 0) {
-  return { value: m.value === null ? null : round(m.value, dp), reason: m.value === null ? (m.reason ?? "no_data") : null, provisional: m.provisional, ...(m.nightsLeft !== undefined && { nightsLeft: m.nightsLeft }) };
+  return { value: m.value === null ? null : round(m.value, dp), reason: m.value === null ? (m.reason ?? "no_data") : null, provisional: m.provisional, ...(m.tags?.includes("estimated") && { estimated: true }), ...(m.nightsLeft !== undefined && { nightsLeft: m.nightsLeft }) };
 }
 
 const Day = (description: string) => z.iso.date().optional().describe(description);
@@ -73,7 +73,7 @@ export async function trendDigest(ctx: QueryCtx, metric: TrendMetricKey, start?:
   const count = daysBetween(from, to) + 1;
   const priorEnd = addDays(from, -1);
   const priorStart = addDays(from, -count);
-  const rows = await loadDays(ctx, priorStart, to);
+  const rows = rowsAsOf(await loadDays(ctx, priorStart, to), to);
   // In the person's units, as the screens show it.
   const m = trendMetric(metric);
   const points = (a: string, b: string) => {
@@ -84,7 +84,7 @@ export async function trendDigest(ctx: QueryCtx, metric: TrendMetricKey, start?:
       const v = partial ? null : m.pick(row);
       const rec = row.recovery;
       const reason = metric === "recovery" && rec?.reason ? rec.reason : "no_data";
-      out.push({ day, ...num(maybe(v, reason, !!m.provisional?.(row)), 1), ...(partial && { excludedPartialDay: true }) });
+      out.push({ day, ...num(maybe(v, reason, !!m.provisional?.(row), m.estimated?.(row) ? ["estimated"] : []), 1), ...(partial && { excludedPartialDay: true }) });
     }
     return out;
   };

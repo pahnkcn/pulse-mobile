@@ -344,10 +344,11 @@ export default function KitMetrics() {
           <Frame name="strain bands (days)"><BreakdownBar title="Strain breakdown (days)" unit="days" items={[{ key: "all_out", label: "All out", detail: ">79%", value: 1 }, { key: "strenuous", label: "Strenuous", detail: "61-79%", value: 4 }, { key: "moderate", label: "Moderate", detail: "41-60%", value: 12 }, { key: "light", label: "Light", detail: "≤40%", value: 0 }]} /></Frame>
           <Frame name="HR zones (duration)"><BreakdownBar title="Time in zones (h:mm)" unit="duration" items={[{ key: "z1", label: "Zone 1", value: 117 }, { key: "z2", label: "Zone 2", value: 64 }, { key: "z3", label: "Zone 3", value: 21 }]} /></Frame>
         </Entry>
-        <Entry name="TrendLegend" file="src/ui/metrics/TrendLegend.tsx" use="The legend over a Trend View chart: typical-range swatch, square swatches for a stack, rings for a pair." props={["chart: stack | pair", "series", "typical"]}>
-          <Frame name="typical range, stack, pair">
+        <Entry name="TrendLegend" file="src/ui/metrics/TrendLegend.tsx" use="The legend over a Trend View chart: typical-range swatch, square swatches for a stack, rings for a pair, a faded ring for estimated days." props={["chart: stack | pair", "series", "typical", "estimated"]}>
+          <Frame name="typical range, estimated days, stack, pair">
             <View className="gap-1">
               <TrendLegend chart="line" typical />
+              <TrendLegend chart="line" typical estimated />
               <TrendLegend chart="stack" series={[{ key: "z1", label: "Zone 1" }, { key: "z2", label: "Zone 2" }, { key: "z3", label: "Zone 3" }]} />
               <TrendLegend chart="pair" series={[{ key: "optimal", label: "Recovery" }, { key: "strain", label: "Strain" }]} />
             </View>

@@ -34,7 +34,7 @@ import { trainingStatus, trainingStatusConfig } from "@/core/algorithms/training
 import { classifyBloodPressure } from "@/core/scoring/bloodPressure";
 import { byteOrder, type Data, round, type Segment, type Session } from "./data";
 import { newEngineFold } from "./engine";
-import { dayRestingHr } from "./restingHr";
+import type { RestingLine } from "./restingHr";
 import type {
   FitnessRow,
   HealthMonitorRow,
@@ -63,6 +63,8 @@ export type Inputs = {
   /** Version 22: the day's minute heart rate (stage 1's "hr" series), for the engine's Stress and Energy Bank. */
   hrSeries?: Pick<Map<string, (number | null)[]>, "get">;
   segments: Map<string, Segment[]>;
+  /** Every day's resting HR, and how a day compares its own with the days before it (restingHr.ts). */
+  restingHr: RestingLine;
   tagOn: (day: string, tag: string) => boolean;
 };
 
@@ -82,8 +84,8 @@ export const newFold = () => ({
   hsRows: [] as HealthspanDay[],
   /** Today's newest SRI pair (scoreSleep: last night against the night before), for Pulse Age's row (scoreHealthspan). */
   sriPair: null as SriPair | null,
-  /** Fitness Age's days: resting HR and bout-counted zone minutes, each minute once (hsRows' zone13Min doubles some). */
-  fitnessDays: [] as FitnessEstimateDay[],
+  /** Fitness Age's days: bout-counted zone minutes, each minute once (hsRows' zone13Min doubles some). */
+  fitnessDays: [] as Omit<FitnessEstimateDay, "restingHr">[],
   outcomes: [] as OutcomeDay[],
   efforts: [] as (number | null)[],
   recoveries: [] as number[],
@@ -129,7 +131,10 @@ export function dayOf(data: Data, inputs: Inputs, day: string, opts: PipelineOpt
     start: data.dayStart(day),
     end: data.dayStart(addDays(day, 1)),
     dm: data.metrics.get(day),
-    rhr: dayRestingHr(data.metrics.get(day)?.rhrBpm, cache.sessionRhr),
+    /** The day's own resting HR, the one it is scored on and shown with; null when it has none (restingHr.ts). */
+    rhr: inputs.restingHr.own(day)?.bpm ?? null,
+    /** The resting HR of the days before, as this day compares it with its own. */
+    resting: inputs.restingHr.asOf(day),
     cache,
     s1: cache.s1,
     worn: cache.s1.hrCount > 0,
@@ -273,7 +278,7 @@ export function scoreTrainingLoad(f: Fold, d: Day, rec: RecoveryRow): TrainingLo
   // took the ACWR from 1.00 to 0.64, "ramping down").
   // The load is the day's linear TRIMP (version 18, Garmin's model; the log-compressed Effort before).
   f.readinessRows.push({ day: d.day, hrv, rhr, resp, effort: d.s1.effort, load: d.s1.effort == null ? null : (d.s1.trimp ?? null) });
-  const { readiness, trainingLoad } = evaluateWithTrainingLoad(f.readinessRows, d.day);
+  const { readiness, trainingLoad } = evaluateWithTrainingLoad(d.resting.rows(f.readinessRows), d.day);
   return {
     acwr: readiness.acwr,
     acute: readiness.acute,
@@ -552,7 +557,7 @@ export function scoreHealthMonitor(f: Fold, d: Day, inputs: Inputs, rec: Recover
         reason: null,
         stale: rec.stale,
         bloodPressure: bp,
-        ...healthMonitor(f.monitorRows, {
+        ...healthMonitor(d.resting.rows(f.monitorRows), {
           alcohol: inputs.tagOn(yesterday, "alcohol"),
           sauna: inputs.tagOn(yesterday, "sauna"),
           travelPhaseJump: inputs.tagOn(yesterday, "travel"),
@@ -623,8 +628,9 @@ export function scoreHealthspan(data: Data, f: Fold, d: Day, sleep: SleepRow, op
   // (active minutes a day, the share at 80 %+): the doubled 60–80 % minutes above are Pulse Age's dose only, and fed
   // here they made more days "active", lengthened them and shrank the vigorous share.
   const activeSec = bouts ? (bouts.length === 3 ? bouts[0] + bouts[1] : bouts[0]) : null;
-  f.fitnessDays.push({ restingHr: row.restingHr, zone13Min: activeSec === null ? null : activeSec / 60, zone45Min: row.zone45Min });
-  const fitnessEstimate = fitnessEstimateOf(f.fitnessDays.slice(-7), {
+  f.fitnessDays.push({ zone13Min: activeSec === null ? null : activeSec / 60, zone45Min: row.zone45Min });
+  const week = d.resting.last(7);
+  const fitnessEstimate = fitnessEstimateOf(f.fitnessDays.slice(-7).map((x, i) => ({ ...x, restingHr: week[i] ?? null })), {
     age: d.age.years,
     sex: opts.profile.sex,
     maxHr: opts.profile.maxHr,

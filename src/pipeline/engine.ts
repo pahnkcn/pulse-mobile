@@ -9,7 +9,7 @@ import { arms, effect, MIN_DAYS } from "@/core/engine/journal";
 import { type SleepPlan, sleepPlan } from "@/core/algorithms/sleepPlanner";
 import type { ChargeDriver, ChargeDriverVerdict } from "@/core/scoring/drivers";
 import { band } from "@/core/scoring/recovery";
-import { type Agg, baseline, calibrated, chanMerge, mergeHist, RECOVERY_CALIBRATION_DAYS, STRESS_CALIBRATION_DAYS } from "@/core/engine/baselines";
+import { type Agg, baseline, BASELINE_DAYS, calibrated, chanMerge, mergeHist, RECOVERY_CALIBRATION_DAYS, STRESS_CALIBRATION_DAYS } from "@/core/engine/baselines";
 import { spanMinutes, timeline } from "@/core/engine/context";
 import { DEFAULT_SLEEP_GOAL_HOURS, POOLING } from "@/core/engine/days";
 import { awakeSeconds, type Drain, energyBand, energyStep, WARMUP_DAYS } from "@/core/engine/energyBank";
@@ -36,10 +36,11 @@ import type { Day, Fold, Inputs, scorePlanner } from "./scores";
 import type { BaselineSummary, CardioLoadRow, EnergyBankRow, HealthMonitorRow, HealthspanRow, PipelineOptions, RecoveryRow, SleepPlannerRow, SleepRow, StrainTargetRow, StressRow } from "./types";
 
 /**
- * Aggregates kept per day for the baselines (oldest first, at most BASELINE_DAYS). `restingHRV` and `restingHR` are the
- * night's Fitbit HRV and the day's resting HR (dayRestingHr) as single values, as `resp` and `temp` are.
+ * Aggregates kept per day for the baselines (oldest first, at most BASELINE_DAYS). `restingHRV` is the night's Fitbit HRV
+ * as a single value, as `resp` and `temp` are. The resting HR is not kept here: each day compares itself with the days
+ * before it on its own level (restingHr.ts).
  */
-type DayAggRow = { restingHRV: Agg | null; averageHRV: Agg | null; restingHR: Agg | null; inactiveHR: Agg | null; resp: Agg | null; temp: Agg | null };
+type DayAggRow = { restingHRV: Agg | null; averageHRV: Agg | null; inactiveHR: Agg | null; resp: Agg | null; temp: Agg | null };
 
 /** The engine's part of the stage-2 fold: plain arrays (the checkpoint clones it), bounded in length. */
 export const newEngineFold = () => ({
@@ -75,8 +76,8 @@ export const newEngineFold = () => ({
   ebLevel: null as number | null,
   ebDays: 0,
   sleepS: [] as number[],
-  /** Pulse Age: the last 28 days' inputs (with their VO2 max and lean %), and the week's result as of its Monday. */
-  ageDays: [] as { day: PulseAgeDay; vo2: number | null; vo2Run: boolean; lean: number | null }[],
+  /** Pulse Age: the last 28 days' inputs (with their VO2 max and lean %; the resting HR joins them when read), and the week's result as of its Monday. */
+  ageDays: [] as { day: Omit<PulseAgeDay, "restingHr">; vo2: number | null; vo2Run: boolean; lean: number | null }[],
   ageWeek: null as { day: string; row: HealthspanRow } | null,
 });
 
@@ -173,6 +174,9 @@ export function engineSleepRow(row: SleepRow, s: EngineSleep): SleepRow {
   };
 }
 
+/** One reading as a day's aggregate; null without one. */
+const single = (v: number | null | undefined): Agg | null => (v == null ? null : { avg: v, sd: 0, count: 1 });
+
 const summary = (b: Agg | null, ok: boolean): BaselineSummary =>
   b && { mean: roundHalfAway(b.avg, 2), sd: roundHalfAway(b.sd, 3), status: ok ? "trusted" : "provisional", nValid: b.count };
 
@@ -180,10 +184,12 @@ const summary = (b: Agg | null, ok: boolean): BaselineSummary =>
 export function scoreEngineRecovery(f: Fold, d: Day, sleep: EngineSleep): RecoveryRow {
   const e = f.engine;
   const pool = (k: keyof DayAggRow) => baseline(e.aggs.map((x) => x[k]), POOLING[k]);
-  const base = { hrv: pool("restingHRV"), rhr: pool("restingHR"), resp: pool("resp"), temp: pool("temp") };
+  const rhrBefore = d.resting.last(BASELINE_DAYS + 1).slice(0, -1);
+  const base = { hrv: pool("restingHRV"), rhr: baseline(rhrBefore.map(single), POOLING.restingHR), resp: pool("resp"), temp: pool("temp") };
   // Fitbit's values are the source of truth: HRV is the night's Fitbit reading (the import's mean of its records in the
-  // main sleep) and resting HR the day's (dayRestingHr: Fitbit's daily value), not the study's own aggregates of the
-  // night's samples, so Recovery, Health Monitor and every screen judge and show the numbers the Fitbit app shows.
+  // main sleep) and resting HR the day's own (restingHr.ts: Fitbit's daily value, or the stand-in for it), not the study's
+  // own aggregates of the night's samples, so Recovery, Health Monitor and every screen judge and show the numbers the
+  // Fitbit app shows.
   const hrv = d.dm?.hrvMs ?? null;
   const rhr = d.rhr;
   const resp = d.dm?.respBpm ?? null;
@@ -291,12 +297,11 @@ export function foldEngineDay(f: Fold, d: Day, s: EngineSleep, strain: number | 
   const a = d.s1.engine;
   const temp = tempDelta(d);
   push(e.aggs, {
-    restingHRV: d.dm?.hrvMs == null ? null : { avg: d.dm.hrvMs, sd: 0, count: 1 },
+    restingHRV: single(d.dm?.hrvMs),
     averageHRV: a?.averageHRV ?? null,
-    restingHR: d.rhr == null ? null : { avg: d.rhr, sd: 0, count: 1 },
     inactiveHR: a?.inactiveHR ?? null,
-    resp: d.dm?.respBpm == null ? null : { avg: d.dm.respBpm, sd: 0, count: 1 },
-    temp: temp == null ? null : { avg: temp, sd: 0, count: 1 },
+    resp: single(d.dm?.respBpm),
+    temp: single(temp),
   }, 60);
   push(e.asleepS, s.asleepS, 7);
   e.prevStrain = strain;
@@ -570,6 +575,8 @@ export function scoreEnginePulseAge(f: Fold, d: Day, s: EngineSleep, halo: Healt
   const fitnessEstimate = halo.fitnessEstimate;
   foldPulseAgeDay(f, d, s, data);
   if (isSunday(d.day) || !e.ageWeek) {
+    const rhr = d.resting.last(WINDOW_DAYS);
+    const ageDays: PulseAgeDay[] = e.ageDays.map((x, i) => ({ ...x.day, restingHr: rhr[i] ?? null }));
     const age = fractionalYears(opts.profile.birthDate, addDays(d.day, 1));
     // Fitbit writes VO2 max only after some GPS runs, so a quiet month carries the latest reading from 90 days.
     const inWindow = e.ageDays.flatMap((x) => (x.vo2 == null ? [] : [x.vo2]));
@@ -578,12 +585,12 @@ export function scoreEnginePulseAge(f: Fold, d: Day, s: EngineSleep, halo: Healt
     const r = pulseAge({
       age,
       sex: opts.profile.sex,
-      days: e.ageDays.map((x) => x.day),
+      days: ageDays,
       vo2,
       leanPct: e.ageDays.flatMap((x) => (x.lean == null ? [] : [x.lean])),
     });
     const refs = references(age, opts.profile.sex);
-    const dataDays = e.ageDays.filter((x) => Object.values(x.day).some((v) => v != null)).length;
+    const dataDays = ageDays.filter((x) => Object.values(x).some((v) => v != null)).length;
     const r2 = (v: number) => roundHalfAway(v, 2);
     const row: HealthspanRow = r
       ? {
@@ -633,7 +640,6 @@ function foldPulseAgeDay(f: Fold, d: Day, s: EngineSleep, data: Data) {
         zone13Min: z ? (z[2] + z[3]) / 60 : null,
         zone45Min: z ? (z[4] + z[5]) / 60 : null,
         strengthMin: covered || strength > 0 ? strength : null,
-        restingHr: d.rhr,
       },
       vo2: d.dm?.vo2maxRun ?? d.dm?.vo2maxDaily ?? null,
       vo2Run: d.dm?.vo2maxRun != null,
@@ -678,9 +684,9 @@ const MONITOR_FIELD = { restingHr: "rhr", hrv: "hrv", resp: "resp", spo2: "spo2"
  * (population) of the mean over the window, the night shown included; low below, high above. halo's illness signal stays.
  * HRV is one-sided: above the band is in range (issue #112).
  */
-export function engineMonitor(f: Fold, row: HealthMonitorRow): HealthMonitorRow {
+export function engineMonitor(f: Fold, d: Day, row: HealthMonitorRow): HealthMonitorRow {
   if (row.reason !== null) return row;
-  const nights = f.monitorRows.slice(-MONITOR_WINDOW);
+  const nights = d.resting.rows(f.monitorRows.slice(-MONITOR_WINDOW));
   // No SpO2: Fitbit does not write it to Health Connect, so it is left out rather than shown empty.
   const vitals = row.vitals.filter((v) => v.key !== "spo2").map((v) => {
     const xs = nights.map((n) => n[MONITOR_FIELD[v.key]]).filter((x): x is number => x != null && Number.isFinite(x));

@@ -32,6 +32,7 @@
     "staleBaselineLabel": "Pocas noches recientes",
     "staleBaselineExplain": "A tu referencia le faltan 14 noches o más. Las puntuaciones se afinan a medida que llegan nuevas noches.",
     "updatedLabel": "Actualizado",
-    "updatedExplain": "Actualizado después de que una sincronización tardía añadiera datos."
+    "updatedExplain": "Actualizado después de que una sincronización tardía añadiera datos.",
+    "estimatedLabel": "Estimación"
   }
 }

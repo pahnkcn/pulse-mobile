@@ -23,7 +23,7 @@ import {
   type StrainTargetRow,
   type TrainingLoadRow,
 } from "@/pipeline";
-import { dayRestingHr } from "./restingHr";
+import { ownRestingHr } from "./restingHr";
 import snapshot from "./__parity__/sqlite-scores.json";
 
 const TZ = "Asia/Kolkata";
@@ -202,7 +202,9 @@ describe("parity with the web app", () => {
     // 36: Health Monitor's HRV is one-sided (issue #112). Version 35's value was "a9b1f080eecea71e".
     // 38: Day Strain counts work above the sitting pulse (docs/adr/0001) and Training Effect holds a reading up to a minute;
     // the lines below say what each moved. Version 37's value was "35b5f90fccadfebf".
-    "daily_scores.scoring_version": "db3ece13631b6d6f",
+    // 39: a stand-in on days without Fitbit's resting HR (docs/adr/0002; the seed has Fitbit's value on every night the band
+    // was worn, so only the version moves; restingHrDays.test.ts takes it away). Version 38's value was "db3ece13631b6d6f".
+    "daily_scores.scoring_version": "a8f7af4505b2c6c5",
     // Version 15: Activity Strain is the session's Banister TRIMP plus its muscular load through 5.05 · ln(1 + 0.09 · T)
     // (a seeded 45-minute strength session goes from 8.2 to 9.9 on 0–21), each activity stores its `cardioTrimp` and
     // `muscularTrimp`, and its zone seconds count Zone 1 from 40 % of the reserve. Version 14's value was "cb2d75373aaf4d20".
@@ -533,7 +535,7 @@ describe("numbers checked by hand", () => {
     }
     const d = dayAt(120);
     const m = metrics.get(d)!;
-    // Version 29: Recovery's resting HR is the day's (dayRestingHr), Fitbit's daily value, the one every screen shows.
+    // Version 29: Recovery's resting HR is the day's own (restingHr.ts), Fitbit's daily value, the one every screen shows.
     expect(col(d, "recovery").inputs.rhr).toBe(m.rhrBpm);
     expect(col(d, "strain")).toMatchObject({ restingHr: m.rhrBpm, restingHrSource: "daily" });
     // Skin temperature: nightly − Health Connect's baseline (fix 10). Health Monitor (version 24): each vital's normal band
@@ -554,7 +556,7 @@ describe("numbers checked by hand", () => {
     const metrics = new Map((await store.allMetrics()).map((m) => [m.day, m]));
     for (const d of allDays) {
       const m = metrics.get(d);
-      const rhr = dayRestingHr(m?.rhrBpm, rows.get(d)?.sessionRhrBpm);
+      const rhr = ownRestingHr(m?.rhrBpm, rows.get(d)?.strain)?.bpm ?? null;
       const rec = rows.get(d)?.recovery;
       if (rec) expect(rec.inputs, d).toMatchObject({ hrv: m?.hrvMs ?? null, rhr });
       const hm = rows.get(d)?.health_monitor;

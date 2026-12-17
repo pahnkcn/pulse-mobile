@@ -38,6 +38,7 @@ import {
   ok,
   priorStats,
   type QueryCtx,
+  rowsAsOf,
   todayOf,
   vitalReason,
 } from "./common";
@@ -134,10 +135,10 @@ function defOf(key: DetailKey) {
   const t = key === "calories" ? CALORIES : trendMetric(key);
   // mobile: an extra Pulse derives itself (activity minutes, AZM, average HR) says so in place of the group's source line.
   const note = (EXTRA_METRICS as readonly ExtraMetric[]).find((m) => m.key === key)?.note;
-  return { key, label: t.label, unit: t.unit, format: t.format, direction: t.direction, pick: t.pick, partialToday: !!t.partialToday, note, ...CONFIG[key], about: i18n.t(`trends:metricAbout.${key}`) };
+  return { key, label: t.label, unit: t.unit, format: t.format, direction: t.direction, pick: t.pick, partialToday: !!t.partialToday, estimated: "estimated" in t ? t.estimated : undefined, note, ...CONFIG[key], about: i18n.t(`trends:metricAbout.${key}`) };
 }
 
-export type Point = { day: string; value: number | null; provisional?: boolean; parts?: Record<string, number> | null };
+export type Point = { day: string; value: number | null; provisional?: boolean; estimated?: boolean; parts?: Record<string, number> | null };
 export type Extreme = { day: string; value: number } | null;
 export type RangeStats = { average: number | null; prior: number | null; high: Extreme; low: Extreme; total: number | null; withData: number; days: number };
 export type Hour = { t: number; label: string; value: number | null };
@@ -207,8 +208,14 @@ export async function getMetricDetail(key: DetailKey, day: string, ctx: QueryCtx
   // Two years: the 1Y stats compare with the year before.
   const from = addDays(day, -(2 * SPAN - 1));
   const needExs = !!m.stack || m.sections.includes("workouts");
-  const [rows, exs] = await Promise.all([loadDays(ctx, from, day), needExs ? exercisesBetween(ctx, addDays(day, -(SPAN - 1)), day) : []]);
-  const read = (r: DayRow) => monitorVital(key, r)?.value ?? m.pick(r);
+  const [loaded, exs] = await Promise.all([loadDays(ctx, from, day), needExs ? exercisesBetween(ctx, addDays(day, -(SPAN - 1)), day) : []]);
+  const rows = rowsAsOf(loaded, day);
+  // The vitals as Health Monitor judged them; the resting HR is the row's own, as every page reads it.
+  const read = (r: DayRow) => (key === "rhr" ? null : monitorVital(key, r)?.value) ?? m.pick(r);
+  const estimated = (d: string) => {
+    const r = rows.get(d);
+    return !!r && !!m.estimated?.(r);
+  };
   const raw = (d: string) => {
     const r = rows.get(d);
     const v = r ? read(r) : null;
@@ -236,6 +243,7 @@ export async function getMetricDetail(key: DetailKey, day: string, ctx: QueryCtx
       day: d,
       value: v,
       ...(soFar && { provisional: true }),
+      ...(estimated(d) && { estimated: true }),
       ...(m.stack && { parts: partsOf(m.stack, rows.get(d), v, exs) }),
       ...(m.pair && { parts: v === null || dia === null ? null : { diastolic: dia, systolic: v } }),
     };
@@ -262,7 +270,7 @@ export async function getMetricDetail(key: DetailKey, day: string, ctx: QueryCtx
     source: m.note ?? source,
     day,
     today,
-    value: value === null ? none(detailReason(key, rows.get(day), isToday)) : ok(value),
+    value: value === null ? none(detailReason(key, rows.get(day), isToday)) : ok(value, false, valueDay && estimated(valueDay) ? ["estimated"] : []),
     valueDay: value === null ? null : valueDay,
     soFar: m.partialToday && isToday && valueDay === today && value !== null,
     average: prior.mean,

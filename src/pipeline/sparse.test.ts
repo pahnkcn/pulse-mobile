@@ -63,10 +63,10 @@ beforeAll(async () => {
 
 describe("resting HR without Fitbit's daily value or a sleep session", () => {
   it("is estimated from the day's still HR before any reading, then the reading, then carried 30 days, then estimated", async () => {
-    for (const i of [0, 4]) expect(await s1(i)).toMatchObject({ restingHr: 78, restingHrSource: "estimated" });
+    for (const i of [0, 4]) expect(await s1(i)).toMatchObject({ restingHr: 78, restingHrSource: "still" });
     expect(await s1(RHR_DAY)).toMatchObject({ restingHr: 78, restingHrSource: "daily" });
     for (const i of [6, SHORT_DAY, 35]) expect(await s1(i)).toMatchObject({ restingHr: 78, restingHrSource: "carried" });
-    expect(await s1(36)).toMatchObject({ restingHr: 78, restingHrSource: "estimated" });
+    expect(await s1(36)).toMatchObject({ restingHr: 78, restingHrSource: "still" });
   });
 
   it("puts the zones on it: the 128 bpm walk (45 % of the reserve) is Zone 1, from 122.4 bpm, not Zone 2 on 60 bpm", async () => {

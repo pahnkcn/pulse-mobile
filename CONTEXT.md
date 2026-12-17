@@ -33,3 +33,21 @@ _Avoid_: Zone 0 (on one workout, its time under Zone 1), rest, inactive time
 **Day ledger**:
 The list of what each stretch of a day adds to its Day Strain, in time order, every second at most once. The day's score, its zone minutes and the curve of the score building up are all read from it.
 _Avoid_: Breakdown, timeline
+
+### Resting heart rate
+
+**Resting heart rate**:
+A day's one number for how slowly a person's heart beats at rest. It is Fitbit's value, a stand-in on a day without one, or the sleeping pulse of someone Fitbit has given no value yet; a day with none of these has no resting heart rate. Every score, graph and page reads the same one.
+_Avoid_: Daily RHR, nightly RHR, sleeping heart rate
+
+**Fitbit's value**:
+The resting heart rate Fitbit works out for a day and hands over. It can come later than the night itself, and some days never get one.
+_Avoid_: Daily value, Google's value
+
+**Sleeping pulse**:
+The lowest steady heart rate of a night's sleep. It reads several bpm lower than Fitbit's value, by an amount that differs from person to person, so the two are never compared as they are.
+_Avoid_: Session resting heart rate, night estimate
+
+**Stand-in**:
+The resting heart rate of a day without Fitbit's value: what Fitbit usually gives this person after a night like that one. People read it as "Estimated", and it goes when Fitbit's value arrives.
+_Avoid_: Fallback, carried value, estimate (other numbers are estimates too)

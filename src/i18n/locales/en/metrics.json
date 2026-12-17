@@ -60,7 +60,7 @@
     "fitness": "Your estimated aerobic fitness and training load, based on the measurements available from Health Connect.",
     "heartRate": "Heartbeats per minute recorded throughout the day. Gaps mean no reading was available.",
     "heartRateVariability": "Variation in time between heartbeats during sleep, in milliseconds. Compare it with your own usual range.",
-    "restingHeartRate": "Your heart rate at rest. Recovery uses your average heart rate while asleep.",
+    "restingHeartRate": "Your heart rate at rest: Fitbit’s number for the day or, on a day without one, what Pulse works out from your sleep. Recovery uses this same number.",
     "respiratoryRate": "Breaths per minute during sleep, measured by your Fitbit.",
     "bloodOxygen": "Estimated oxygen saturation during sleep, measured by your Fitbit. Compare changes with your usual readings.",
     "skinTemperature": "Nightly temperature difference from your personal baseline, not your absolute body temperature.",

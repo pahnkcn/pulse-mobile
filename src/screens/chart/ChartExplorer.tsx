@@ -17,6 +17,7 @@ import { ChevronsUpDown, Plus, X } from "lucide-react-native";
 import { DATA_COLORS, recoveryColor, STRESS_COLOR, stressLevel } from "@/lib/bands";
 import { bandColor, type Band } from "@/lib/charts";
 import { formatValue, MISSING, type FormatKey } from "@/lib/format";
+import { TAG_COPY } from "@/lib/reasons";
 import { CHART_METRICS, chartDef, DAY_VIEW, getChartDay, getChartSeries, type ChartDayVM, type ChartDef, type ChartSeriesVM, type DayView } from "@/queries/chart";
 import { useScreen } from "@/screens/useScreen";
 import { trendGoal, useGoals } from "@/state/goals";
@@ -213,6 +214,7 @@ export default function ChartExplorer() {
           xs: primary.xs,
           ys: alignDaily(dailyVm, cmpDailyVm),
           partial: alignDaily(dailyVm, { ...cmpDailyVm, values: cmpDailyVm.partial.map((p) => (p ? 1 : null)) }).map((x) => x === 1),
+          estimated: undefined, // a compare draws no day dots to fade
         };
     } else if (mode === "day" && dayVm && view) {
       primary = daySeries(dayVm, title, unit, format);
@@ -281,7 +283,7 @@ export default function ChartExplorer() {
     const y2Labels = domain2 && model.compare ? domain2.ticks.map(tickText(model.compare.format)) : [];
     // Each point against the normal range, else the goal, else the window's average (a day view's own note first).
     const basis = { baseline: model.baseline, goal: model.goal && model.personalGoal && !model.baseline ? model.goal.y : null, average: stats.avg };
-    const notes = model.primary.ys.map((y, i) => (model.primary.partial?.[i] ? i18n.t("trends:soFarToday") : (model.viewNotes?.[i] ?? noteFor(y, format, unit, basis))));
+    const notes = model.primary.ys.map((y, i) => (model.primary.partial?.[i] ? i18n.t("trends:soFarToday") : model.primary.estimated?.[i] && y !== null ? TAG_COPY.estimated.label : (model.viewNotes?.[i] ?? noteFor(y, format, unit, basis))));
     return { from, to, domain, domain2, stats, running, cStats, yLabels, y2Labels, notes };
   }, [model, v?.start, v?.span, format, unit]); // eslint-disable-line react-hooks/exhaustive-deps
   const readout = React.useMemo(() => (model && axes ? { dates: model.dates, values: model.values, compares: model.compares, notes: axes.notes, colors: model.colors, compareColors: model.compareColors } : null), [model, axes]);

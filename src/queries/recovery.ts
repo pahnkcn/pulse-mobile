@@ -14,6 +14,7 @@ import {
   type QueryCtx,
   recoveryBand,
   recoveryMetric,
+  rhrEstimated,
   todayOf,
   vitalReason,
   trendPoints,
@@ -104,7 +105,7 @@ export function contributors(row: DayRow | undefined, isToday: boolean, rows?: M
   const usable = (b: { status: string } | null | undefined) => !!b && (b.status === "provisional" || b.status === "trusted");
   const metric = (key: Contributor["key"], v: number | null | undefined, missing: Metric<number>["reason"]): Metric<number> => {
     if (!finite(v)) return none(missing ?? "no_data");
-    return ok(v, false, r?.stale.includes(key) ? ["stale_baseline"] : []);
+    return ok(v, false, [...(r?.stale.includes(key) ? ["stale_baseline" as const] : []), ...(key === "rhr" && rhrEstimated(row) ? ["estimated" as const] : [])]);
   };
   // An input the score could not use reads "Not measured: left out of today's score" (no_data).
   const missing = r?.value != null ? "no_data" : vitalReason(row, isToday);

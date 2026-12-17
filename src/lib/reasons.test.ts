@@ -26,5 +26,6 @@ describe("reasons", () => {
     expect(reasonCopy("insufficient_hr_data").long).toBe("Not enough heart-rate data");
     expect(reasonCopy("band_not_worn").long).toBe("Band not worn");
     expect(TAG_COPY.stale_baseline.label).toBe("Few recent nights");
+    expect(TAG_COPY.estimated.label).toBe("Estimated");
   });
 });

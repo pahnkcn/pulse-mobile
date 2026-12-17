@@ -56,8 +56,8 @@ const monthsBefore = (month: string) => Array.from({ length: watchSignalsConfig.
 
 /**
  * A day the watch measured in full: worn 12 hours (Pulse Age's rule), 100 steps, and all four values. The resting heart
- * rate is Fitbit's own, which the formulas were fitted on. Pulse's estimate from the night, which `DayRow.rhr` falls back
- * to, reads several bpm lower: days passing from one to the other would look like a change in the person.
+ * rate is Fitbit's own, which the formulas were fitted on: a day without it doesn't count, though `DayRow.rhr` has an
+ * estimate for it, or the lower sleeping pulse where Fitbit gives no value (src/pipeline/restingHr.ts).
  */
 function fullDay(r: DayRow): WatchDay | null {
   const worn = r.s1 ? r.s1.hrMinutesAm + r.s1.hrMinutesPm : 0;

@@ -42,6 +42,7 @@ const vm = (values: (number | null)[], from = "2026-09-01"): ChartSeriesVM => ({
   values,
   provisional: values.map(() => false),
   partial: values.map(() => false),
+  estimated: values.map(() => false),
   baseline: null,
   reference: null,
 });
@@ -188,6 +189,16 @@ describe("text", () => {
     expect(windowText("daily", -0.5, 1.5, ds, "2026-10-07")).toBe("Dec 30, 2025 – Jan 2, 2026");
     expect(windowText("daily", 0, 1, ["2026-09-03", "2026-10-07"], "2026-10-07")).toBe("Sep 3 – Oct 7");
     expect(windowText("day", 360, 870, null, "2026-10-07")).toBe("06:00 – 14:30");
+  });
+});
+
+describe("an estimated day", () => {
+  it("is flagged for the dot that fades, and counts in the window's stats", () => {
+    const v = vm([50, 60, 70]);
+    v.estimated = [false, true, false];
+    const s = dailySeries(HRV, v);
+    expect(s.estimated).toEqual([false, true, false]);
+    expect(summaryOf(s, 0, 2).avg).toBe(60);
   });
 });
 

@@ -925,6 +925,7 @@ States:
 | empty | not used (rows always exist) | not used |
 | reason | value "--" (muted); average hidden; a caption under the label with the short reason copy, e.g. "Not worn" | value "--"; chip replaced by the reason caption |
 | provisional | value + "Provisional" tag after the unit | tag above the chip |
+| estimated (D17) | value; caption "Estimated" under the label | value; caption "Estimated" under the chip |
 | value | as anatomy | as anatomy |
 
 Accessibility: the row reads as one sentence through an `aria-label` on the row (or the link): "Heart rate variability 124 milliseconds, above your 30-day average of 98, good". Visual parts are `aria-hidden` to avoid double reading. Units are spelled out in the label via `src/lib/format.ts`.
@@ -1566,7 +1567,7 @@ Shell: `DetailShell title="Recovery" dateSwitcher={{ mode: "day" }} info={How Re
 | Slot | Component | Copy | Empty / reason |
 |---|---|---|---|
 | hero | ScoreDial `recovery lg` | value, "Recovery", band word | reason: track + icon + short copy in the centre, long copy under the dial ("Calibrating: 4 nights left") |
-| summary | `Card ring-0 px-4 py-1` with five ContributorRow `recovery`, then an inset legend `rounded-lg bg-inset px-3 py-2 caption`: "Dot: today. Shaded: your normal range." | rows "Heart rate variability" ms, "Resting heart rate" bpm (sleeping RHR), "Respiratory rate" rpm, "Sleep performance" %, "Skin temperature" °C from baseline | missing input row: "Not measured: left out of today's score" |
+| summary | `Card ring-0 px-4 py-1` with five ContributorRow `recovery`, then an inset legend `rounded-lg bg-inset px-3 py-2 caption`: "Dot: today. Shaded: your normal range." | rows "Heart rate variability" ms, "Resting heart rate" bpm (the day's one, `docs/adr/0002-one-resting-heart-rate-on-fitbits-level.md`), "Respiratory rate" rpm, "Sleep performance" %, "Skin temperature" °C from baseline | missing input row: "Not measured: left out of today's score" |
 | insight | InsightCard | body from U10, e.g. "Your HRV is above your baseline while resting heart rate and sleep are typical, which lifted Recovery today." action "See what shaped it" (scrolls to the drivers card, `#drivers`) | hidden in reason state |
 | primary | SectionShell `card` "Recovery trend" + TrendChart `colorBy="band"`, default range `m` | header "Average" | "No data in this range yet." |
 | secondary 1 | SectionShell `card` "What shaped it" (`id="drivers"`) + DriverList `recovery` | header "Lowered / Points / Raised" | "No drivers yet: Recovery needs 7 nights first." |
@@ -3141,6 +3142,7 @@ Rows overridden by v2: **D2** (TopBar part only, V3), **B1** (V10), **CAL6** (of
 | D14 | Avatar (Home header 40 px × --u, Settings 56 px): the uploaded photo, else the Google photo, else the outline person icon; Settings › Account crops in a sheet to 512 px WebP | The photo (system picker crops a 1:1 square, saved as a 256 px JPEG in the app's document directory), else the profile name's initials on a `bg-foreground/8` disc, else the outline icon. The photo and name live in Settings › Profile (Photo, Remove photo) | No accounts and no Google photo on mobile; initials keep a named owner from looking anonymous. Owner request 2026-10-11 |
 | D15 | Strain (§7.3): the ring, summary, heart rate, zones, activities | The day's Goals card leads (primary) and the Weekly plan card follows it, ahead of Heart rate (§7.26) | Halo's Activity tab puts the goals in full, with the weekly plan, first; Pulse's Strain screen is that tab |
 | D16 | No chart explorer | `/chart` (§7.25), reached by **Explore** links on metric, trend and Strain charts | Halo's explorer; a whole history needs zoom and pan a card chart can't give |
+| D17 | §5.0: a status is a badge (the build has had none since 2026-10-13); R30: W rings every point, M the latest | A resting heart rate Pulse estimated, on a day without Fitbit's value, says so in words: "Estimated" as a caption under the label on Recovery, under the chip on Health Monitor and under the number on `/metric/rhr`. Its day in a graph is a ring at 45 % opacity, in W and in M (2.5 px there), with "Estimated" in the legend; Explore fades the day's dot and its readout says it. 6M and 1Y draw months, which carry no mark, and Home shows the number alone | The number is Pulse's own until Fitbit's arrives, and may still change. User decision 2026-12-17 (`docs/adr/0002-one-resting-heart-rate-on-fitbits-level.md`) |
 
 Open items for U12/U13 (not design changes): the `button.tsx` sizes edit (§5.0), `src/hooks/use-reduced-motion.ts`, `src/lib/charts.ts` (`splitByBand`), the root `viewport` export, and "Pulse Age" as the label (the plan's name; swap the one constant in `src/lib/format.ts` for "Pulse Age" if preferred).
 

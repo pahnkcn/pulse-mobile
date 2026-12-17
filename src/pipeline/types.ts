@@ -95,8 +95,12 @@ import type { LoadStatus } from "@/core/engine/strain";
  * 38: Day Strain counts work above the person's own sitting pulse (docs/adr/0001), every second once even under two
  * workouts (src/core/engine/dayLedger.ts), and its curve through the day is stored with it (the "strain" series). Training
  * Effect holds a reading for up to a minute, so it no longer drops once a workout's heart rate is kept per minute.
+ * 39: one resting heart rate on Fitbit's level (docs/adr/0002, src/pipeline/restingHr.ts). A day without Fitbit's value
+ * took the sleeping pulse under the same name, several bpm lower; it takes a stand-in learned from the person's own days
+ * now, and a day is compared with the nights from before Fitbit's value started moved up to its level. Recovery, its
+ * baseline, Health Monitor, Fitness Age, Pulse Age, readiness, the reports and the day's zones read it.
  */
-export const SCORING_VERSION = 38;
+export const SCORING_VERSION = 39;
 
 export type PipelineOptions = {
   timeZone: string;
@@ -132,8 +136,9 @@ export type Stage1Day = {
   lastHrTs: number | null;
   restingHr: number;
   /**
-   * Google's daily resting HR first, then Pulse's sleep-session estimate; then (mobile) the newest of either from the
-   * 30 days before, an estimate from the day's own still HR, and 60 bpm (src/pipeline/restingHr.ts).
+   * The day's own resting HR: Fitbit's value ("daily"), the stand-in for it ("standIn") or, for someone Fitbit never gave
+   * one, the sleeping pulse ("session"). The others only place the zones: the newest from the 30 days before ("carried"),
+   * an estimate from the day's own still HR ("still") and 60 bpm ("default"). See src/pipeline/restingHr.ts.
    */
   restingHrSource: RestingHrSource;
   maxHr: number;

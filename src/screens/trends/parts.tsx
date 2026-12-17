@@ -23,7 +23,7 @@ import { TrendLegend } from "@/ui/metrics/TrendLegend";
 import { Skeleton, SkeletonText } from "@/ui/Skeleton";
 import { Text } from "@/ui/Text";
 import { TrendViewChart } from "./TrendViewChart";
-import type { ColorBy } from "./trendViewLayout";
+import { showsEstimates, type ColorBy } from "./trendViewLayout";
 import { Divided } from "@/ui/Divided";
 import { Press } from "@/ui/Press";
 import { DURATION } from "@/ui/motion";
@@ -48,7 +48,7 @@ export const infoAs = (id: string, title: string) => {
 /** Sets the route's `?r=` (the web's toggle writes it too, so the range survives a metric change). */
 export const setRange = (r: TrendRange) => router.setParams({ r });
 
-export type HistoryPoint = { date: string; value: number | null; provisional?: boolean; parts?: Record<string, number> | null };
+export type HistoryPoint = { date: string; value: number | null; provisional?: boolean; estimated?: boolean; parts?: Record<string, number> | null };
 
 export type HistoryChartProps = {
   range: TrendRange;
@@ -125,7 +125,7 @@ function History({ points, ...p }: HistoryChartProps & { points: HistoryPoint[] 
     const days = points.slice(-RANGE_DAYS[range]);
     // Today's running total is drawn, not averaged (the Trend View's rule).
     const settled = days.map((d) => ({ day: d.date, value: d.provisional ? null : d.value }));
-    const bars: TrendViewBar[] = days.map((d) => ({ from: d.date, to: d.date, value: d.value, ...(d.provisional && { provisional: true }), ...(d.parts !== undefined && { parts: d.parts }) }));
+    const bars: TrendViewBar[] = days.map((d) => ({ from: d.date, to: d.date, value: d.value, ...(d.provisional && { provisional: true }), ...(d.estimated && { estimated: true }), ...(d.parts !== undefined && { parts: d.parts }) }));
     const pairText = p.pair && p.series ? [...p.series].reverse().map((s) => formatValue(p.format, mean(days.map((d) => (d.provisional ? null : (d.parts?.[s.key] ?? null)))))).join("/") : null;
     return { bars, average: mean(settled.map((d) => d.value)), pairText, segments: byMonth(range) && !p.pair ? wholeMonths(monthSegments(settled)) : null };
   }, [points, range, p.pair, p.series, p.format]);
@@ -153,7 +153,7 @@ function History({ points, ...p }: HistoryChartProps & { points: HistoryPoint[] 
         </View>
       ) : (
         <View className="min-w-0">
-          <TrendLegend chart={chart} series={p.series} typical={!!typical} />
+          <TrendLegend chart={chart} series={p.series} typical={!!typical} estimated={showsEstimates(frame.bars, range)} />
           <TrendViewChart
             label={p.label}
             bars={frame.bars}

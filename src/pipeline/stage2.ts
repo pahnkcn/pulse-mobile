@@ -47,6 +47,7 @@ import {
   scoreEngineStrainTarget,
 } from "./engine";
 import { resume, snapshot } from "./checkpoint";
+import { restingLine } from "./restingHr";
 
 export async function stage2(store: Store, data: Data, opts: PipelineOptions, onProgress?: Progress, rerun: string[] = []) {
   const { timeZone: tz } = opts;
@@ -115,7 +116,7 @@ export async function stage2(store: Store, data: Data, opts: PipelineOptions, on
     await slice();
     const hrvStatusRow = scoreHrvStatus(f, recovery);
     const training = scoreTraining(data, f, d, recovery, sleep, trainingLoad, stress.row, stress.minutes, hrvStatusRow, opts);
-    const healthMonitor = engineMonitor(f, scoreHealthMonitor(f, d, inputs, recovery));
+    const healthMonitor = engineMonitor(f, d, scoreHealthMonitor(f, d, inputs, recovery));
     const healthspan = scoreEnginePulseAge(f, d, engineSleep, scoreHealthspan(data, f, d, sleep, opts, recovery), opts, data);
     const fitness = scoreFitness(f, d, opts);
     recordOutcomes(f, d, recovery, sleep, trainingLoad);
@@ -191,7 +192,9 @@ export async function stage2(store: Store, data: Data, opts: PipelineOptions, on
     await slice();
     const { end } = periodBounds(period);
     const asOf = end < data.last ? end : data.last;
-    reportRows.push({ period, data: buildReport(period, f.reportRows, impactsAsOf.get(asOf) ?? storedImpact.get(asOf)?.impacts ?? []) });
+    // The period and the one before it on the level of the period's last day, so a report never changes afterwards.
+    const dayRows = inputs.restingHr.asOf(asOf).rows(f.reportRows);
+    reportRows.push({ period, data: buildReport(period, dayRows, impactsAsOf.get(asOf) ?? storedImpact.get(asOf)?.impacts ?? []) });
   }
   await store.putReports(reportRows);
   if (kept) await cp.keep(kept);
@@ -246,6 +249,9 @@ async function readInputs(store: Store, data: Data) {
     // Filled a batch of days at a time by stage2.
     stillHr: new Map(),
     segments: groupBy(segments as Segment[], (s) => s.sessionId),
+    restingHr: restingLine(
+      data.days.map((day) => ({ day, daily: data.metrics.get(day)?.rhrBpm ?? null, night: cached.get(day)?.sessionRhr ?? null, s1: cached.get(day)?.s1 ?? null })),
+    ),
     tagOn: (day, tag) => (journal.get(day) ?? []).some((e) => e.tag === tag && e.value > 0),
   };
   return { inputs, journal, storedImpact, storedRows };

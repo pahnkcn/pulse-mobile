@@ -4,7 +4,7 @@ import { i18n } from "@/i18n/config";
 import { inUnits } from "@/lib/units";
 import { addDays } from "@/lib/time";
 import { EXTRA_METRICS, type ExtraKey, type FormatKey, type GoodDirection, metricHref, RANGE_DAYS, RANGES, type TrendRange } from "./_lib";
-import { type DayRow, finite, loadDays, none, ok, type QueryCtx, todayOf, dayStrainOf } from "./common";
+import { type DayRow, finite, loadDays, none, ok, type QueryCtx, rhrEstimated, rowsAsOf, todayOf, dayStrainOf } from "./common";
 import type { DayPoint, Metric } from "./types";
 
 export type TrendMetricKey =
@@ -45,6 +45,8 @@ export type TrendMetric = {
   column: string;
   pick: (r: DayRow) => number | null | undefined;
   provisional?: (r: DayRow) => boolean;
+  /** The row's value is Pulse's estimate (the resting HR on a day without Fitbit's): marked, and counted like any other. */
+  estimated?: (r: DayRow) => boolean;
   /** Accrues through the day (Strain, steps): today is a gap, not a low bar. */
   partialToday?: boolean;
   /** A difference from a baseline (skin temperature): converts without a unit's offset (src/lib/units.ts). */
@@ -83,7 +85,7 @@ const CORE_DEFS = [
   { key: "hours", group: "recovery", name: (lng) => i18n.t("metrics:label.hours", { lng }), format: "duration", colorBy: "sleep", direction: "up", href: "/sleep", column: "sleep_minutes", pick: (r) => r.sleep?.main?.asleepMin },
   { key: "consistency", group: "recovery", name: (lng) => i18n.t("metrics:label.consistency", { lng }), unit: "%", format: "int", colorBy: "sleep", direction: "up", href: "/sleep", column: "sleep_consistency_pct", pick: (r) => r.sleep?.consistency },
   { key: "hrv", group: "vitals", name: (lng) => i18n.t("metrics:label.hrv", { lng }), unit: "ms", format: "int", colorBy: "single", direction: "up", href: metricHref("hrv"), column: "hrv_ms", pick: (r) => r.metrics?.hrvMs },
-  { key: "rhr", group: "vitals", name: (lng) => i18n.t("metrics:label.rhr", { lng }), unit: "bpm", format: "int", colorBy: "single", direction: "down", href: metricHref("rhr"), column: "resting_hr_bpm", pick: (r) => r.rhr },
+  { key: "rhr", group: "vitals", name: (lng) => i18n.t("metrics:label.rhr", { lng }), unit: "bpm", format: "int", colorBy: "single", direction: "down", href: metricHref("rhr"), column: "resting_hr_bpm", pick: (r) => r.rhr, estimated: rhrEstimated },
   { key: "resp", group: "vitals", name: (lng) => i18n.t("metrics:label.resp", { lng }), unit: "rpm", format: "decimal1", colorBy: "single", direction: "neutral", href: metricHref("resp"), column: "respiratory_rate_rpm", pick: (r) => r.metrics?.respBpm },
   { key: "spo2", group: "vitals", name: (lng) => i18n.t("metrics:label.spo2", { lng }), unit: "%", format: "int", colorBy: "single", direction: "up", href: metricHref("spo2"), column: "spo2_pct", pick: (r) => r.metrics?.spo2Pct },
   { key: "skin", group: "vitals", name: (lng) => i18n.t("metrics:label.skin", { lng }), unit: "°C", format: "decimal1", colorBy: "single", direction: "toward_zero", href: metricHref("skin"), column: "skin_temperature_deviation_c", pick: (r) => r.recovery?.inputs.skinTempDev, deviation: true },
@@ -152,14 +154,14 @@ export async function getTrends(metric: TrendMetricKey, ctx: QueryCtx): Promise<
   const today = todayOf(ctx);
   // Two years: the 1Y average needs the year before it.
   const from = addDays(today, -(2 * SPAN - 1));
-  const rows = await loadDays(ctx, from, today);
+  const rows = rowsAsOf(await loadDays(ctx, from, today), today);
   const all: DayPoint[] = [];
   for (let d = from; d <= today; d = addDays(d, 1)) {
     const r = rows.get(d)!;
     const v = m.pick(r);
     // Today's running total is drawn (faded, "so far") but is not a day's value yet: averages leave it out.
     const partial = !!m.partialToday && d === today && finite(v);
-    all.push({ day: d, value: finite(v) ? v : null, ...((m.provisional?.(r) || partial) && { provisional: true }), ...(partial && { partial: true }) });
+    all.push({ day: d, value: finite(v) ? v : null, ...((m.provisional?.(r) || partial) && { provisional: true }), ...(partial && { partial: true }), ...(m.estimated?.(r) && { estimated: true }) });
   }
   const settled = all.map((p) => (p.partial ? null : p.value));
   const shown = all.slice(-SPAN);

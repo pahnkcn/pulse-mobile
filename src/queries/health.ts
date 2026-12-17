@@ -31,6 +31,7 @@ import {
   trendPoints,
   daySpansOf,
   exercisesBetween,
+  rhrEstimated,
 } from "./common";
 import { illnessRaised, VITAL_LABEL } from "./home";
 import { dayZoneNote, zoneBounds, zoneRows } from "./strain";
@@ -359,7 +360,6 @@ function healthspanInsight(pace: number | null, deltaYears: number, cs: Healthsp
 
 const VITALS: { key: VitalKey; short: string; unit: string; signed?: boolean; pick: (r: DayRow) => number | null | undefined }[] = [
   { key: "resp", short: "Resp", unit: "rpm", pick: (r) => r.metrics?.respBpm },
-  // The engine's night values, the ones Health Monitor's band and Recovery use (the daily ones before a scored night).
   { key: "restingHr", short: "RHR", unit: "bpm", pick: (r) => r.rhr },
   { key: "hrv", short: "HRV", unit: "ms", pick: (r) => r.metrics?.hrvMs },
   { key: "skinTempDev", short: "Temp", unit: "°C", signed: true, pick: (r) => r.recovery?.inputs.skinTempDev },
@@ -385,11 +385,12 @@ export async function getMonitor(day: string, ctx: QueryCtx, preloaded?: Map<str
   const vitals: Vital[] = VITALS.map((v) => {
     const reading = hm && hm.reason === null ? hm.vitals.find((x) => x.key === v.key) : undefined;
     // The value Health Monitor judged, so the number, its chip and the count agree; the day's own reading only where
-    // the monitor had none (no status then).
+    // the monitor had none (no status then). The resting HR is the row's own, as every page reads it.
+    const judged = v.key === "restingHr" ? null : reading?.value;
     // In the person's units (src/lib/units.ts); skin temperature is a deviation, so it scales without the offset.
     const q = inUnits({ unit: v.unit, pick: v.pick, deviation: v.signed });
     const f = (x: number) => shownValue(v.unit, x, v.signed);
-    const value = reading?.value != null ? f(reading.value) : row ? q.pick(row) : null;
+    const value = judged != null ? f(judged) : row ? q.pick(row) : null;
     const range = reading?.range ? { low: f(reading.range.low), high: f(reading.range.high) } : null;
     const status = reading?.status ?? "no_data";
     let chip: Vital["chip"] = null;
@@ -403,13 +404,14 @@ export async function getMonitor(day: string, ctx: QueryCtx, preloaded?: Map<str
       else if (status === "low") chip = { tone: "warning", text: i18n.t("health:vital.low", { lo }) };
     }
     const reason = v.key === "skinTempDev" && row?.metrics?.nightlyTempC != null ? "calibrating" : vitalReason(row, isToday, v.key === "hrv");
-    const tags = hm && hm.reason === null && hm.stale.includes(v.key === "restingHr" ? "rhr" : v.key === "skinTempDev" ? "skinTemp" : v.key) ? (["stale_baseline"] as const) : [];
+    const stale = hm && hm.reason === null && hm.stale.includes(v.key === "restingHr" ? "rhr" : v.key === "skinTempDev" ? "skinTemp" : v.key);
+    const tags = [...(stale ? ["stale_baseline" as const] : []), ...(v.key === "restingHr" && rhrEstimated(row) ? ["estimated" as const] : [])];
     return {
       key: v.key,
       label: v.key === "skinTempDev" ? i18n.t("health:vital.skinTemp") : VITAL_LABEL[v.key],
       short: v.key === "resp" ? i18n.t("health:hub.shortResp") : v.key === "skinTempDev" ? i18n.t("health:hub.shortTemp") : v.short,
       unit: q.unit,
-      metric: finite(value) ? ok(value, false, [...tags]) : none(reason),
+      metric: finite(value) ? ok(value, false, tags) : none(reason),
       range,
       status,
       chip,

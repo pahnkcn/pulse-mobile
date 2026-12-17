@@ -32,6 +32,7 @@
     "staleBaselineLabel": "Poucas noites recentes",
     "staleBaselineExplain": "Faltam 14 noites ou mais na sua referência. Os resultados se estabilizam conforme novas noites chegam.",
     "updatedLabel": "Atualizado",
-    "updatedExplain": "Atualizado depois que uma sincronização tardia trouxe novos dados."
+    "updatedExplain": "Atualizado depois que uma sincronização tardia trouxe novos dados.",
+    "estimatedLabel": "Estimativa"
   }
 }

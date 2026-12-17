@@ -5,7 +5,7 @@
 import { cycleHistory, cycleOn, daysBetween, periodsOf, phaseOf, type Cycle, type CycleStats, type Ovulation, type Phase, type Prediction } from "@/core/algorithms/cycle";
 import type { LoggedEntryRow } from "@/data/store";
 import { addDays } from "@/lib/time";
-import { finite, loadDays, type DayRow } from "./common";
+import { finite, loadDays, rowsAsOf, type DayRow } from "./common";
 import type { QueryCtx } from "./ctx";
 import type { LogData } from "./log";
 
@@ -76,7 +76,7 @@ async function historyOf(ctx: QueryCtx, asOf: string) {
   const periods = periodsOf(bleeds).filter((p) => p.start <= asOf);
   if (!periods.length) return null;
   const from = periods[Math.max(0, periods.length - 1 - NORM_CYCLES)].start;
-  const rows = await loadDays(ctx, from, asOf);
+  const rows = rowsAsOf(await loadDays(ctx, from, asOf), asOf);
   const temps = new Map<string, number>();
   for (const [d, r] of rows) if (finite(r.metrics?.nightlyTempC)) temps.set(d, r.metrics.nightlyTempC);
   return { periods, from, rows, h: cycleHistory(periods, { lhPositive, temps }, asOf) };

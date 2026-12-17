@@ -148,6 +148,13 @@ Order matters: Recovery takes the Sleep Score.
 Tests: golden values worked by hand from the formulas in the study for a few constructed nights; property tests
 (more HRV never lowers Recovery, a later night never changes an earlier score).
 
+Done 2026-12-17 (SCORING_VERSION 39): the resting heart rate is one line on the level of Fitbit's daily value
+(`docs/adr/0002-one-resting-heart-rate-on-fitbits-level.md`), not the study's mean over the night. A day without Fitbit's
+value took the sleeping pulse under the same name, several bpm lower. It takes a stand-in learned from the person's own
+nights now, which the screens call Estimated, and the days from before Fitbit's value started are moved up to its level
+where a later day is compared with them. `src/pipeline/restingHr.ts` decides a day's value once; every score, graph,
+report and page reads it.
+
 ### Phase 4: strain family
 
 `strain-load.md`: workout units (cardio from the zone-weight table `(0,1)(2,2)(3,4)(4,7)(7,12)(12,20)` interpolated,

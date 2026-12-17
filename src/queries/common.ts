@@ -30,7 +30,7 @@ import type { QueryCtx } from "./ctx";
 import type { ActivityKind, DayPoint, SleepPlanVM, Span, TimelineItem, TimePoint } from "./types";
 import { metricsWithLoggedBody } from "@/data/body";
 import { pulseFoodByDay, withFood } from "./food";
-import { dayRestingHr } from "@/pipeline/restingHr";
+import { ownRestingHr, type RestingHr, restingLine } from "@/pipeline/restingHr";
 
 export type { QueryCtx } from "./ctx";
 
@@ -66,8 +66,10 @@ export type DayRow = {
   /** Mobile: workouts stage 1 detected from elevated HR with none recorded (autoWorkout.ts); shown, never scored. */
   detected: DetectedActivity[];
   sessionRhr: number | null;
-  /** The day's resting HR (dayRestingHr), the one Recovery and Health Monitor score and every screen shows. */
+  /** The day's own resting HR (src/pipeline/restingHr.ts), the one Recovery and Health Monitor score and every screen shows. */
   rhr: number | null;
+  /** Where it came from: "standIn" is an estimate of Fitbit's value, which the screens say (rhrEstimated). */
+  rhrSource: RestingHr["source"] | null;
   recovery: RecoveryRow | null;
   sleep: SleepRow | null;
   trainingLoad: TrainingLoadRow | null;
@@ -126,13 +128,15 @@ export async function loadDays(ctx: QueryCtx, from: string, to: string): Promise
   const out = new Map<string, DayRow>();
   for (let d = from; d <= to; d = addDays(d, 1)) {
     const r = scores.get(d);
+    const rhr = ownRestingHr(metrics.get(d)?.rhrBpm, r?.strain);
     out.set(d, {
       day: d,
       s1: r?.strain ? engineZoned(r.strain) : null,
       activities: (r?.activities ?? []).map((a) => engineZonedActivity(a, r?.strain ?? null)),
       detected: r?.detected ?? [],
       sessionRhr: r?.sessionRhrBpm ?? null,
-      rhr: dayRestingHr(metrics.get(d)?.rhrBpm, r?.sessionRhrBpm),
+      rhr: rhr?.bpm ?? null,
+      rhrSource: rhr?.source ?? null,
       recovery: r?.recovery ?? null,
       sleep: r?.sleep ?? null,
       trainingLoad: r?.training_load ?? null,
@@ -150,6 +154,23 @@ export async function loadDays(ctx: QueryCtx, from: string, to: string): Promise
     });
   }
   return out;
+}
+
+/** Whether the row's resting HR is Pulse's estimate of Fitbit's value: the number is tagged, and a graph's point is faded. */
+export const rhrEstimated = (r: DayRow | undefined): boolean => r?.rhrSource === "standIn";
+
+/**
+ * The days as `day` sees them, for every average and graph that puts many days side by side: the resting HR of days from
+ * before Fitbit's value started is moved up to its level (restingHr.ts), and is an estimate there. So the start of
+ * Fitbit's value never reads as a change in the person. A day's own number is `rows`' own. The same map comes back when
+ * there is nothing to move.
+ */
+export function rowsAsOf(rows: Map<string, DayRow>, day: string): Map<string, DayRow> {
+  const list = [...rows.values()];
+  const line = restingLine(list.map((r) => ({ day: r.day, daily: r.metrics?.rhrBpm ?? null, night: r.sessionRhr, s1: r.s1 })));
+  const seen = line.asOf(day).rows(list);
+  if (seen === list) return rows;
+  return new Map(seen.map((r, i): [string, DayRow] => [r.day, r.rhr === list[i].rhr ? list[i] : { ...r, rhrSource: r.rhr === null ? null : "standIn" }]));
 }
 
 export const loadSeries = (ctx: QueryCtx, day: string, kind: SeriesKind): Promise<(number | null)[] | null> => ctx.store.getSeries(day, kind);
@@ -219,21 +240,23 @@ export function meanSd(xs: (number | null | undefined)[]) {
   return { mean, sd };
 }
 
-/** Mean and SD over the `n` days before `day` (exclusive). */
+/** Mean and SD over the `n` days before `day` (exclusive), as `day` sees them. */
 export function priorStats(rows: Map<string, DayRow>, day: string, pick: (r: DayRow) => number | null | undefined, n = 30) {
+  const seen = rowsAsOf(rows, day);
   const xs: (number | null | undefined)[] = [];
   for (let k = 1; k <= n; k++) {
-    const r = rows.get(addDays(day, -k));
+    const r = seen.get(addDays(day, -k));
     if (r) xs.push(pick(r));
   }
   return meanSd(xs);
 }
 
-/** `n` days ending on `day`, oldest first. */
+/** `n` days ending on `day`, oldest first, as `day` sees them. */
 export function trendPoints(rows: Map<string, DayRow>, day: string, pick: (r: DayRow) => number | null | undefined, n = 182, provisional?: (r: DayRow) => boolean): DayPoint[] {
+  const seen = rowsAsOf(rows, day);
   return Array.from({ length: n }, (_, k) => {
     const d = addDays(day, k - n + 1);
-    const r = rows.get(d);
+    const r = seen.get(d);
     const v = r ? pick(r) : null;
     return { day: d, value: finite(v) ? v : null, ...(r && provisional?.(r) && { provisional: true }) };
   });

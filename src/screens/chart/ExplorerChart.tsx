@@ -319,6 +319,7 @@ export function ExplorerChart(p: ExplorerChartProps) {
   const lineAlpha = useDerivedValue(() => 1 - barW8.value);
   const xs = p.primary.xs;
   const ys = p.primary.ys;
+  const estimated = p.primary.estimated;
   const groups = p.barGroup;
   /** A bar's rounded rect at the viewport (worklet): w wide, its top r round, running r past the floor. */
   // (Memoised: the derived values below key on their closure, so a re-render with the same data keeps them.)
@@ -362,13 +363,14 @@ export function ExplorerChart(p: ExplorerChartProps) {
   const dotted = p.mode === "daily" && !isBar;
   const dotW8 = useDerivedValue(() => (dotted ? barsWeight(span.value) : 0));
   const dots = useDerivedValue(() => {
-    if (dotW8.value <= 0) return empties.slice(0, 2);
+    if (dotW8.value <= 0) return empties.slice(0, 3);
     const s = start.value;
     const sp = span.value;
     const l = lo.value;
     const h = hi.value;
     const ring = Skia.PathBuilder.Make();
     const fill = Skia.PathBuilder.Make();
+    const faint = Skia.PathBuilder.Make(); // the estimated days' dots
     const i0 = Math.max(0, Math.floor(s));
     const i1 = Math.min(xs.length - 1, Math.ceil(s + sp));
     for (let i = i0; i <= i1; i++) {
@@ -377,12 +379,13 @@ export function ExplorerChart(p: ExplorerChartProps) {
       const x = LEFT + ((xs[i] - s) / sp) * plotW;
       const y = bottom - ((v - l) / (h - l)) * plotH;
       ring.addCircle(x, y, DOT.ring);
-      fill.addCircle(x, y, DOT.fill);
+      (estimated?.[i] ? faint : fill).addCircle(x, y, DOT.fill);
     }
-    return [ring.detach(), fill.detach()];
+    return [ring.detach(), fill.detach(), faint.detach()];
   });
   const dotRing = useDerivedValue(() => dots.value[0]);
   const dotFill = useDerivedValue(() => dots.value[1]);
+  const dotFaint = useDerivedValue(() => dots.value[2]);
   const bar0 = useDerivedValue(() => bars.value[0]);
   const bar1 = useDerivedValue(() => bars.value[1]);
   const bar2 = useDerivedValue(() => bars.value[2]);
@@ -855,6 +858,7 @@ export function ExplorerChart(p: ExplorerChartProps) {
                     <Path path={dotFill} color={p.lineColor}>
                       {stops && <LinearGradient start={gStart} end={gEnd} colors={stops.map((s) => s.color)} positions={stops.map((s) => s.offset)} />}
                     </Path>
+                    <Path path={dotFaint} color={alpha(p.lineColor, 0.45)} />
                   </Group>
                 )}
                 {isBar && (

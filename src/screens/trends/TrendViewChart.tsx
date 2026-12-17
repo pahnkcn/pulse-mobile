@@ -14,7 +14,7 @@ import { placeLabels, runs } from "@/ui/charts/labels";
 import { FadeFill } from "@/ui/charts/paint";
 import type { Palette } from "@/ui/palette";
 import { useTheme } from "@/ui/theme";
-import { buildModel, clockOf, colorOf, type Model, type TrendViewChartProps } from "./trendViewLayout";
+import { buildModel, clockOf, colorOf, FADED, type Model, type TrendViewChartProps } from "./trendViewLayout";
 
 export type { TrendViewChartProps };
 
@@ -136,7 +136,11 @@ function Plot({ p, m, width, height }: { p: TrendViewChartProps; m: Model; width
           <>
             {!m.faint && <FadeFill path={draws.area} color={single} y0={draws.top} y1={y1} from={0.22} to={0} />}
             <Path path={draws.line} style="stroke" strokeWidth={m.faint ? 1.5 : 2} strokeCap="round" strokeJoin="round" color={strokeSingle} />
-            {!m.faint && rows.map((r, i) => (r.value === null || (p.range === "m" && i !== m.last) ? null : <HollowDot key={r.key} x={xs[i]} y={y(r.value)} r={4.5} stroke={single} strokeWidth={2} />))}
+            {/* W dots every day, M the last one; an estimated day keeps its dot in both, faded (small in M's narrow columns). */}
+            {!m.faint && rows.map((r, i) => {
+              const small = p.range === "m" && i !== m.last;
+              return r.value === null || (small && !r.estimated) ? null : <HollowDot key={r.key} x={xs[i]} y={y(r.value)} r={small ? 2.5 : 4.5} stroke={single} strokeWidth={small ? 1.5 : 2} opacity={r.estimated ? FADED : 1} />;
+            })}
           </>
         ) : asStack ? (
           rows.map((r, i) => {

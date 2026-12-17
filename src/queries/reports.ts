@@ -10,7 +10,7 @@ import { DEFAULT_JOURNAL_TAGS } from "@/data/seed";
 import { i18n } from "@/i18n/config";
 import { metricLabel } from "@/lib/metricLabels";
 import { FORMATS, hmm } from "./_lib";
-import { type DayRow, exercisesBetween, finite, loadDays, none, ok, type QueryCtx, dayStrainOf } from "./common";
+import { type DayRow, exercisesBetween, finite, loadDays, none, ok, type QueryCtx, rowsAsOf, dayStrainOf } from "./common";
 import { latestReport } from "./home";
 import type { DriverItem, KeyStat, Metric, ReportVM, StackedSegment } from "./types";
 import { planDays } from "./weeklyPlan";
@@ -137,11 +137,13 @@ export async function getReport(period: string, ctx: QueryCtx, targets: PlanTarg
       stat("sleepHours", metricLabel("hours"), a.sleepHours, pa?.sleepHours, "h", "up"),
       stat("consistency", metricLabel("consistency"), r.sleepConsistency, prevReport?.sleepConsistency, "%", "up"),
       stat("hrv", metricLabel("hrv"), a.hrv, pa?.hrv, "ms", "up"),
-      stat("rhr", metricLabel("rhr"), a.rhr, pa?.rhr, "bpm", "down"),
+      // From the report's own change, which has both periods on one level: the report before may be from before Fitbit's
+      // value started (src/pipeline/restingHr.ts).
+      stat("rhr", metricLabel("rhr"), a.rhr, a.rhr !== null && r.deltas.rhr !== null ? a.rhr - r.deltas.rhr : pa?.rhr, "bpm", "down"),
     ],
     trainingBalance: r.trainingBalance && tbStatus ? ok({ status: tbStatus, word: i18n.t(`reports:balance.${tbStatus}`), acwr: r.trainingBalance.acwr, line: i18n.t(`reports:balance.${r.trainingBalance.status as keyof typeof BALANCE}`) }) : none("no_data"),
     topImpacts: impacts,
-    performance: performanceOf(assessPeriod(...assessmentDays(both, exs, r.start, before.start), kind, targets), targets, kind),
+    performance: performanceOf(assessPeriod(...assessmentDays(rowsAsOf(both, r.end), exs, r.start, before.start), kind, targets), targets, kind),
     bestWorst:
       r.best && r.worst && scored >= 2
         ? [

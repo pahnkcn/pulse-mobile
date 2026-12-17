@@ -58,6 +58,8 @@ export type Series = {
   ys: (number | null)[];
   /** Per point: today's running total of a metric that accrues through the day (drawn faded, kept out of stats). */
   partial?: boolean[];
+  /** Per point: Pulse's estimate of a value the source didn't give (drawn faded, counted like any other). */
+  estimated?: boolean[];
 };
 
 /** A daily metric: x is the index into `vm.days`. */
@@ -74,6 +76,7 @@ export function dailySeries(def: ChartDef, vm: ChartSeriesVM): Series {
     xs: vm.days.map((_, i) => i),
     ys: vm.values,
     partial: vm.partial,
+    estimated: vm.estimated,
   };
 }
 

@@ -31,6 +31,7 @@
     "staleBaselineLabel": "Wenige aktuelle Nächte",
     "staleBaselineExplain": "Für deine Baseline fehlen 14 oder mehr Nächte. Die Scores werden mit neuen Nächten genauer.",
     "updatedLabel": "Aktualisiert",
-    "updatedExplain": "Aktualisiert, nachdem eine verspätete Synchronisierung Daten ergänzt hat."
+    "updatedExplain": "Aktualisiert, nachdem eine verspätete Synchronisierung Daten ergänzt hat.",
+    "estimatedLabel": "Geschätzt"
   }
 }

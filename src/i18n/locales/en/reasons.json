@@ -31,6 +31,7 @@
     "staleBaselineLabel": "Few recent nights",
     "staleBaselineExplain": "Your baseline has 14 nights or more missing. Scores firm up as new nights arrive.",
     "updatedLabel": "Updated",
-    "updatedExplain": "Updated after a late sync added data."
+    "updatedExplain": "Updated after a late sync added data.",
+    "estimatedLabel": "Estimated"
   }
 }

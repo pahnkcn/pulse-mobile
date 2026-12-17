@@ -52,10 +52,13 @@ describe("reported vital range mismatch", () => {
     await store.putScores({ ...score, health_monitor: { ...score.health_monitor, vitals: score.health_monitor.vitals.map((v) => ({ ...v, value: values[v.key] })) } });
     await store.upsertMetrics([{ ...emptyMetrics(today), rhrBpm: 70, hrvMs: 40, respBpm: 12 }]);
     const local = { ...ctx, store };
-    for (const [key, value] of [["rhr", 49], ["hrv", 111], ["resp", 17], ["skin", -0.9]] as const) {
+    // The resting HR is the one every page reads: Fitbit's, in since the monitor judged its estimate.
+    const monitor = await getMonitor(today, local);
+    for (const [key, vital, value] of [["rhr", "restingHr", 70], ["hrv", "hrv", 111], ["resp", "resp", 17], ["skin", "skinTempDev", -0.9]] as const) {
       const detail = await getMetricDetail(key, today, local);
       expect(detail.value.value, key).toBe(value);
       expect(detail.history.value!.at(-1)!.value, key).toBe(value);
+      expect(monitor.vitals.find((v) => v.key === vital)!.metric.value, key).toBe(value);
     }
   });
 

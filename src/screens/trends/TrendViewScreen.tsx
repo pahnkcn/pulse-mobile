@@ -29,6 +29,7 @@ import { parseOffset, parseTrendRange, TREND_VIEW_RANGES, type TrendViewRange } 
 import { LoadError, rangeAria, rangeLabel } from "./parts";
 import { TrendMetricMenu } from "./TrendMetricMenu";
 import { TrendViewChart } from "./TrendViewChart";
+import { showsEstimates } from "./trendViewLayout";
 import { Press } from "@/ui/Press";
 
 /** The route's `?r=` and `?p=`, replaced in place, so Back leaves the screen. */
@@ -72,7 +73,7 @@ export default function TrendViewScreen() {
           {/* The verdict only where it adds to the headline and its chip: no data, or where the week sits in your usual range. */}
           {(vm.value === null || (!!vm.typical && vm.range === "w")) && <Text className="text-[17px] font-medium leading-6">{vm.verdict}</Text>}
           <View className="min-w-0">
-            <TrendLegend chart={vm.chart} series={vm.series} typical={!!vm.typical} />
+            <TrendLegend chart={vm.chart} series={vm.series} typical={!!vm.typical} estimated={showsEstimates(vm.bars, vm.range)} />
             <TrendViewChart
               label={vm.label}
               bars={vm.bars}

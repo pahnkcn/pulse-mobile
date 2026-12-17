@@ -1,7 +1,8 @@
 import { i18n } from "@/i18n/config";
 import type { ReactNode } from "react";
 import { View } from "react-native";
-import { partColor } from "@/lib/bands";
+import { DATA_COLORS, partColor } from "@/lib/bands";
+import { TAG_COPY } from "@/lib/reasons";
 import { cn } from "../cn";
 import { Text } from "../Text";
 import { useTheme } from "../theme";
@@ -9,9 +10,9 @@ import { LABEL } from "./primitives";
 
 /**
  * The legend over a Trend View chart, top right as the reference app sets it: the typical-range swatch on vitals,
- * square swatches for a stack (top part first), rings for a pair of lines.
+ * square swatches for a stack (top part first), rings for a pair of lines; last, the faded ring of a line's estimated days.
  */
-export function TrendLegend({ chart, series, typical, className }: { chart: string; series?: readonly { key: string; label: string }[]; typical?: boolean; className?: string }) {
+export function TrendLegend({ chart, series, typical, estimated, className }: { chart: string; series?: readonly { key: string; label: string }[]; typical?: boolean; estimated?: boolean; className?: string }) {
   const { css } = useTheme();
   const items: { key: string; label: string; swatch: ReactNode }[] = typical
     ? [{ key: "typical", label: i18n.t("ui:sleepStages.typicalRange"), swatch: <View className="size-2.5 rounded-xs border border-foreground/15 bg-chart-band" /> }]
@@ -20,6 +21,7 @@ export function TrendLegend({ chart, series, typical, className }: { chart: stri
       : series && chart === "pair"
         ? series.map((s) => ({ key: s.key, label: s.label, swatch: <View className="size-2.5 rounded-full border-2" style={{ borderColor: css(partColor(s.key)) }} /> }))
         : [];
+  if (estimated) items.push({ key: "estimated", label: TAG_COPY.estimated.label, swatch: <View className="size-2.5 rounded-full border-2 opacity-45" style={{ borderColor: css(DATA_COLORS["chart-5"].css) }} /> });
   if (!items.length) return null;
   return (
     <View className={cn("mb-2 flex-row flex-wrap items-center justify-end gap-x-4 gap-y-1", className)}>

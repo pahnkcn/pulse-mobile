@@ -9,6 +9,7 @@ import { Skeleton } from "@/ui/Skeleton";
 import { TrendLegend } from "@/ui/metrics/TrendLegend";
 import { SectionShell } from "@/ui/shells/SectionShell";
 import { TrendViewChart } from "./TrendViewChart";
+import { showsEstimates } from "./trendViewLayout";
 
 export function WeeklyTrends({ cards, d, today }: { cards: TrendViewVM[]; d: string; today: string }) {
   const { t } = useTranslation("trends");
@@ -20,7 +21,7 @@ export function WeeklyTrends({ cards, d, today }: { cards: TrendViewVM[]; d: str
           <SectionShell key={vm.key} variant="card" title={vm.card} info={false} href={trendHref(vm.key, { d, today, r: "w" })}>
             {/* Every card keeps the legend's row, so plots line up. */}
             <View className="mb-1 h-5">
-              <TrendLegend chart={vm.chart} series={vm.series} className="mb-0" />
+              <TrendLegend chart={vm.chart} series={vm.series} estimated={showsEstimates(vm.bars, "w")} className="mb-0" />
             </View>
             <TrendViewChart
               label={vm.label}

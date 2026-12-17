@@ -52,8 +52,11 @@ export function relativeChange(now: number | null, prior: number | null) {
 
 export type DayValue = { day: string; value: number | null };
 
-/** One Trend View column: a day, or a week (`from` < `to`) for weekly totals. */
-export type TrendViewBar = { from: string; to: string; value: number | null; provisional?: boolean; parts?: Record<string, number> | null };
+/**
+ * One Trend View column: a day, or a week (`from` < `to`) for weekly totals. `provisional`: today's running total, drawn
+ * faded and left out of averages. `estimated`: Pulse's estimate of a value the source didn't give, faded too but counted.
+ */
+export type TrendViewBar = { from: string; to: string; value: number | null; provisional?: boolean; estimated?: boolean; parts?: Record<string, number> | null };
 
 export const mean = (xs: readonly (number | null)[]) => {
   const v = xs.filter((x): x is number => x !== null && Number.isFinite(x));

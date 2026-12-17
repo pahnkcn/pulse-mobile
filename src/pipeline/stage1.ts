@@ -18,7 +18,7 @@ import { maxHrSplit, peakEpoc } from "@/core/algorithms/trainingEffect";
 import { minuteMeanHr, stress } from "@/core/algorithms/stress";
 import { BATCH_DAYS, type Data, type Exercise, type Progress, r1, round, type Segment, type Session, sha, touching } from "./data";
 import { MODERATE_FROM_HRR } from "./intensity";
-import { carriedRestingHr, estimateRestingHr, resolveRestingHr } from "./restingHr";
+import { estimateRestingHr, resolveRestingHr, type RestingBasis, restingChain } from "./restingHr";
 import { type EngineDayAggs, type EngineWorkout, type PipelineOptions, SCORING_VERSION, type Stage1Activity, type Stage1Day } from "./types";
 import type { Agg } from "@/core/engine/baselines";
 import { joinSpans, minuteHr, timeline, within } from "@/core/engine/context";
@@ -71,10 +71,10 @@ export function wakingFloorFrom(prior: (number | null | undefined)[]): number | 
 }
 
 /**
- * `carried`: the resting HR carried from earlier days, on a day without a daily one (restingHr.ts). `floor`: the waking
- * floor from the days before (wakingFloorFrom). `sitting`: the sitting pulse from the days before.
+ * `resting`: what earlier days add to the day's resting HR (restingHr.ts). `floor`: the waking floor from the days before
+ * (wakingFloorFrom). `sitting`: the sitting pulse from the days before.
  */
-function stage1Key(data: Data, day: string, opts: PipelineOptions, carried: number | null, floor: number | null, rhrBase: number | null, sitting: number | null) {
+function stage1Key(data: Data, day: string, opts: PipelineOptions, resting: RestingBasis, floor: number | null, rhrBase: number | null, sitting: number | null) {
   const lo = data.dayStart(day);
   const hi = data.dayStart(addDays(day, 1));
   const main = data.mainOf.get(day);
@@ -85,7 +85,7 @@ function stage1Key(data: Data, day: string, opts: PipelineOptions, carried: numb
       opts.profile.maxHr,
       opts.profile.sex, // Banister's weighting differs by sex (strain.ts)
       data.metrics.get(day)?.rhrBpm ?? null,
-      carried,
+      resting,
       floor,
       // The stages and asleep minutes too: Sleep Stress reads the night's stages (version 16).
       main ? [main.id, main.startTs, main.endTs, main.stagesStatus, main.asleepMin] : null,
@@ -140,14 +140,13 @@ export async function stage1(store: Store, data: Data, dirtyDays: string[], opts
     const main = data.mainOf.get(addDays(d, 1));
     if (main && main.startTs < data.dayStart(addDays(d, 1))) dirty.add(addDays(d, 1));
   }
-  // Resting HR a day without its own can carry forward (mobile addition, restingHr.ts): each day's daily record, else its
-  // sleep-session estimate (as stored, then as recomputed in this run). A day's key holds the value it carries.
-  const known = new Map<string, number>();
-  for (const d of data.days) {
-    const v = data.metrics.get(d)?.rhrBpm ?? storedBy.get(d)?.sessionRhrBpm ?? null;
-    if (v != null) known.set(d, v);
-  }
-  const carriedFor = (d: string) => (data.metrics.get(d)?.rhrBpm != null ? null : carriedRestingHr(d, known));
+  // The resting HR of the days before, as stored and then as recomputed in this run (restingHr.ts): a day without Fitbit's
+  // value learns its own from them, and its key holds what it learned.
+  const resting = restingChain(
+    data.days,
+    (d) => data.metrics.get(d)?.rhrBpm,
+    (d) => ({ night: storedBy.get(d)?.sessionRhrBpm ?? null, s1: storedBy.get(d)?.strain ?? null }),
+  );
   // Each day's own still waking heart rate on the reserve, as stored and then as recomputed in this run: a day's waking
   // floor is the median of the 14 days before it, and its key holds that floor, so a change there reruns it.
   const waking = new Map<string, number>();
@@ -169,7 +168,7 @@ export async function stage1(store: Store, data: Data, dirtyDays: string[], opts
     const m = median(Array.from({ length: WAKING_FLOOR_DAYS }, (_, k) => sittingHrs.get(addDays(d, k - WAKING_FLOOR_DAYS))).filter((v): v is number => v != null));
     return m === null ? null : Math.round(m);
   };
-  const keyOf = (d: string) => stage1Key(data, d, opts, carriedFor(d), floorFor(d), rhrBaseFor(d), sittingFor(d));
+  const keyOf = (d: string) => stage1Key(data, d, opts, resting.basisOf(d), floorFor(d), rhrBaseFor(d), sittingFor(d));
   /** The days whose key changed (and the dirty ones), oldest first; sliced (src/lib/yield.ts), as a key reads every session. */
   const stale = async (withDirty: boolean) => {
     const out: string[] = [];
@@ -184,9 +183,9 @@ export async function stage1(store: Store, data: Data, dirtyDays: string[], opts
   let total = todo.length;
   onProgress?.("stage1", 0, total);
 
-  // Oldest first, so a day carries what the days before it just produced. A day whose own session estimate changed can
-  // change what later days carry, so their keys are checked again after each pass; the next pass is short (only the
-  // estimates of redone days move, and a day redone for its carried value keeps its own).
+  // Oldest first, so a day rests on what the days before it just produced. A night that changed can change what later days
+  // learn or carry, so their keys are checked again after each pass; the next pass is short (only the nights of redone days
+  // move, and a day redone for what it learned keeps its own).
   for (let pass = 0; todo.length && pass < 5; pass++) {
     // Written in batches as it goes, so memory stays flat in history length. Each day's key is its own and the dirty
     // marks are cleared only after both stages, so a crash between batches recomputes the days not yet written and
@@ -214,22 +213,19 @@ export async function stage1(store: Store, data: Data, dirtyDays: string[], opts
         // A day's work is synchronous; between days the JS thread goes back to the screen (src/lib/yield.ts).
         await slice();
         const steps = between(stepsAll, b.start, b.end).map((s) => ({ ts: s.ts, steps: s.v }));
-        const carried = carriedFor(b.day);
+        const basis = resting.basisOf(b.day);
         const floor = floorFor(b.day);
         const rhrBase = rhrBaseFor(b.day);
         const sitting = sittingFor(b.day);
-        const key = stage1Key(data, b.day, opts, carried, floor, rhrBase, sitting);
+        const key = stage1Key(data, b.day, opts, basis, floor, rhrBase, sitting);
         const segs = b.main ? segmentRows.filter((g) => g.sessionId === b.main!.id) : [];
-        const r = stage1Day(data, b.day, b.start, b.end, b.main, segs, b.exs, between(hrAll, b.lo, b.hi), steps, key, carried, floor, opts);
+        const r = stage1Day(data, b.day, b.start, b.end, b.main, segs, b.exs, between(hrAll, b.lo, b.hi), steps, key, basis, floor, opts);
         const eng = engineDay(data, b, between(hrAll, b.lo, b.hi), between(hrvAll, b.lo, b.hi), segmentRows, between(stepsAll, b.start, b.end), rhrBase, r.s1, sitting, opts);
         r.s1.engine = eng.day;
         for (const a of r.activities) a.engine = eng.workouts.get(a.id);
         if (eng.day.restingHR) rhrAggs.set(b.day, eng.day.restingHR);
         else rhrAggs.delete(b.day);
-        if (data.metrics.get(b.day)?.rhrBpm == null) {
-          if (r.sessionRhr != null) known.set(b.day, r.sessionRhr);
-          else known.delete(b.day);
-        }
+        resting.set(b.day, r.sessionRhr, r.s1);
         if (r.s1.wakingHrr != null) waking.set(b.day, r.s1.wakingHrr);
         else waking.delete(b.day);
         if (r.s1.sittingHr != null) sittingHrs.set(b.day, r.s1.sittingHr);
@@ -383,7 +379,7 @@ function stage1Day(
   hr: HrSample[],
   stepRows: { ts: number; steps: number }[],
   key: string,
-  carried: number | null,
+  basis: RestingBasis,
   floor: number | null,
   opts: PipelineOptions,
 ) {
@@ -395,11 +391,14 @@ function stage1Day(
   const n = means.length;
   const steps = new Array<number>(n).fill(0);
   for (const s of stepRows) steps[Math.floor((s.ts - start) / 60)] = s.steps;
-  // Google's daily resting HR first; Pulse's sleep-session estimate only on days Google has none; then (mobile) the last
-  // known one carried up to 30 days, then the day's own still heart rate, then 60 bpm (restingHr.ts).
-  const dailyRhr = data.metrics.get(day)?.rhrBpm ?? null;
   const workouts = touching(data.exercises, start, end).map((x) => ({ start: x.startTs, end: x.endTs }));
-  const { restingHr, source: restingHrSource } = resolveRestingHr(dailyRhr, sessionRhr, carried, () => estimateRestingHr(means, steps, start, workouts), defaultRestingHR);
+  const { restingHr, restingHrSource } = resolveRestingHr(
+    data.metrics.get(day)?.rhrBpm ?? null,
+    sessionRhr,
+    basis,
+    () => estimateRestingHr(means, steps, start, workouts),
+    defaultRestingHR,
+  );
   // Five zones on heart-rate reserve from the day's resting HR (WHOOP's 2024 edges, zones.ts), the reserve Strain's
   // continuous load is on.
   const zoneSet = hrZones(restingHr, maxHr);

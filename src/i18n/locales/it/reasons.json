@@ -32,6 +32,7 @@
     "staleBaselineLabel": "Poche notti recenti",
     "staleBaselineExplain": "Alla tua base di riferimento mancano 14 notti o più. I punteggi si consolidano con le nuove notti.",
     "updatedLabel": "Aggiornato",
-    "updatedExplain": "Aggiornato dopo che una sincronizzazione tardiva ha aggiunto dati."
+    "updatedExplain": "Aggiornato dopo che una sincronizzazione tardiva ha aggiunto dati.",
+    "estimatedLabel": "Stima"
   }
 }

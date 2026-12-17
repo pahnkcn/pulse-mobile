@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildModel, clockOf, niceTicks, xTickKeys, type TrendViewChartProps } from "./trendViewLayout";
+import { buildModel, clockOf, FADED, niceTicks, showsEstimates, xTickKeys, type TrendViewChartProps } from "./trendViewLayout";
 
 const days = (from: string, n: number) => Array.from({ length: n }, (_, i) => new Date(Date.parse(from) + i * 864e5).toISOString().slice(0, 10));
 const props = (o: Partial<TrendViewChartProps>): TrendViewChartProps => ({
@@ -28,6 +28,14 @@ describe("Trend View chart layout", () => {
     const bars = days("2026-04-01", 182).map((d, i) => ({ from: d, to: d, value: 120 + (i % 5), parts: { diastolic: 80 + (i % 3), systolic: 120 + (i % 5) } }));
     expect(buildModel(props({ chart: "pair", range: "6m", series, bars }), fmt).pair).toEqual(series);
     expect(buildModel(props({ chart: "pair", range: "6m", series, bars, segments: [] }), fmt).pair).toBeNull();
+  });
+
+  it("fades an estimated day and today's running total, and the legend names estimates only where a day is drawn", () => {
+    const bars = days("2026-09-26", 7).map((d, i) => ({ from: d, to: d, value: i === 2 ? null : 55, ...(i === 4 && { estimated: true }), ...(i === 6 && { provisional: true }) }));
+    expect(buildModel(props({ range: "w", bars }), fmt).rows.map((r) => r.opacity)).toEqual([1, 1, 1, 1, FADED, 1, FADED]);
+    expect([showsEstimates(bars, "w"), showsEstimates(bars, "m"), showsEstimates(bars, "6m"), showsEstimates(bars, "1y")]).toEqual([true, true, false, false]);
+    expect(showsEstimates(bars.map((b) => ({ ...b, estimated: false })), "w")).toBe(false);
+    expect(showsEstimates([{ ...bars[2], estimated: true }], "w")).toBe(false); // no dot, nothing to name
   });
 
   it("clock labels wrap around midnight", () => {
