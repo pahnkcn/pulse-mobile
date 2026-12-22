@@ -355,7 +355,7 @@ one and two minutes later. A workout that ends below zone 4 gets no value.
 | `howItWorks.hrRecovery.s2R0–s2R2` | เติม "after 1 minute" ในคำอธิบายช่วง 20, 13–19 และ 12 bpm |
 | `howItWorks.hrRecovery.s3P0–s3P2` | ตัวอย่างใหม่: อายุ 36 ปี max 208 − 0.7 × 36 = 183 bpm โซน 4 เริ่ม 147 จบที่ 174 หนึ่งนาทีต่อมา 149 สองนาที 132 ได้ 25 และ 42 (Good) |
 | `howItWorks.strain.s2P0` | ไม่เปลี่ยน |
-| `goals.planDetail.zone13`, `planHint.zone13` | Zones 2-3 … from 60% of your max heart rate … |
+| `goals.planDetail.zone13`, `goals.planHint.zone13` | Zones 2-3 … from 60% of your max heart rate … |
 
 `src/coach/texts.ts:24`: เปลี่ยน "Do not invent a precise workout duration from a strain target" เป็น "Use Pulse's own minutes and zone when it gives them; do not invent others" หลัง coachLine ใช้ค่าจริงแล้ว
 
@@ -363,7 +363,7 @@ one and two minutes later. A workout that ends below zone 4 gets no value.
 
 - เทสต์ในหัวข้อ 6 ผ่าน และคอลัมน์ที่ขยับมีแค่ `activities` กับ `scoring_version`
 - เปิดการออกกำลังกายแบบอินเทอร์วัลบนโทรศัพท์แล้วการ์ดแสดงค่าหลังจบ ไม่ใช่ช่วงพักกลางทาง
-- `grep -rn "\* 1.7" src/queries` ไม่เจอสูตรนาทีเดิม
+- `grep -rn "\* 1.7" src/queries` ไม่เจอสูตรนาทีเดิม (เหลือแค่ส่วนสูง 1.78 ใน `food.test.ts`)
 
 ## 9. ความเสี่ยงและเรื่องที่เจ้าของต้องตัดสิน
 

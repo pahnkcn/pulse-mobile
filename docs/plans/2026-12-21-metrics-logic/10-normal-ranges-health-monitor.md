@@ -350,6 +350,20 @@ export function usualFor(rows: Map<string, DayRow>, day: string, key: string, pi
 
 แล้วส่ง `typical: typicalWeek` ให้ `verdict()` ส่วนแถบที่วาดยังใช้ `typical` รายวัน
 
+**ถ้าลง phase 01 แล้ว** โค้ด "ก่อน" ของข้อนี้กับข้อ 4.4 จะต่างไปเล็กน้อย ลองรวมกันแล้วได้แบบนี้:
+
+- `home.ts` และ `mobileExtras.ts`: ค่าเฉลี่ย SD และทิศประกอบผ่าน `against()` ให้เปลี่ยน argument ที่สองเป็น `usualFor(rows, day, key, pick)`
+- `homeExtras.ts`: argument ที่สองเป็น `typical ?? usualFor(rows, day, key, pick)` และ `typicalWeek` ใช้ `usualOf` แทน `meanSd`
+- `strain.ts`: `const prior = usualOf(…)`
+- `monthSegments` ใช้ `weekWorth` กับ `mean` ของ phase 01 และนับ `n` เอง:
+
+```ts
+    const known = ps.map((p) => p.value);
+    const value = (agg === "weekly" ? weekWorth : mean)(known);
+    const n = known.filter((v) => v !== null).length;
+    const noise = changeNoise(values, n, before.n);
+```
+
 ## 5. ขั้นตอนทำ
 
 ส่วน ก
@@ -482,7 +496,7 @@ describe("changeNoise", () => {
 
 ### 6.3 ผลที่ได้ตอนลอง
 
-เทสต์ทั้งหมดผ่าน ยกเว้น golden fingerprint ซึ่งต้องแก้ hash golden ขยับสองรายการ (เมื่อทำต่อจาก phase 09):
+เทสต์ผ่าน ยกเว้นสองอย่างที่คาดไว้: `src/i18n/i18n.test.ts` (ข้อความ Strain ของ phase 06 ยังไม่ได้แปลในสำเนาที่ลอง) และ golden fingerprint ซึ่งต้องแก้ hash สองรายการ (เมื่อทำต่อจาก phase 09):
 
 | คอลัมน์ | hash ใหม่ |
 |---|---|

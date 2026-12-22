@@ -609,7 +609,7 @@ describe("Training Load", () => {
 
 ### 6.3 ผลที่ได้ตอนลอง
 
-เทสต์ทั้งหมดผ่าน ยกเว้น golden fingerprint ซึ่งต้องแก้ hash คอลัมน์ที่ควรขยับ (เมื่อทำต่อจาก phase 06):
+เทสต์ผ่าน ยกเว้นสองอย่างที่คาดไว้: `src/i18n/i18n.test.ts` (ข้อความ Strain ของ phase 06 ยังไม่ได้แปลในสำเนาที่ลอง) และ golden fingerprint ซึ่งต้องแก้ hash คอลัมน์ที่ขยับ (เมื่อทำต่อจาก phase 06):
 
 | คอลัมน์ | hash ใหม่ |
 |---|---|
@@ -646,7 +646,7 @@ The Pulse engine follows a reference study, and its load model starts both avera
 
 - **Keep the study's averages and hide the first six weeks.** The ratio still swings with the weekday, and an unworn day still reads as rest.
 - **halo's 7 and 28 day means.** They leave unworn days out, but a weekend-only plan swings between 0.57 and 1.53 for as long as it lasts.
-- **7 and 42 days without the weekly mean.** It answers a doubled load on day 4 instead of day 7, but the weekend-only plan still swings between 0.72 and 1.30.
+- **7 and 42 days without the weekly mean.** It answers a doubled load on day 3 instead of day 7, but the weekend-only plan still swings between 0.72 and 1.30.
 - **Fill an unworn day with the usual load.** It gives the same ratio, but stores a load nobody measured.
 
 ## Consequences
@@ -707,7 +707,7 @@ The Pulse engine follows a reference study, and its load model starts both avera
 
 - [ ] ซ้อมคงที่ได้ 1.00 ตั้งแต่วันแรก และแผนที่ซ้ำทุกสัปดาห์มีสถานะเดียว (เทสต์ในข้อ 6.1)
 - [ ] ไม่ได้ใส่นาฬิกาหนึ่งสัปดาห์แล้วอัตราส่วนกับ Strain Target ไม่ขยับ
-- [ ] `grep -rn "scoreTrainingLoad\|acwrStatus\|acwrTone(\|CARDIO_STATUS\|prevAcwr" src` ไม่พบอะไรนอกจากชื่อ field `acwrTone` ของ view model
+- [ ] `grep -rn "scoreTrainingLoad\|acwrStatus\|acwrTone(\|CARDIO_STATUS\|prevAcwr" src` ไม่พบอะไรนอกจากชื่อ field `acwrTone` ของ view model และคอมเมนต์ประวัติของ hash ใน `pipeline.test.ts`
 - [ ] ป้ายใน Fitness, Health hub และ `loadStatus` ของโค้ชมาจาก `loadChip` ที่เดียว และไม้บรรทัดวาดจาก `LOAD_BANDS`
 - [ ] ไม่มีข้อความบนจอที่บอกว่าอัตราส่วนนี้ทำนายการบาดเจ็บ
 - [ ] `pnpm typecheck && pnpm lint && pnpm test` ผ่าน รวมถึง hash ใหม่และการแปลครบ 8 ภาษา
@@ -716,7 +716,7 @@ The Pulse engine follows a reference study, and its load model starts both avera
 ## 9. ความเสี่ยงและเรื่องที่เจ้าของต้องตัดสิน
 
 - **คำว่า High risk**: แผนเสนอเปลี่ยนเป็น "Very high" เพราะหลักฐานเรื่องการบาดเจ็บไม่พอ ถ้าอยากคงคำเดิมให้ตัดเฉพาะประโยคเรื่องความเสี่ยง
-- **ตอบสนองช้าลง**: เพิ่มภาระสองเท่าแล้วป้ายเปลี่ยนวันที่ 7 (วันนี้วันที่ 3) ถ้าอยากเร็วขึ้นให้ลด `RATIO_DAYS` เป็น 4 แต่แผนที่ซ้อมเฉพาะเสาร์อาทิตย์จะกลับมาแกว่ง
+- **ตอบสนองช้าลง**: เพิ่มภาระสองเท่าแล้วป้ายเปลี่ยนวันที่ 7 (วันนี้วันที่ 3) ถ้าอยากเร็วขึ้นให้ลด `RATIO_DAYS` เป็น 4 ป้ายจะเปลี่ยนวันที่ 5 แต่แผนที่ซ้อมเฉพาะเสาร์อาทิตย์จะกลับมาแกว่งระหว่าง 0.86–1.14
 - **เกณฑ์ 12 ชั่วโมง**: คนที่ใส่นาฬิกาเฉพาะเวลางานจะไม่มีวันพักเลย สถานะจะอยู่ที่ calibrating ซึ่งตรงกับความจริงว่าแอปไม่รู้ว่าวันนั้นไม่ได้ซ้อม
 - **ข้อมูลตัวอย่างไม่ใช่คนจริง**: ค่าคงที่ใน 3.3 มาจากแผนซ้อมจำลอง ควรดูสถานะย้อนหลังบนเครื่องของเจ้าของหนึ่งรอบก่อนปล่อย ถ้าช่วง productive แคบเกินไปให้ปรับ `TREND_PCT` ก่อนแตะ `LOAD_BANDS`
 - **Training Readiness** ยังใช้น้ำหนักและเกณฑ์ที่ halo เดาไว้ (คอมเมนต์ในไฟล์เขียนว่า guess) phase นี้เปลี่ยนเฉพาะส่วนภาระ

@@ -239,7 +239,7 @@ describe("Sleep Consistency", () => {
 ## 8. เสร็จเมื่อ
 
 - เทสต์ใหม่ทั้งสามข้อผ่าน และเทสต์เดิมทั้งชุดผ่านหลังแก้ golden hash
-- `grep -rn "sleepConsistency(" src` ไม่เจออะไร
+- `grep -rn "sleepConsistency(" src/core/engine src/pipeline` ไม่เจออะไร (ฟังก์ชันชื่อเดียวกันใน `src/core/scoring/sleep.ts` เป็นของ halo คนละสูตร และไม่มีใครเรียก)
 - คอลัมน์ที่ขยับมีแค่สี่ตัวในหัวข้อ 5
 - คำอธิบายในแอปตรงกับสูตรทั้ง 8 ภาษา
 

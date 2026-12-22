@@ -65,7 +65,7 @@
 
 **2.5 Need ทับเป้าหมายที่ผู้ใช้ตั้งเอง** `sleepNeeded` บีบผลรวมให้อยู่ใน 6.5–11 ชั่วโมงเสมอ แต่หน้า Settings › Goals รับ 4–12 ชั่วโมง คนที่ตั้ง 5 ชั่วโมงจึงถูกวัดกับ 6.5 ทุกคืน และคนที่ตั้ง 12 ชั่วโมงถูกวัดกับ 11
 
-**2.6 ข้อความผิด** ห้าที่ในแอปบอกว่าเป้าหมายคือ 7.5 ชั่วโมง (`howItWorks.sleep.s0P0`, `sleepPlanner.s0R0Detail`, `sleepPlanner.s1P0`, `sleepPlanner.s1P1`, `ui.infoCards.sleepIntro` และ `sleepDebt`) ทั้งที่เป้าหมายมาจากโปรไฟล์: ตั้งตามอายุตอนเริ่มใช้ (7–8 ชั่วโมง) หรือตั้งเองหรืออัตโนมัติ
+**2.6 ข้อความผิด** หกที่ในแอปบอกว่าเป้าหมายคือ 7.5 ชั่วโมง (`howItWorks.sleep.s0P0`, `sleepPlanner.s0R0Detail`, `sleepPlanner.s1P0`, `sleepPlanner.s1P1`, `ui.infoCards.sleepIntro` และ `sleepDebt`) ทั้งที่เป้าหมายมาจากโปรไฟล์: ตั้งตามอายุตอนเริ่มใช้ (7–8 ชั่วโมง) หรือตั้งเองหรืออัตโนมัติ
 
 **2.7 โค้ดที่ไม่มีคนใช้** `tonightNeeded` คำนวณเวลาที่เสียจากประสิทธิภาพและเวลาก่อนหลับ (`effS`, `latS`, `inBedS`) แต่ไม่มีใครอ่าน ตัววางแผนเข้านอนของ halo คิดสองอย่างนี้เองอยู่แล้ว ใน Fold มี `effs` กับ `lats` ที่เก็บไว้เพื่อมันอย่างเดียว
 
@@ -130,7 +130,8 @@ export function stageSums(segs: readonly SleepSeg[]): StageSums {
 const EXP = [3, 2, 2, 3, 15, 10];
 const inputs = [ratio(s.asleep), a.staged ? ratio(s.deep) : null, …, a.hrDip, 1 - s.awake / s.total, continuityFactor(s.interruptions)];
 const targets = [1, t.deep, 0.2, t.hrDip, 0.97, 1];
-const value = Math.min(1, Math.pow(x / targets[i], EXP[i]));
+const ofTarget = Math.pow(x / targets[i], EXP[i]);
+const value = Math.min(1, ofTarget);
 ```
 
 หลัง:

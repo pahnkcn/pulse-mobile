@@ -7,7 +7,7 @@
 | ความสำคัญ | สูง Recovery เป็นตัวเลขหลักของแอป และเป็นตัวป้อนของ Strain Target กับ Training Load |
 | ต้องทำ phase ไหนก่อน | 03 (ชีพจรขณะพักสเกลเดียวและอุณหภูมิผิวหนังที่ถูกต้อง) ตรวจว่าลงแล้วด้วย `ls src/core/engine/maxHr.ts` |
 | SCORING_VERSION | เพิ่มหนึ่ง (40 → 41 ถ้าลงต่อจาก 03) |
-| ADR | ต้องเพิ่ม `docs/adr/0003-recovery-on-robust-baselines.md` เพราะต่างจาก study สามจุด |
+| ADR | ต้องเพิ่ม `docs/adr/0003-recovery-on-robust-baselines.md` เพราะต่างจาก study สี่จุด |
 | ไฟล์หลัก | `src/core/engine/recovery.ts`, `src/pipeline/engine.ts`, `src/pipeline/stage2.ts`, `src/pipeline/scores.ts` |
 
 ถ้าเพิ่งเปิด session ใหม่ ให้อ่านภาคผนวก A และ B ท้ายไฟล์ก่อน
@@ -243,7 +243,7 @@ const summaryMs = (b: BaselineState | null): BaselineSummary => {
 
 `drivers()` รับ `RecoveryBaselines` แทน `Agg` แล้วแปลงค่ากลางของ HRV กลับเป็น ms ด้วย `Math.exp` ก่อนแสดง ส่วนที่เหลือของฟังก์ชันไม่เปลี่ยน เพราะคะแนนของแต่ละตัวยังวัดจากระยะห่างจาก 50 เหมือนเดิม
 
-`recoveryFirst` และ `recoveryDays` ใน Fold ไม่มีใครใช้แล้ว ให้ลบ
+`recoveryFirst` และ `recoveryDays` ใน Fold กับ `RECOVERY_CALIBRATION_DAYS` (`src/core/engine/baselines.ts:96`) ไม่มีใครใช้แล้ว ให้ลบ และตัด "Recovery 60 days" ออกจากคอมเมนต์ของ `calibrated` ในไฟล์เดียวกัน
 
 ### 4.4 ผู้อ่านที่ได้รับผลโดยไม่ต้องแก้โค้ด
 
