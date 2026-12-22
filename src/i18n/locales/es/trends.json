@@ -339,8 +339,7 @@
   "chartAriaWith": "{{label}} con {{compare}}. Pellizca para hacer zoom, arrastra para mover, mantén para inspeccionar un punto.",
   "section": {
     "goalTitle": "Días de {{target}} pasos",
-    "goalInfoTitle": "Días que alcanzan la referencia de pasos",
-    "goalInfoBody": "Días registrados que alcanzaron la referencia de pasos mostrada. Los datos faltantes no cuentan como un día completado.",
+    "goalInfoBody": "Días registrados que alcanzaron el número de pasos mostrado. Los datos faltantes no cuentan como un día completado.",
     "currentStreak": "Racha actual",
     "longestStreak": "Racha más larga",
     "inPastYear": "En el último año",

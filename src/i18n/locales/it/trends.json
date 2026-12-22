@@ -339,8 +339,7 @@
   "chartAriaWith": "{{label}} con {{compare}}. Pizzica per ingrandire, trascina per spostare, tieni premuto per ispezionare un punto.",
   "section": {
     "goalTitle": "Giorni da {{target}} passi",
-    "goalInfoTitle": "Giorni che raggiungono il riferimento di passi",
-    "goalInfoBody": "Giorni registrati che hanno raggiunto il riferimento di passi mostrato. I dati mancanti non contano come giorno completato.",
+    "goalInfoBody": "Giorni registrati che hanno raggiunto il numero di passi mostrato. I dati mancanti non contano come giorno completato.",
     "currentStreak": "Serie attuale",
     "longestStreak": "Serie più lunga",
     "inPastYear": "Nell’ultimo anno",

@@ -342,8 +342,7 @@
   "chartAriaWith": "{{label}} z: {{compare}}. Ściśnij, aby przybliżyć, przeciągnij, aby przesunąć, przytrzymaj, aby sprawdzić punkt.",
   "section": {
     "goalTitle": "Dni z {{target}} kroków",
-    "goalInfoTitle": "Dni osiągające referencję kroków",
-    "goalInfoBody": "Zapisane dni, które osiągnęły pokazaną referencję kroków. Brak danych nie liczy się jako ukończony dzień.",
+    "goalInfoBody": "Zapisane dni, które osiągnęły pokazaną liczbę kroków. Brak danych nie liczy się jako ukończony dzień.",
     "currentStreak": "Obecna seria",
     "longestStreak": "Najdłuższa seria",
     "inPastYear": "W ostatnim roku",
@@ -423,7 +422,7 @@
     "sleepEfficiency": "Wydajność snu",
     "restorativeSleep": "Sen regeneracyjny",
     "energyBank": "Energy Bank",
-    "energyOnWaking": "Energy Bank po przebudzeniu",
+    "energyOnWaking": "Energy Bank rano",
     "skinTempDeviation": "Temp. skóry (od bazy)",
     "pulseAge": "Pulse Age"
   },

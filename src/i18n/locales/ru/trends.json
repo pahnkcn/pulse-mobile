@@ -342,8 +342,7 @@
   "chartAriaWith": "{{label}} и {{compare}}. Сведи пальцы для масштаба, тяни для сдвига, удерживай, чтобы изучить точку.",
   "section": {
     "goalTitle": "Дни с {{target}} шагов",
-    "goalInfoTitle": "Дни с достигнутым ориентиром по шагам",
-    "goalInfoBody": "Записанные дни, в которые достигнут показанный ориентир по шагам. Отсутствие данных не считается выполненным днём.",
+    "goalInfoBody": "Записанные дни, в которые достигнуто показанное число шагов. Отсутствие данных не считается выполненным днём.",
     "currentStreak": "Текущая серия",
     "longestStreak": "Самая длинная серия",
     "inPastYear": "За последний год",
@@ -423,7 +422,7 @@
     "sleepEfficiency": "Эффективность сна",
     "restorativeSleep": "Восстанавливающий сон",
     "energyBank": "Energy Bank",
-    "energyOnWaking": "Energy Bank при пробуждении",
+    "energyOnWaking": "Energy Bank утром",
     "skinTempDeviation": "Темп. кожи (от базы)",
     "pulseAge": "Pulse Age"
   },

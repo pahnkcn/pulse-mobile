@@ -336,8 +336,7 @@
   "chartAriaWith": "{{label}} with {{compare}}. Pinch to zoom, drag to pan, hold to inspect a point.",
   "section": {
     "goalTitle": "{{target}}-step days",
-    "goalInfoTitle": "Days reaching the step reference",
-    "goalInfoBody": "Recorded days that reached the displayed step reference. Missing data does not count as a completed day.",
+    "goalInfoBody": "Recorded days that reached the number of steps shown. Missing data does not count as a completed day.",
     "currentStreak": "Current streak",
     "longestStreak": "Longest streak",
     "inPastYear": "In the past year",

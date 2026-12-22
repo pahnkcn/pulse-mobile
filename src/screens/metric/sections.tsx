@@ -38,7 +38,7 @@ export function MetricSection({ s, ...c }: Ctx & { s: Section }) {
       return <Hourly s={s} {...c} />;
     case "goal":
       return (
-        <SectionShell variant="card" title={t("section.goalTitle", { target: formatValue("grouped", s.target) })} info={{ title: t("section.goalInfoTitle"), body: `${t("section.goalInfoBody")}\n\n${t(s.own ? "section.stepGoal" : "section.stepReference")}` }}>
+        <SectionShell variant="card" title={t("section.goalTitle", { target: formatValue("grouped", s.target) })} info={{ title: t("section.goalTitle", { target: formatValue("grouped", s.target) }), body: `${t("section.goalInfoBody")}\n\n${t(s.own ? "section.stepGoal" : "section.stepReference")}` }}>
           <Divided>
             <KeyStatRow variant="row" label={t("section.currentStreak")} metric={ok(s.streak)} unit={t("section.dayUnit", { count: s.streak })} format="int" direction="none" />
             <KeyStatRow variant="row" label={t("section.longestStreak")} caption={t("section.inPastYear")} metric={ok(s.longest)} unit={t("section.dayUnit", { count: s.longest })} format="int" direction="none" />

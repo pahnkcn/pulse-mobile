@@ -336,8 +336,7 @@
   "chartAriaWith": "{{label}} mit {{compare}}. Zum Zoomen zusammenziehen, zum Verschieben ziehen, zum Untersuchen eines Punkts halten.",
   "section": {
     "goalTitle": "Tage mit {{target}} Schritten",
-    "goalInfoTitle": "Tage, die die Schrittreferenz erreichen",
-    "goalInfoBody": "Erfasste Tage, die die angezeigte Schrittreferenz erreicht haben. Fehlende Daten zählen nicht als erledigter Tag.",
+    "goalInfoBody": "Erfasste Tage, die die angezeigte Schrittzahl erreicht haben. Fehlende Daten zählen nicht als erledigter Tag.",
     "currentStreak": "Aktuelle Serie",
     "longestStreak": "Längste Serie",
     "inPastYear": "Im letzten Jahr",
@@ -409,7 +408,7 @@
     "sleepEfficiency": "Schlafeffizienz",
     "restorativeSleep": "Erholsamer Schlaf",
     "energyBank": "Energy Bank",
-    "energyOnWaking": "Energy Bank beim Aufwachen",
+    "energyOnWaking": "Energy Bank morgens",
     "skinTempDeviation": "Hauttemp. (zur Baseline)",
     "pulseAge": "Pulse Age"
   },

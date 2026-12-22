@@ -339,8 +339,7 @@
   "chartAriaWith": "{{label}} avec {{compare}}. Pince pour zoomer, glisse pour déplacer, maintiens pour inspecter un point.",
   "section": {
     "goalTitle": "Jours à {{target}} pas",
-    "goalInfoTitle": "Jours atteignant la référence de pas",
-    "goalInfoBody": "Jours enregistrés ayant atteint la référence de pas affichée. Une donnée manquante ne compte pas comme un jour accompli.",
+    "goalInfoBody": "Jours enregistrés ayant atteint le nombre de pas affiché. Une donnée manquante ne compte pas comme un jour accompli.",
     "currentStreak": "Série en cours",
     "longestStreak": "Plus longue série",
     "inPastYear": "Sur la dernière année",

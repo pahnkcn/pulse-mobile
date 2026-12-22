@@ -48,7 +48,7 @@ export function proteinTarget(weightKg: number | null, heightCm: number | null):
   if (weightKg !== null && Number.isFinite(weightKg) && weightKg >= 20 && weightKg <= 300) {
     // In the person's units: 0.73 g per lb at 154.3 lb.
     const kg = quantity("kg");
-    return { value: Math.round(weightKg * PROTEIN_G_PER_KG), custom: false, basis: i18n.t("nutrition:basis.proteinWeight", { perUnit: Number((PROTEIN_G_PER_KG / kg.change(1)).toFixed(2)), unit: kg.unit, weight: kg1(kg.value(weightKg)) }) };
+    return { value: Math.round(weightKg * PROTEIN_G_PER_KG), custom: false, basis: i18n.t("nutrition:basis.proteinWeight", { perUnit: localeFixed(PROTEIN_G_PER_KG / kg.change(1), kg.unit === "kg" ? 1 : 2), unit: kg.unit, weight: kg1(kg.value(weightKg)) }) };
   }
   if (heightCm !== null && Number.isFinite(heightCm) && heightCm >= 100 && heightCm <= 250) {
     const kg = REFERENCE_BMI * (heightCm / 100) ** 2;
