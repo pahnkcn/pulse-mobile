@@ -364,6 +364,7 @@
     "breakdown": "Last 30 days ({{count}})",
     "readingsOnDay": " · {{count}} readings on day",
     "singleReading": "Based on one reading",
+    "estimate": "estimate",
     "readingsOnDate": "Readings on {{date}}",
     "guidelines": "AHA/ACC Classification Guidelines",
     "disclaimer": "Pulse is not a diagnostic device. Consult a physician for diagnosis and medical management of blood pressure.",

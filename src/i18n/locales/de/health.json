@@ -364,6 +364,7 @@
     "breakdown": "Letzte 30 Tage ({{count}})",
     "readingsOnDay": " · {{count}} Messungen am Tag",
     "singleReading": "Basiert auf einer Messung",
+    "estimate": "Schätzwert",
     "readingsOnDate": "Messwerte am {{date}}",
     "guidelines": "Einteilung nach AHA/ACC",
     "disclaimer": "Pulse ist kein Diagnosegerät. Für Diagnose und Behandlung deines Blutdrucks sprich mit deiner Ärztin oder deinem Arzt.",

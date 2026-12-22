@@ -15,6 +15,8 @@ export type BloodPressureItem = {
   category: BloodPressureCategory;
   bodyPosition: string | null;
   measurementLocation: string | null;
+  /** A wearable worked it out; no cuff measured it. */
+  estimated: boolean;
 };
 
 export type BloodPressurePoint = {
@@ -31,7 +33,7 @@ export type BloodPressureSummary = {
   isToday: boolean;
   /** Latest reading for the day, or none("no_data") */
   latest: Metric<BloodPressureItem>;
-  /** All readings on the day, newest first */
+  /** All readings on the day, newest first, a wearable's estimates among them; the averages leave those out (`measured`). */
   readings: BloodPressureItem[];
   /** Most recent prior reading if the current day has none */
   latestPrior: BloodPressureItem | null;
@@ -82,7 +84,14 @@ const toItem = (r: BloodPressureReading, tz: string, guideline: BpGuideline): Bl
   category: classifyBloodPressure(r.systolicMmhg, r.diastolicMmhg, guideline),
   bodyPosition: r.bodyPosition ?? null,
   measurementLocation: r.measurementLocation ?? null,
+  estimated: r.quality === "derived",
 });
+
+/** A cuff's readings, or a wearable's estimates where there are none: the two never share an average (homeBp.ts). */
+export const measured = (rs: BloodPressureReading[]) => {
+  const cuff = rs.filter((r) => r.quality !== "derived");
+  return cuff.length ? cuff : rs;
+};
 
 /**
  * Blood pressure elaboration query for Health Monitor.
@@ -109,24 +118,25 @@ export async function getBloodPressureSummary(
   const latestPriorRaw = all.find((r) => r.day < day);
   const latestPrior = latestPriorRaw ? toItem(latestPriorRaw, ctx.timeZone, guideline) : null;
 
-  const latest: Metric<BloodPressureItem> = dayReadings.length > 0
-    ? ok(dayReadings[0])
+  const counted = measured(all.filter((r) => r.day === day)).map((r) => toItem(r, ctx.timeZone, guideline));
+  const latest: Metric<BloodPressureItem> = counted.length > 0
+    ? ok(counted[0])
     : none("no_data");
 
-  const dayStats = dayReadings.length > 0
+  const dayStats = counted.length > 0
     ? {
-        avgSystolic: Math.round(dayReadings.reduce((a, b) => a + b.systolic, 0) / dayReadings.length),
-        avgDiastolic: Math.round(dayReadings.reduce((a, b) => a + b.diastolic, 0) / dayReadings.length),
-        minSystolic: Math.min(...dayReadings.map((r) => r.systolic)),
-        maxSystolic: Math.max(...dayReadings.map((r) => r.systolic)),
-        minDiastolic: Math.min(...dayReadings.map((r) => r.diastolic)),
-        maxDiastolic: Math.max(...dayReadings.map((r) => r.diastolic)),
-        count: dayReadings.length,
+        avgSystolic: Math.round(counted.reduce((a, b) => a + b.systolic, 0) / counted.length),
+        avgDiastolic: Math.round(counted.reduce((a, b) => a + b.diastolic, 0) / counted.length),
+        minSystolic: Math.min(...counted.map((r) => r.systolic)),
+        maxSystolic: Math.max(...counted.map((r) => r.systolic)),
+        minDiastolic: Math.min(...counted.map((r) => r.diastolic)),
+        maxDiastolic: Math.max(...counted.map((r) => r.diastolic)),
+        count: counted.length,
       }
     : null;
 
   // 30-day baseline strictly from days prior to `day`
-  const baselineReadings = all.filter((r) => r.day >= baselineStart && r.day < day);
+  const baselineReadings = measured(all.filter((r) => r.day >= baselineStart && r.day < day));
   const baseline = baselineReadings.length > 0
     ? {
         avgSystolic: Math.round(baselineReadings.reduce((a, b) => a + b.systolicMmhg, 0) / baselineReadings.length),
@@ -136,7 +146,7 @@ export async function getBloodPressureSummary(
     : null;
 
   // 30 days of daily representative points [day - 29 ... day]
-  const windowReadings = all.filter((r) => r.day >= windowStart && r.day <= day);
+  const windowReadings = measured(all.filter((r) => r.day >= windowStart && r.day <= day));
   const readingsByDay = new Map<string, BloodPressureReading[]>();
   for (const r of windowReadings) {
     const list = readingsByDay.get(r.day);

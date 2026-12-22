@@ -366,6 +366,7 @@
     "breakdown": "30 derniers jours ({{count}})",
     "readingsOnDay": " · {{count}} mesures dans la journée",
     "singleReading": "D’après une seule mesure",
+    "estimate": "estimation",
     "readingsOnDate": "Mesures du {{date}}",
     "guidelines": "Classification AHA/ACC",
     "disclaimer": "Pulse n’est pas un appareil de diagnostic. Pour le diagnostic et le suivi de ta tension, parles-en à ton médecin.",

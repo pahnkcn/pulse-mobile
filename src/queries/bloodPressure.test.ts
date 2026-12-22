@@ -173,3 +173,32 @@ describe("getBloodPressureSummary with the ESH guideline", () => {
     expect(esh.distribution).toEqual({ optimal: 1, normal: 1, highNormal: 1, grade1: 0, isolatedSystolic: 1, grade2: 0, grade3: 0 });
   });
 });
+
+describe("getBloodPressureSummary with a wearable's estimates", () => {
+  const estimate = (id: string, day: string, time: string, sys: number, dia: number) => ({ ...makeReading(id, day, time, sys, dia), quality: "derived" as const });
+
+  it("lists them, and leaves them out of every average while there are cuff readings", async () => {
+    const store = new MemoryStore();
+    await store.upsertBloodPressure([
+      makeReading("c-0", "2026-05-10", "09:00:00", 130, 84),
+      estimate("w-0", "2026-05-11", "09:00:00", 112, 70),
+      makeReading("c-1", "2026-05-15", "08:00:00", 134, 86),
+      estimate("w-1", "2026-05-15", "10:00:00", 114, 72),
+    ]);
+    const s = await getBloodPressureSummary("2026-05-15", await makeCtx(store));
+    expect(s.readings.map((r) => [r.id, r.estimated])).toEqual([["w-1", true], ["c-1", false]]);
+    expect(s.latest.value).toMatchObject({ id: "c-1", systolic: 134 });
+    expect(s.dayStats).toMatchObject({ avgSystolic: 134, avgDiastolic: 86, count: 1 });
+    expect(s.baseline).toMatchObject({ avgSystolic: 130, avgDiastolic: 84 });
+    expect(s.history.filter((p) => p.systolic !== null).map((p) => p.day)).toEqual(["2026-05-10", "2026-05-15"]);
+    expect(Object.values(s.distribution).reduce((a, b) => a + (b ?? 0), 0)).toBe(2);
+  });
+
+  it("falls back to them for a person without a cuff", async () => {
+    const store = new MemoryStore();
+    await store.upsertBloodPressure([estimate("w-0", "2026-05-14", "09:00:00", 112, 70), estimate("w-1", "2026-05-15", "09:00:00", 116, 74)]);
+    const s = await getBloodPressureSummary("2026-05-15", await makeCtx(store));
+    expect(s.latest.value).toMatchObject({ id: "w-1", estimated: true });
+    expect(s.baseline).toMatchObject({ avgSystolic: 112 });
+  });
+});

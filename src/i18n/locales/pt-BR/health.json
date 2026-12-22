@@ -366,6 +366,7 @@
     "breakdown": "Últimos 30 dias ({{count}})",
     "readingsOnDay": " · {{count}} medições no dia",
     "singleReading": "Com base em uma única medição",
+    "estimate": "estimativa",
     "readingsOnDate": "Leituras em {{date}}",
     "guidelines": "Classificação AHA/ACC",
     "disclaimer": "Pulse não é um dispositivo de diagnóstico. Para diagnóstico e acompanhamento da sua pressão arterial, consulte um médico.",

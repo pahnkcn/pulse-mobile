@@ -48,7 +48,9 @@ function Chart({ s, variant }: { s: StressSeries; variant: "full" | "spark" }) {
   const latest = [...s.points].reverse().find((p) => p.value !== null);
   const full = variant === "full";
   const summary =
-    latest?.value != null ? `Stress through the day, latest ${formatValue("int", latest.value)}, ${STRESS_WORD[stressLevel(latest.value)].toLowerCase()}, at ${clock(latest.t, tz)}.` : "Stress through the day.";
+    latest?.value != null
+      ? i18n.t("ui:stressChart.summaryLatest", { value: formatValue("int", latest.value), level: STRESS_WORD[stressLevel(latest.value)].toLowerCase(), time: clock(latest.t, tz) })
+      : i18n.t("ui:stressChart.summary");
 
   return (
     <ChartFigure summary={summary} height={full ? 200 : 44}>

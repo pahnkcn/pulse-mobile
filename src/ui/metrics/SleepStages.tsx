@@ -176,7 +176,7 @@ function Rows({ night, selected, onSelect, restorative }: { night: SleepStagesNi
                   </View>
                   <Text className="font-numeric text-[22px] font-bold leading-7 tabular-nums">{hmm(r.minutes)}</Text>
                 </View>
-                {/* WHOOP's row: the stage's share of the night filled over the hatched track, the typical range boxed. */}
+                {/* WHOOP's row: the stage's share filled over the hatched track, the typical range boxed. */}
                 <Hatch className={cn("h-3.5", BAR_CORNERS)} style={{ overflow: "visible" }}>
                   <View className={cn("absolute inset-y-0 left-0", BAR_CORNERS)} style={{ width: `${Math.min(100, r.pct)}%`, backgroundColor: css(color.css) }} />
                   <View className={cn("absolute -inset-y-1.5", RANGE_BOX)} style={{ left: `${r.typical[0]}%`, width: `${r.typical[1] - r.typical[0]}%` }} />

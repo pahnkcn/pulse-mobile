@@ -11,6 +11,8 @@ import { parseRange, RANGES, type TrendRange } from "@/lib/url";
 import { getMetricDetail, isDetailKey, isLevelMetric, type DetailKey, type MetricDetailVM } from "@/queries/metric";
 import { cardOf, Divided, HistoryChart, HistoryChartSkeleton, LoadError, period } from "@/screens/trends/parts";
 import { useScreen } from "@/screens/useScreen";
+import { useGoals } from "@/state/goals";
+import { useNutritionTargets } from "@/state/nutrition";
 import { CAPTION, LABEL, mapMetric } from "@/screens/_lib/view";
 import { cn } from "@/ui/cn";
 import { KeyStatRowSkeleton } from "@/ui/metrics/KeyStatRow";
@@ -58,7 +60,11 @@ export default function MetricScreen() {
   const range = parseRange(r);
   const timeZone = useOptionalShellCalendar()?.timeZone;
   const valid = isDetailKey(key);
-  const { data, error, reload } = useScreen((ctx) => getMetricDetail(key as DetailKey, d, ctx), ["metric", key, d]);
+  // The goals and food targets live outside the Store, so the screen passes them, and a changed one loads again.
+  const { goals } = useGoals();
+  const { custom } = useNutritionTargets();
+  const own = { steps: goals.enabled.steps ? goals.targets.steps : null, azmWeek: goals.enabled.azm ? goals.targets.azmWeek : null, protein: custom.protein };
+  const { data, error, reload } = useScreen((ctx) => getMetricDetail(key as DetailKey, d, ctx, own), ["metric", key, d, own.steps, own.azmWeek, own.protein]);
   // A day change keeps the old view model on screen until the new one lands; another metric never shows the old one.
   const vm = data?.key === key ? data : undefined;
   const shaped = useMemo(() => (vm ? shape(vm) : undefined), [vm]);

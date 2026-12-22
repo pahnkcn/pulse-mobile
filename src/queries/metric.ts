@@ -4,9 +4,11 @@
 // src/server/queries/metric.ts; the hourly section reads the day's steps from store.readSteps.
 import { i18n } from "@/i18n/config";
 import { metricLabel } from "@/lib/metricLabels";
-import { clockTick, formatValue, NBSP } from "@/lib/format";
+import { clockTick } from "@/lib/format";
+import { mean } from "@/lib/trend";
 import { quantity } from "@/lib/units";
 import { addDays, localMidnight } from "@/lib/time";
+import { NO_CUSTOM, resolveTargets } from "@/nutrition/targets";
 import {
   type BodyKey,
   DAY,
@@ -44,6 +46,7 @@ import {
 } from "./common";
 import { recentEntries } from "./log";
 import { trendMetric } from "./trends";
+import { zoneSum } from "./trendView";
 import { monitorVital } from "./vitalsExtras";
 import type { KeyStat, Metric } from "./types";
 
@@ -73,7 +76,10 @@ type Config = {
 /** The 7,000-a-day step reference (Lancet Public Health 2025), and the 150 weekly active minutes (WHO 2020). */
 export const STEP_TARGET = 7000;
 export const WEEKLY_TARGET = 150;
-const PROTEIN_G_PER_KG = 0.8;
+
+/** The person's own numbers, kept on the phone outside the Store (src/state): their goals and food targets, else Pulse's. */
+export type OwnTargets = { steps: number | null; azmWeek: number | null; protein: number | null };
+const NO_TARGETS: OwnTargets = { steps: null, azmWeek: null, protein: null };
 
 const LEVELS = ["intensity"] as const;
 const CONFIG: Record<DetailKey, Config> = {
@@ -145,7 +151,8 @@ export type Hour = { t: number; label: string; value: number | null };
 
 export type Section =
   | { kind: "hourly"; hours: Metric<Hour[]>; still: { from: number; to: number; minutes: number } | null }
-  | { kind: "goal"; target: number; streak: number; longest: number; met: number; days: number }
+  /** `own`: the target is the person's step goal, not Pulse's reference. */
+  | { kind: "goal"; target: number; own: boolean; streak: number; longest: number; met: number; days: number }
   | { kind: "weekday"; weeks: number; days: { label: string; value: number | null }[] }
   | { kind: "weekly"; target: number; week: { from: string; to: string; total: number }; weeks: { from: string; value: number | null }[]; met: number }
   | { kind: "intensity"; rows: KeyStat[] }
@@ -200,8 +207,8 @@ const DAY_TO = 22 * 60;
 /** Mon to Sun in the language in use (2024-01-01 was a Monday). */
 const weekdayName = (i: number) => formatDay(addDays("2024-01-01", i), { weekday: "short" });
 
-/** The metric's screen for `day`. */
-export async function getMetricDetail(key: DetailKey, day: string, ctx: QueryCtx): Promise<MetricDetailVM> {
+/** The metric's screen for `day`, measured against the person's `own` targets where they have them. */
+export async function getMetricDetail(key: DetailKey, day: string, ctx: QueryCtx, own: OwnTargets = NO_TARGETS): Promise<MetricDetailVM> {
   const m = defOf(key);
   const today = todayOf(ctx);
   const isToday = day === today;
@@ -250,7 +257,7 @@ export async function getMetricDetail(key: DetailKey, day: string, ctx: QueryCtx
     ? i18n.t(monitor.baseline ? "trends:metricSource.monitor" : "trends:metricSource.monitorUnavailable")
     : i18n.t(`trends:metricSource.${m.group}`);
 
-  const s: SectionCtx = { ctx, rows, day, today, isToday, val, raw, exs };
+  const s: SectionCtx = { ctx, rows, day, today, isToday, val, raw, exs, own };
   const built = await Promise.all(m.sections.map((k) => (k === "outliers" ? out : BUILD[k](s, key))));
   return {
     key,
@@ -303,6 +310,7 @@ type SectionCtx = {
   val: (d: string) => number | null;
   raw: (d: string) => number | null;
   exs: ExerciseRow[];
+  own: OwnTargets;
 };
 
 /**
@@ -364,7 +372,8 @@ const BUILD: Record<Exclude<SectionKind, "outliers">, (s: SectionCtx, key: Detai
   hourly: (s, key) => hourly(s, key === "sedentary_minutes"),
 
   goal: (s) => {
-    const met = (d: string) => (s.raw(d) ?? 0) >= STEP_TARGET;
+    const target = s.own.steps ?? STEP_TARGET;
+    const met = (d: string) => (s.raw(d) ?? 0) >= target;
     // Today counts once it is met; until then the streak runs to yesterday.
     let d = s.isToday && !met(s.day) ? addDays(s.day, -1) : s.day;
     let streak = 0;
@@ -379,7 +388,7 @@ const BUILD: Record<Exclude<SectionKind, "outliers">, (s: SectionCtx, key: Detai
       longest = Math.max(longest, run);
     }
     const month = Array.from({ length: 30 }, (_, k) => addDays(s.day, -k));
-    return { kind: "goal", target: STEP_TARGET, streak, longest, met: month.filter(met).length, days: 30 };
+    return { kind: "goal", target, own: s.own.steps !== null, streak, longest, met: month.filter(met).length, days: 30 };
   },
 
   weekday: (s) => {
@@ -399,6 +408,7 @@ const BUILD: Record<Exclude<SectionKind, "outliers">, (s: SectionCtx, key: Detai
 
   weekly: (s) => {
     const [mon] = weekOf(s.day);
+    const target = s.own.azmWeek ?? WEEKLY_TARGET;
     const total = (from: string, to: string) => {
       const vs: number[] = [];
       for (let d = from; d <= to; d = addDays(d, 1)) vs.push(...(s.raw(d) === null ? [] : [s.raw(d)!]));
@@ -411,10 +421,10 @@ const BUILD: Record<Exclude<SectionKind, "outliers">, (s: SectionCtx, key: Detai
     });
     return {
       kind: "weekly",
-      target: WEEKLY_TARGET,
+      target,
       week: { from: mon, to: s.day, total: weeks[11].value ?? 0 },
       weeks,
-      met: weeks.filter((w) => (w.value ?? 0) >= WEEKLY_TARGET).length,
+      met: weeks.filter((w) => (w.value ?? 0) >= target).length,
     };
   },
 
@@ -423,8 +433,8 @@ const BUILD: Record<Exclude<SectionKind, "outliers">, (s: SectionCtx, key: Detai
     rows:
       key === "azm"
         ? [
-            stat(s, "zones13", i18n.t("trends:stat.zones13"), (r) => r.metrics?.lightModerateMin, "up"),
-            stat(s, "zones45", i18n.t("trends:stat.zones45"), (r) => r.metrics?.vigorousPeakMin, "up"),
+            stat(s, "zones13", i18n.t("trends:stat.zones13"), zoneSum(0, 3), "up"),
+            stat(s, "zones45", i18n.t("trends:stat.zones45"), zoneSum(3, 5), "up"),
           ]
         : [
             stat(s, "active_minutes", metricLabel("active_minutes"), (r) => r.extra.active_minutes, "up"),
@@ -484,22 +494,11 @@ const BUILD: Record<Exclude<SectionKind, "outliers">, (s: SectionCtx, key: Detai
       ...(share(g[key], per) && { caption: share(g[key], per) }),
     });
     const rows = [row("protein", metricLabel("protein"), 4), row("carbs", metricLabel("carbs"), 4), row("fat", metricLabel("fat"), 9)];
-    // Protein's reference: 0.8 g per kg of the latest weight on or before the day.
+    // The target the Nutrition screen measures the day against: the person's own, else 1.6 g per kg of their latest weight.
     let weight: number | null = null;
     for (let k = 0; k < 2 * SPAN && weight === null; k++) weight = s.rows.get(addDays(s.day, -k))?.metrics?.weightKg ?? null;
-    // In the person's units: 0.36 g per lb at 154.3 lb.
-    const kg = quantity("kg");
-    if (weight)
-      rows.push({
-        key: "protein_target",
-        label: i18n.t("trends:stat.proteinReference"),
-        caption: i18n.t("trends:stat.proteinPerUnit", { perUnit: Number((PROTEIN_G_PER_KG / kg.change(1)).toFixed(2)), unit: kg.unit, weight: `${formatValue("decimal1", kg.value(weight))}${NBSP}${kg.unit}` }),
-        metric: ok(weight * PROTEIN_G_PER_KG),
-        average: null,
-        direction: "none",
-        unit: "g",
-        format: "int",
-      });
+    const target = resolveTargets({ ...NO_CUSTOM, protein: s.own.protein }, { weightKg: weight, heightCm: s.ctx.profile.heightCm ?? null, burned: [] }).protein;
+    rows.push({ key: "protein_target", label: i18n.t("trends:stat.proteinTarget"), caption: target.basis, metric: ok(target.value), average: null, direction: "none", unit: "g", format: "int" });
     return { kind: "macros", rows };
   },
 
@@ -511,6 +510,8 @@ const BUILD: Record<Exclude<SectionKind, "outliers">, (s: SectionCtx, key: Detai
       if (v !== null) items.push({ day: d, value: v });
     }
     const unit = trendMetric(key).unit;
+    // One weigh-in swings with the day's food and water: each end is the mean of the week up to it.
+    const around = (d: string) => mean(Array.from({ length: 7 }, (_, k) => s.raw(addDays(d, -k))))!;
     const change = (n: 30 | 90): KeyStat => {
       const latest = items[0];
       const before = latest && items.find((x) => x.day <= addDays(latest.day, -n));
@@ -518,7 +519,7 @@ const BUILD: Record<Exclude<SectionKind, "outliers">, (s: SectionCtx, key: Detai
         key: `change${n}`,
         label: i18n.t("trends:stat.changeOverDays", { count: n }),
         ...(before && { caption: i18n.t("trends:stat.since", { day: formatDay(before.day, DAY.monthDay) }) }),
-        metric: before ? ok(latest.value - before.value) : none("no_data"),
+        metric: before ? ok(around(latest.day) - around(before.day)) : none("no_data"),
         average: null,
         direction: "none",
         unit,
