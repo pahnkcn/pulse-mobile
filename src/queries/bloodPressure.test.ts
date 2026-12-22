@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { MemoryStore } from "@/data/memory";
 import type { BloodPressureReading } from "@/data/types";
+import { addDays } from "@/lib/time";
+import { runPipeline } from "@/pipeline";
 import { getBloodPressureSummary } from "./bloodPressure";
+import { getChartSeries } from "./chart";
 import type { QueryCtx } from "./common";
+import { getMetricDetail } from "./metric";
+import { getTrends } from "./trends";
 
 const TZ = "UTC";
 
@@ -192,6 +197,40 @@ describe("getBloodPressureSummary with a wearable's estimates", () => {
     expect(s.baseline).toMatchObject({ avgSystolic: 130, avgDiastolic: 84 });
     expect(s.history.filter((p) => p.systolic !== null).map((p) => p.day)).toEqual(["2026-05-10", "2026-05-15"]);
     expect(Object.values(s.distribution).reduce((a, b) => a + (b ?? 0), 0)).toBe(2);
+  });
+
+  it("shows the same readings on the card, the page it opens, Trends and the chart explorer", async () => {
+    const TODAY = "2026-05-15";
+    const store = new MemoryStore();
+    await store.upsertBloodPressure([
+      makeReading("c-0", "2026-05-10", "09:00:00", 130, 84),
+      estimate("w-0", "2026-05-12", "09:00:00", 112, 70),
+      makeReading("c-1", TODAY, "08:00:00", 134, 86),
+      estimate("w-1", TODAY, "10:00:00", 114, 72),
+    ]);
+    const base = await makeCtx(store);
+    await runPipeline(store, base.profile, { today: TODAY });
+    const ctx = await makeCtx(store);
+
+    const page = await getMetricDetail("bp", TODAY, ctx);
+    expect([page.valueDay, page.value.value, page.pair!.value]).toEqual([TODAY, 134, 86]);
+    expect([page.average, page.pair!.average]).toEqual([130, 84]);
+    const cuff = [["2026-05-10", 130], [TODAY, 134]];
+    expect(page.history.value!.filter((p) => p.value !== null).map((p) => [p.day, p.value])).toEqual(cuff);
+    expect(page.ranges.m).toMatchObject({ average: 132, withData: 2 });
+    expect((await getTrends("bp", ctx)).points.value!.filter((p) => p.value !== null).map((p) => [p.day, p.value])).toEqual(cuff);
+    const chart = await getChartSeries("bp", ctx);
+    expect(chart.days.flatMap((d, i) => (chart.values[i] === null ? [] : [[d, chart.values[i]]]))).toEqual(cuff);
+
+    // On every day, a day with only an estimate and the days after a reading included, the page's number is the card's.
+    for (let day = "2026-05-10"; day <= TODAY; day = addDays(day, 1)) {
+      const card = await getBloodPressureSummary(day, ctx);
+      const shown = card.latest.value ?? card.latestPrior!;
+      const vm = await getMetricDetail("bp", day, ctx);
+      expect([vm.valueDay, vm.value.value, vm.pair!.value], day).toEqual([shown.day, shown.systolic, shown.diastolic]);
+    }
+    // The day after both kinds: the most recent reading is still the cuff's.
+    expect((await getBloodPressureSummary("2026-05-16", await makeCtx(store, "2026-05-16"))).latestPrior).toMatchObject({ id: "c-1" });
   });
 
   it("falls back to them for a person without a cuff", async () => {

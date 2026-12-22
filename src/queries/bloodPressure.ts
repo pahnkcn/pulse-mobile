@@ -1,7 +1,7 @@
 import type { BloodPressureReading } from "@/data/types";
 import { BP_CATEGORIES, classifyBloodPressure, type BloodPressureCategory, type BpGuideline } from "@/core/scoring/bloodPressure";
 import { addDays, wall } from "@/lib/time";
-import { none, ok, type QueryCtx, todayOf } from "@/queries/common";
+import { type DayRow, none, ok, type QueryCtx, todayOf } from "@/queries/common";
 import type { Metric } from "@/queries/types";
 
 export type BloodPressureItem = {
@@ -93,6 +93,33 @@ export const measured = (rs: BloodPressureReading[]) => {
   return cuff.length ? cuff : rs;
 };
 
+/** Every stored reading on or before `day`, newest first (never a future one). */
+async function readingsUpTo(ctx: QueryCtx, day: string): Promise<BloodPressureReading[]> {
+  return (await ctx.store.allBloodPressure()).filter((r) => r.day <= day).sort((a, b) => b.ts - a.ts || (a.id < b.id ? 1 : -1));
+}
+
+/** The reading a day shows, from readings newest first: its latest cuff reading, or its latest estimate without one. */
+const shownOn = (all: BloodPressureReading[], day: string): BloodPressureReading | undefined => measured(all.filter((r) => r.day === day))[0];
+
+/**
+ * Day rows for a blood pressure history (the metric's screen, Trends, the chart explorer), with the card's rule: the
+ * scored row keeps a day's latest reading of either kind, so here each day takes its latest cuff reading, and a
+ * wearable's estimates fill the history only when it has no cuff reading at all. `latest` is the reading shown for the
+ * last of the days: that day's, else the most recent one before it.
+ */
+export async function bpHistory(ctx: QueryCtx, rows: Map<string, DayRow>): Promise<{ rows: Map<string, DayRow>; latest: BloodPressureReading | null }> {
+  const all = (await readingsUpTo(ctx, [...rows.keys()].at(-1) ?? "")).filter((r) => rows.has(r.day));
+  const shown = new Map<string, BloodPressureReading>();
+  for (const r of measured(all)) if (!shown.has(r.day)) shown.set(r.day, r);
+  const out = new Map<string, DayRow>();
+  for (const [day, row] of rows) {
+    const r = shown.get(day);
+    const bloodPressure = r ? { systolic: r.systolicMmhg, diastolic: r.diastolicMmhg, category: classifyBloodPressure(r.systolicMmhg, r.diastolicMmhg) } : null;
+    out.set(day, row.healthMonitor ? { ...row, healthMonitor: { ...row.healthMonitor, bloodPressure } } : row);
+  }
+  return { rows: out, latest: all.length ? shownOn(all, all[0].day)! : null };
+}
+
 /**
  * Blood pressure elaboration query for Health Monitor.
  * Causally loads readings on or before `day`, determines the day's latest reading,
@@ -108,14 +135,11 @@ export async function getBloodPressureSummary(
   const windowStart = addDays(day, -29);
   const baselineStart = addDays(day, -30);
 
-  // Causally load readings up to `day` (never future readings)
-  const stored = await ctx.store.allBloodPressure();
-  const all = stored
-    .filter((r) => r.day <= day)
-    .sort((a, b) => b.ts - a.ts || (a.id < b.id ? 1 : -1));
+  const all = await readingsUpTo(ctx, day);
 
   const dayReadings = all.flatMap((r) => (r.day === day ? [toItem(r, ctx.timeZone, guideline)] : []));
-  const latestPriorRaw = all.find((r) => r.day < day);
+  const priorDay = all.find((r) => r.day < day)?.day;
+  const latestPriorRaw = priorDay && shownOn(all, priorDay);
   const latestPrior = latestPriorRaw ? toItem(latestPriorRaw, ctx.timeZone, guideline) : null;
 
   const counted = measured(all.filter((r) => r.day === day)).map((r) => toItem(r, ctx.timeZone, guideline));

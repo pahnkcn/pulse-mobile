@@ -25,6 +25,7 @@ import {
   type TrendRange,
   weekOf,
 } from "./_lib";
+import { bpHistory } from "./bloodPressure";
 import {
   ACTIVITY_NAME,
   activityKind,
@@ -215,7 +216,9 @@ export async function getMetricDetail(key: DetailKey, day: string, ctx: QueryCtx
   // Two years: the 1Y stats compare with the year before.
   const from = addDays(day, -(2 * SPAN - 1));
   const needExs = !!m.stack || m.sections.includes("workouts");
-  const [rows, exs] = await Promise.all([loadDays(ctx, from, day), needExs ? exercisesBetween(ctx, addDays(day, -(SPAN - 1)), day) : []]);
+  const [loaded, exs] = await Promise.all([loadDays(ctx, from, day), needExs ? exercisesBetween(ctx, addDays(day, -(SPAN - 1)), day) : []]);
+  const bp = key === "bp" ? await bpHistory(ctx, loaded) : null;
+  const rows = bp?.rows ?? loaded;
   const read = (r: DayRow) => monitorVital(key, r)?.value ?? m.pick(r);
   const raw = (d: string) => {
     const r = rows.get(d);
@@ -232,8 +235,10 @@ export async function getMetricDetail(key: DetailKey, day: string, ctx: QueryCtx
   };
 
   let valueDay: string | null = day;
-  if (m.reading) valueDay = [...days].reverse().find((d) => raw(d) !== null) ?? null;
-  const value = valueDay ? raw(valueDay) : null;
+  if (bp) valueDay = bp.latest?.day ?? null;
+  else if (m.reading) valueDay = [...days].reverse().find((d) => raw(d) !== null) ?? null;
+  // Blood pressure's is the Health Monitor card's: a day with only an estimate shows it, though the history leaves it out.
+  const value = bp ? (bp.latest?.systolicMmhg ?? null) : valueDay ? raw(valueDay) : null;
   const prior = valueDay ? priorStats(rows, valueDay, read) : { mean: null, sd: undefined };
 
   const shown: Point[] = days.slice(-SPAN).map((d) => {
@@ -283,7 +288,7 @@ export async function getMetricDetail(key: DetailKey, day: string, ctx: QueryCtx
     sections: built.filter((sec): sec is Section => !!sec),
     ...(m.pair && {
       pair: {
-        value: valueDay ? low(valueDay) : null,
+        value: bp?.latest?.diastolicMmhg ?? null,
         average: valueDay ? priorStats(rows, valueDay, m.pair).mean : null,
         ranges: Object.fromEntries(RANGES.map((r) => [r, rangeStats(days.map(low), days, RANGE_DAYS[r], false)])) as Record<TrendRange, RangeStats>,
       },

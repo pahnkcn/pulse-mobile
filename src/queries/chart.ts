@@ -9,6 +9,7 @@ import { metricLabel } from "@/lib/metricLabels";
 import { inUnits } from "@/lib/units";
 import { addDays, fractionalYears } from "@/lib/time";
 import { type FormatKey, GOOD_DIRECTION, type GoodDirection } from "./_lib";
+import { bpHistory } from "./bloodPressure";
 import { type DayRow, dayStartOf, daySpans, exercisesBetween, finite, firstDay, loadDays, loadSeries, meanSd, ms, type QueryCtx, todayOf, vo2Of, workoutMinutes } from "./common";
 import { getHeartRate, getStress } from "./health";
 import { energyBankVM } from "./home";
@@ -176,7 +177,8 @@ export async function getChartSeries(key: string, ctx: QueryCtx): Promise<ChartS
   // At least a week, so W always has a full window.
   let from = first < earliest ? earliest : first;
   if (from > addDays(today, -6)) from = addDays(today, -6);
-  const [rows, exs] = await Promise.all([loadDays(ctx, from, today), def.source === "workouts" ? exercisesBetween(ctx, from, today) : Promise.resolve([])]);
+  const [loaded, exs] = await Promise.all([loadDays(ctx, from, today), def.source === "workouts" ? exercisesBetween(ctx, from, today) : Promise.resolve([])]);
+  const rows = def.key === "bp" ? (await bpHistory(ctx, loaded)).rows : loaded;
   const workoutMin = workoutMinutes(exs);
 
   const days: string[] = [];

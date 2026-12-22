@@ -4,6 +4,7 @@ import { i18n } from "@/i18n/config";
 import { inUnits } from "@/lib/units";
 import { addDays } from "@/lib/time";
 import { EXTRA_METRICS, type ExtraKey, type FormatKey, GOOD_DIRECTION, type GoodDirection, metricHref, RANGE_DAYS, RANGES, type TrendRange } from "./_lib";
+import { bpHistory } from "./bloodPressure";
 import { type DayRow, finite, loadDays, none, ok, type QueryCtx, todayOf, dayStrainOf } from "./common";
 import type { DayPoint, Metric } from "./types";
 
@@ -152,7 +153,8 @@ export async function getTrends(metric: TrendMetricKey, ctx: QueryCtx): Promise<
   const today = todayOf(ctx);
   // Two years: the 1Y average needs the year before it.
   const from = addDays(today, -(2 * SPAN - 1));
-  const rows = await loadDays(ctx, from, today);
+  const loaded = await loadDays(ctx, from, today);
+  const rows = m.key === "bp" ? (await bpHistory(ctx, loaded)).rows : loaded;
   const all: DayPoint[] = [];
   for (let d = from; d <= today; d = addDays(d, 1)) {
     const r = rows.get(d)!;
