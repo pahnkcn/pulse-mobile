@@ -213,7 +213,7 @@ export function insightOf(rows: Map<string, DayRow>, day: string, tz: string): s
   const shift = usual == null ? 0 : bedMin(main.start, tz) - usual;
   const consistency = row?.sleep?.consistency;
   if (Math.abs(shift) >= 45) return i18n.t(`sleep:insight.${shift > 0 ? "laterBedtime" : "earlierBedtime"}`, { band, count: Math.abs(Math.round(shift)) });
-  if (finite(consistency) && consistency < 70) return i18n.t("sleep:insight.steadier", { band });
+  if (finite(consistency) && sleepStatus("consistency", consistency) === "poor") return i18n.t("sleep:insight.steadier", { band });
   const need = nightNeedMin(row?.sleep);
   if (need && main.asleepMin < need * 0.85) return i18n.t("sleep:insight.lessSleep", { band, count: Math.round(need - main.asleepMin) });
   return i18n.t("sleep:insight.onTrack", { band });

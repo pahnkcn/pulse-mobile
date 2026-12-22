@@ -10,6 +10,7 @@
 // No React or database, so the tests run in node. The "basis" sentences and errors are translated here (nutrition, errors).
 import { localeFixed } from "@/lib/locale";
 import { i18n } from "@/i18n/config";
+import { quantity } from "@/lib/units";
 
 export const TARGET_KEYS = ["kcal", "protein", "carbs", "fat"] as const;
 export type TargetKey = (typeof TARGET_KEYS)[number];
@@ -45,7 +46,9 @@ const kg1 = (v: number) => localeFixed(Math.round(v * 10) / 10, 1);
 /** The protein suggestion: 1.6 g per kg of the latest weight, else of a healthy weight for the height, else 100 g. */
 export function proteinTarget(weightKg: number | null, heightCm: number | null): Target {
   if (weightKg !== null && Number.isFinite(weightKg) && weightKg >= 20 && weightKg <= 300) {
-    return { value: Math.round(weightKg * PROTEIN_G_PER_KG), custom: false, basis: i18n.t("nutrition:basis.proteinWeight", { perKg: PROTEIN_G_PER_KG, kg: kg1(weightKg) }) };
+    // In the person's units: 0.73 g per lb at 154.3 lb.
+    const kg = quantity("kg");
+    return { value: Math.round(weightKg * PROTEIN_G_PER_KG), custom: false, basis: i18n.t("nutrition:basis.proteinWeight", { perUnit: Number((PROTEIN_G_PER_KG / kg.change(1)).toFixed(2)), unit: kg.unit, weight: kg1(kg.value(weightKg)) }) };
   }
   if (heightCm !== null && Number.isFinite(heightCm) && heightCm >= 100 && heightCm <= 250) {
     const kg = REFERENCE_BMI * (heightCm / 100) ** 2;

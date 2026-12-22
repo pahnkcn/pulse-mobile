@@ -1,11 +1,15 @@
 // The nutrition targets: protein at 1.6 g per kg of the latest weight (a healthy weight for the height, else 100 g,
 // without one), calories at the average burn (2,000 without it), fat and carbs from those, and the person's own numbers.
 import { describe, expect, it } from "vitest";
+import { DEFAULT_DISPLAY, setDisplayPrefs } from "@/lib/units";
 import { calorieTarget, DEFAULT_KCAL, DEFAULT_PROTEIN_G, NO_CUSTOM, parseCustomTargets, parseTarget, progressOf, proteinTarget, resolveTargets, validateTarget } from "./targets";
 
 describe("protein target", () => {
   it("is 1.6 g per kg of the latest weight", () => {
     expect(proteinTarget(72.4, 178)).toEqual({ value: 116, custom: false, basis: "1.6 g per kg at 72.4 kg" });
+    setDisplayPrefs({ units: "imperial", hours: 24 });
+    expect(proteinTarget(70, 178)).toMatchObject({ value: 112, basis: "0.73 g per lb at 154.3 lb" });
+    setDisplayPrefs(DEFAULT_DISPLAY);
     expect(proteinTarget(90, null).value).toBe(144);
   });
 

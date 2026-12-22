@@ -327,7 +327,8 @@ export default function ChartExplorer() {
   return (
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
       <DetailHeaderRow
-        title={def.label}
+        // The day view draws the whole day's level, not the one on waking the daily ranges compare.
+        title={view === "energy" ? title : def.label}
         subtitle={subtitle}
         backHref="/"
         action={

@@ -193,7 +193,7 @@
     "providerBodyText": "{{provider}} non è riuscito a fare la stima. Riprova o inserisci il cibo tu."
   },
   "basis": {
-    "proteinWeight": "{{perKg}} g per kg a {{kg}} kg",
+    "proteinWeight": "{{perUnit}} g per {{unit}} a {{weight}} {{unit}}",
     "proteinHeight": "{{perKg}} g per kg di un peso sano per {{cm}} cm ({{kg}} kg). Registra il tuo peso per usare il tuo.",
     "proteinDefault": "Un obiettivo tipico per un adulto. Registra il tuo peso per avere il tuo: {{perKg}} g per kg.",
     "kcalBurn_one": "Ciò che bruci al giorno, in media, su {{count}} giorno",

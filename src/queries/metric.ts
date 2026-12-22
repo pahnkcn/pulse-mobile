@@ -498,7 +498,9 @@ const BUILD: Record<Exclude<SectionKind, "outliers">, (s: SectionCtx, key: Detai
     let weight: number | null = null;
     for (let k = 0; k < 2 * SPAN && weight === null; k++) weight = s.rows.get(addDays(s.day, -k))?.metrics?.weightKg ?? null;
     const target = resolveTargets({ ...NO_CUSTOM, protein: s.own.protein }, { weightKg: weight, heightCm: s.ctx.profile.heightCm ?? null, burned: [] }).protein;
-    rows.push({ key: "protein_target", label: i18n.t("trends:stat.proteinTarget"), caption: target.basis, metric: ok(target.value), average: null, direction: "none", unit: "g", format: "int" });
+    // Without a weight the basis is a sentence, too long for a row's one line (the Nutrition screen has it behind its (i)).
+    const caption = target.custom || weight !== null ? target.basis : i18n.t("nutrition:screen.suggested");
+    rows.push({ key: "protein_target", label: i18n.t("trends:stat.proteinTarget"), caption, metric: ok(target.value), average: null, direction: "none", unit: "g", format: "int" });
     return { kind: "macros", rows };
   },
 

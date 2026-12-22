@@ -96,6 +96,19 @@ describe("getReport", () => {
     inspect(vm);
   });
 
+  it("counts a day in the band its whole number has on every other page: 66.8 reads 67% and is green", async () => {
+    const rows = await store.scoresIn({ from: "2026-09-21", to: "2026-09-27" });
+    const scored = rows.filter((r) => r.recovery?.value != null);
+    try {
+      for (const r of scored) await store.putScores({ ...r, recovery: { ...r.recovery!, value: 66.8 } });
+      const vm = (await getReport("2026-W39", ctx))!;
+      expect(vm.bands.value!.map((b) => [b.key, b.count])).toEqual([["green", scored.length], ["yellow", 0], ["red", 0]]);
+      expect(vm.insight).toContain(`strong week: ${scored.length} green days`);
+    } finally {
+      for (const r of rows) await store.putScores(r);
+    }
+  });
+
   it("a month, and the first and the current period at the ends of the switcher", async () => {
     const month = (await getReport("2026-09", ctx))!;
     expect(month).toMatchObject({ kind: "month", start: "2026-09-01", end: "2026-09-30", partial: false, prev: "2026-08", next: "2026-10" });
