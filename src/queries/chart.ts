@@ -8,8 +8,8 @@ import { i18n } from "@/i18n/config";
 import { metricLabel } from "@/lib/metricLabels";
 import { inUnits } from "@/lib/units";
 import { addDays, fractionalYears } from "@/lib/time";
-import { type FormatKey, type GoodDirection } from "./_lib";
-import { type DayRow, dayStartOf, daySpans, exercisesBetween, finite, firstDay, loadDays, loadSeries, meanSd, ms, type QueryCtx, todayOf, workoutMinutes } from "./common";
+import { type FormatKey, GOOD_DIRECTION, type GoodDirection } from "./_lib";
+import { type DayRow, dayStartOf, daySpans, exercisesBetween, finite, firstDay, loadDays, loadSeries, meanSd, ms, type QueryCtx, todayOf, vo2Of, workoutMinutes } from "./common";
 import { getHeartRate, getStress } from "./health";
 import { energyBankVM } from "./home";
 import { STEP_TARGET } from "./metric";
@@ -112,10 +112,11 @@ export const CHART_METRICS: readonly ChartDef[] = [
     day: "sleep",
   },
   { key: "debt", get label() { return metricLabel("debt"); }, group: "recovery", unit: "h", format: "decimal1", colorBy: "sleep", direction: "down", pick: (r) => (r.sleep?.main ? r.sleep.debtMin / 60 : null), mark: "bar", day: "sleep" },
-  { key: "energy", get label() { return i18n.t("trends:metric.energyBank"); }, group: "recovery", unit: "%", format: "int", colorBy: "band", direction: "up", pick: (r) => r.energyBank?.value, mark: "bar", domain: [0, 100], day: "energy" },
+  // The level at wake: a past day's own value is where the evening left it, today's is now, so only waking compares days.
+  { key: "energy", get label() { return i18n.t("trends:metric.energyOnWaking"); }, group: "recovery", unit: "%", format: "int", colorBy: "band", direction: "up", pick: (r) => (r.energyBank?.value == null ? null : r.energyBank.startLevel), mark: "bar", domain: [0, 100], day: "energy" },
   { key: "spo2", get label() { return metricLabel("spo2"); }, group: "vitals", unit: "%", format: "decimal1", colorBy: "single", direction: "up", pick: (r) => r.metrics?.spo2Pct, mark: "line", baseline: true },
-  { key: "skin_temp", get label() { return i18n.t("trends:metric.skinTempDeviation"); }, group: "vitals", unit: "°C", format: "signed1", colorBy: "single", direction: "neutral", pick: (r) => r.recovery?.inputs.skinTempDev, mark: "line", baseline: true, deviation: true },
-  { key: "vo2max", get label() { return metricLabel("vo2max"); }, group: "vitals", unit: "ml/kg/min", format: "decimal1", colorBy: "single", direction: "up", pick: (r) => r.metrics?.vo2maxRun ?? r.metrics?.vo2maxDaily, mark: "line", sparse: true },
+  { key: "skin_temp", get label() { return i18n.t("trends:metric.skinTempDeviation"); }, group: "vitals", unit: "°C", format: "signed1", colorBy: "single", direction: GOOD_DIRECTION.skin_temp, pick: (r) => r.recovery?.inputs.skinTempDev, mark: "line", baseline: true, deviation: true },
+  { key: "vo2max", get label() { return metricLabel("vo2max"); }, group: "vitals", unit: "ml/kg/min", format: "decimal1", colorBy: "single", direction: "up", pick: (r) => vo2Of(r)?.value, mark: "line", sparse: true },
   {
     key: "pulse_age",
     get label() { return i18n.t("trends:metric.pulseAge"); },

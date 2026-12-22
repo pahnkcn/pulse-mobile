@@ -25,7 +25,7 @@ describe("decide: Recovery ready", () => {
     expect(decide(base)).toHaveLength(1);
   });
 
-  it("bands the rounded value like the dials: 66.9 is yellow, 33.9 is red", () => {
+  it("bands the rounded value like the dials: 66.9 reads 67% and is green, 33.4 reads 33% and is red", () => {
     expect(decide({ ...base, recoveryToday: 66.9 })[0].body).toBe("67%: Ready for strain");
     expect(decide({ ...base, recoveryToday: 66.4 })[0].body).toBe("66%: A steady day");
     expect(decide({ ...base, recoveryToday: 33.4 })[0].body).toBe("33%: Time to recover");

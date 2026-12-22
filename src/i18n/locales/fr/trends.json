@@ -416,6 +416,7 @@
     "sleepEfficiency": "Efficacité du sommeil",
     "restorativeSleep": "Sommeil réparateur",
     "energyBank": "Energy Bank",
+    "energyOnWaking": "Energy Bank au réveil",
     "skinTempDeviation": "Temp. cutanée (vs référence)",
     "pulseAge": "Pulse Age"
   },

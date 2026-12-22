@@ -26,6 +26,7 @@ import {
 import {
   ACTIVITY_NAME,
   activityKind,
+  against,
   dayStartOf,
   type DayRow,
   type ExerciseRow,
@@ -353,10 +354,10 @@ function outliers(days: string[], val: (d: string) => number | null): Extract<Se
   return { kind: "outliers", mean, sd, items };
 }
 
+/** One of a section's rows; every one builds up through the day, so today's has no arrow. */
 const stat = (s: SectionCtx, key: string, label: string, pick: (r: DayRow) => number | null | undefined, direction: KeyStat["direction"], extra: Partial<KeyStat> = {}): KeyStat => {
   const v = s.rows.get(s.day) ? pick(s.rows.get(s.day)!) : null;
-  const { mean, sd } = priorStats(s.rows, s.day, pick);
-  return { key, label, metric: finite(v) ? ok(v) : none("no_data"), average: mean, ...(sd !== undefined && { sd }), direction, format: "duration", ...extra };
+  return { key, label, metric: finite(v) ? ok(v) : none("no_data"), ...against(direction, priorStats(s.rows, s.day, pick), s.isToday), format: "duration", ...extra };
 };
 
 const BUILD: Record<Exclude<SectionKind, "outliers">, (s: SectionCtx, key: DetailKey) => Section | null | Promise<Section | null>> = {

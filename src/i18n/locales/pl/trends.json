@@ -423,6 +423,7 @@
     "sleepEfficiency": "Wydajność snu",
     "restorativeSleep": "Sen regeneracyjny",
     "energyBank": "Energy Bank",
+    "energyOnWaking": "Energy Bank po przebudzeniu",
     "skinTempDeviation": "Temp. skóry (od bazy)",
     "pulseAge": "Pulse Age"
   },

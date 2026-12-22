@@ -12,6 +12,7 @@ import {
   EXTRA_METRICS,
   type ExtraKey,
   type ExtraMetric,
+  GOOD_DIRECTION,
   hmm,
   isDashboardKey,
   metricHref,
@@ -23,6 +24,7 @@ import { insightOf as sleepInsight } from "./sleep";
 import { detectedItem } from "./activityCost";
 import { coach } from "./strain";
 import {
+  against,
   type DayRow,
   hrReason,
   loadDays,
@@ -38,6 +40,7 @@ import {
   priorStats,
   type QueryCtx,
   recoveryMetric,
+  RUNNING,
   sleepMetric,
   strainMetric,
   stressNow,
@@ -197,7 +200,7 @@ function insightsOf(ctx: QueryCtx, rows: Map<string, DayRow>, row: DayRow | unde
   const c = coach(s.strain, target, row);
   if (c && target && s.strain.value != null) {
     const v = s.strain.value;
-    const red = row?.recovery?.value != null && row.recovery.value < 34;
+    const red = row?.recovery?.value != null && recoveryBand(row.recovery.value) === "red";
     const title = i18n.t(red ? "home:insights.keepLight" : v < target.low ? "home:insights.roomForMore" : v <= target.high ? "home:insights.optimal" : "home:insights.pastTarget");
     out.push({ key: "strain", title, body: c, href: "/strain" });
   }
@@ -303,7 +306,7 @@ function statSpecs(row: DayRow | undefined, isToday: boolean): Record<DashboardK
   const out = {
     hrv: spec((r) => r.metrics?.hrvMs, maybe(m?.hrvMs, vitalReason(row, isToday, true)), "ms", "up", "/chart?metric=hrv&r=m"),
     rhr: spec(rhr, maybe(row && rhr(row), vitalReason(row, isToday)), "bpm", "down", "/chart?metric=rhr&r=m"),
-    resp: spec((r) => r.metrics?.respBpm, maybe(m?.respBpm, vitalReason(row, isToday)), "rpm", "neutral", "/health/monitor"),
+    resp: spec((r) => r.metrics?.respBpm, maybe(m?.respBpm, vitalReason(row, isToday)), "rpm", GOOD_DIRECTION.respiratory_rate, "/health/monitor"),
     sleep: spec((r) => r.sleep?.performance, sleepMetric(row, isToday), "%", "up", "/sleep"),
     calories: spec((r) => r.metrics?.calories, maybe(m?.calories, dailyReason), "kcal", "neutral", metricHref("calories")),
     steps: spec((r) => r.metrics?.steps, maybe(m?.steps, dailyReason), undefined, "up", metricHref("steps")),
@@ -324,9 +327,8 @@ function statSpecs(row: DayRow | undefined, isToday: boolean): Record<DashboardK
 export function keyStats(rows: Map<string, DayRow>, day: string, isToday: boolean, keys: DashboardKey[]): KeyStat[] {
   const specs = statSpecs(rows.get(day), isToday);
   return keys.map((key) => {
-    const { pick, ...s } = specs[key];
-    const { mean, sd } = priorStats(rows, day, pick);
-    return { key, label: DASHBOARD_LABEL[key], ...s, average: mean, ...(sd !== undefined && { sd }) };
+    const { pick, direction, ...s } = specs[key];
+    return { key, label: DASHBOARD_LABEL[key], ...s, ...against(direction, priorStats(rows, day, pick), isToday && RUNNING.has(key)) };
   });
 }
 

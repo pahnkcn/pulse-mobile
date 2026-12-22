@@ -1,5 +1,5 @@
 import { i18n } from "@/i18n/config";
-import { deltaTone, type GoodDirection, type Tone } from "@/lib/bands";
+import { deltaTone, type GoodDirection, SLEEP_MARKS, type Tone } from "@/lib/bands";
 import { inUnits } from "@/lib/units";
 import { FEATURES } from "@/lib/features";
 import { formatDay, formatValue, type FormatKey } from "@/lib/format";
@@ -13,6 +13,7 @@ import {
   relativeChange,
   verdict,
   weeklyTotals,
+  weekWorth,
   type BreakdownBand,
   type MonthSegment,
   type TrendAgg,
@@ -67,8 +68,9 @@ type Def = {
   about: { body: readonly string[] };
 };
 
-const SLEEP_BANDS = (key: "sleep" | "hours_need" | "consistency" | "efficiency", optimal: number, sufficient: number) => ({
+const SLEEP_BANDS = (key: "sleep" | "hours_need" | "consistency" | "efficiency", [optimal, sufficient]: readonly [number, number] = SLEEP_MARKS[key]) => ({
   title: i18n.t(`trends:bandsTitle.${key}`),
+  round: 0,
   list: [
     { key: "optimal", label: i18n.t("trends:bandLabel.optimal"), min: optimal, detail: `${optimal}%+` },
     { key: "sufficient", label: i18n.t("trends:bandLabel.sufficient"), min: sufficient, detail: `${sufficient}-${optimal - 1}%` },
@@ -98,7 +100,7 @@ export const TREND_VIEW = {
   recovery: {
     group: "recovery", get label() { return i18n.t("trends:viewLabel.recovery"); }, get short() { return i18n.t("trends:viewShort.recovery"); }, unit: "%", format: "int", direction: "up", colorBy: "band", chart: "bars", agg: "daily",
     pick: (r) => r.recovery?.value, domain: [0, 100],
-    get bands() { return { title: i18n.t("trends:bandsTitle.recovery"), list: [
+    get bands() { return { title: i18n.t("trends:bandsTitle.recovery"), round: 0, list: [
       { key: "green", label: i18n.t("trends:bandLabel.green"), min: 67, detail: "67%+" },
       { key: "yellow", label: i18n.t("trends:bandLabel.yellow"), min: 34, detail: "34-66%" },
       { key: "red", label: i18n.t("trends:bandLabel.red"), min: -Infinity, detail: "<34%" },
@@ -136,7 +138,7 @@ export const TREND_VIEW = {
   },
   sleep: {
     group: "sleep", get label() { return i18n.t("trends:viewLabel.sleep"); }, get short() { return i18n.t("trends:viewShort.sleep"); }, unit: "%", format: "int", direction: "up", colorBy: "sleep", chart: "bars", agg: "daily",
-    pick: (r) => r.sleep?.performance, domain: [0, 100], get bands() { return SLEEP_BANDS("sleep", 85, 70); },
+    pick: (r) => r.sleep?.performance, domain: [0, 100], get bands() { return SLEEP_BANDS("sleep"); },
     get about() { return { body: [
       i18n.t("trends:aboutBody.sleep1"),
       i18n.t("trends:aboutBody.sleep2"),
@@ -161,7 +163,7 @@ export const TREND_VIEW = {
       const need = needMin(r, x);
       return r.sleep?.main && need ? (r.sleep.main.asleepMin / need) * 100 : null;
     },
-    domain: [0, 100], get bands() { return SLEEP_BANDS("hours_need", 85, 70); },
+    domain: [0, 100], get bands() { return SLEEP_BANDS("hours_need"); },
     get about() { return { body: [
       i18n.t("trends:aboutBody.hours_need1"),
       i18n.t("trends:aboutBody.hours_need2"),
@@ -179,7 +181,7 @@ export const TREND_VIEW = {
   },
   consistency: {
     group: "sleep", get label() { return i18n.t("trends:viewLabel.consistency"); }, get short() { return i18n.t("trends:viewShort.consistency"); }, unit: "%", format: "int", direction: "up", colorBy: "sleep", chart: "bars", agg: "daily",
-    pick: (r) => r.sleep?.consistency, domain: [0, 100], get bands() { return SLEEP_BANDS("consistency", 80, 70); },
+    pick: (r) => r.sleep?.consistency, domain: [0, 100], get bands() { return SLEEP_BANDS("consistency"); },
     get about() { return { body: [
       i18n.t("trends:aboutBody.consistency1"),
       i18n.t("trends:aboutBody.consistency2"),
@@ -187,7 +189,7 @@ export const TREND_VIEW = {
   },
   efficiency: {
     group: "sleep", get label() { return i18n.t("trends:viewLabel.efficiency"); }, get short() { return i18n.t("trends:viewShort.efficiency"); }, unit: "%", format: "int", direction: "up", colorBy: "sleep", chart: "line", agg: "daily",
-    pick: (r) => (r.sleep?.main ? r.sleep.main.efficiency * 100 : null), get bands() { return SLEEP_BANDS("efficiency", 90, 80); },
+    pick: (r) => (r.sleep?.main ? r.sleep.main.efficiency * 100 : null), get bands() { return SLEEP_BANDS("efficiency"); },
     get about() { return { body: [
       i18n.t("trends:aboutBody.efficiency1"),
       i18n.t("trends:aboutBody.efficiency2"),
@@ -385,12 +387,15 @@ export async function getTrendView(key: TrendViewKey, end: string, range: TrendV
   };
   const cur = span(win.from, win.to);
   const old = span(prior.from, prior.to);
-  // Today's running total is drawn, not averaged.
-  const settled = (ps: typeof cur) => (m.agg === "weekly" ? ps : ps.map((p) => (p.provisional ? { ...p, value: null } : p)));
+  // Today's running total is drawn, not averaged; the week's own total is so far.
+  const settled = (ps: typeof cur) => (m.agg === "weekly" && range === "w" ? ps : ps.map((p) => (p.provisional ? { ...p, value: null } : p)));
 
-  const headline = (ps: typeof cur) => (m.agg === "weekly" ? mean(weeklyTotals(ps).map((w) => w.value)) : mean(ps.map((p) => p.value)));
+  const known = (ps: typeof cur) => ps.filter((p) => p.value !== null).length;
+  // One week shows what it recorded; an average of weeks counts the days that have a value.
+  const headline = (ps: typeof cur) => (m.agg === "weekly" ? (range === "w" ? weeklyTotals(ps)[0]?.value ?? null : weekWorth(ps.map((p) => p.value))) : mean(ps.map((p) => p.value)));
   const value = headline(settled(cur));
-  const priorValue = headline(old);
+  // Two single weeks compare only when the same number of days have a value.
+  const priorValue = m.agg === "weekly" && range === "w" && known(old) !== known(cur) ? null : headline(old);
   const change = relativeChange(value, priorValue);
   const tone: Tone = value === null || priorValue === null || change === 0 ? "neutral" : deltaTone(m.direction, value, priorValue).tone;
 
@@ -418,22 +423,22 @@ export async function getTrendView(key: TrendViewKey, end: string, range: TrendV
   const b = m.bands;
   const k = 10 ** (b?.round ?? 0);
   const values = settled(cur).map((p) => (p.value === null ? null : b?.round !== undefined ? Math.round(p.value * k) / k : p.value));
-  const weeks = Math.max(1, weeklyTotals(cur).length);
-  const perWeek = (total: number) => (range === "w" ? total : total / weeks);
+  const valued = settled(cur).filter((p) => p.value !== null);
+  const perWeek = (total: number) => (range === "w" ? total : (total / Math.max(1, valued.length)) * 7);
   const breakdown: TrendViewVM["breakdown"] = b
     ? { title: b.title, unit: "days", items: bandCounts(values, b.list).map((c) => ({ key: c.key, label: c.label, detail: c.detail, value: c.count })) }
     : m.partBreakdown === "series" && m.series
       ? {
           title: i18n.t(range === "w" ? "trends:breakdown.zonesWeekly" : "trends:breakdown.zonesAvgWeekly"),
           unit: "duration",
-          items: [...m.series].reverse().map((s) => ({ key: s.key, label: s.label, value: perWeek(settled(cur).reduce((a, p) => a + (p.parts?.[s.key] ?? 0), 0)) })),
+          items: [...m.series].reverse().map((s) => ({ key: s.key, label: s.label, value: perWeek(valued.reduce((a, p) => a + (p.parts?.[s.key] ?? 0), 0)) })),
         }
       : m.partBreakdown === "strength"
         ? {
             title: i18n.t(range === "w" ? "trends:breakdown.strengthWeekly" : "trends:breakdown.strengthAvgWeekly"),
             unit: "duration",
             items: Object.entries(
-              cur.reduce<Record<string, number>>((acc, p) => {
+              valued.reduce<Record<string, number>>((acc, p) => {
                 for (const [t, v] of Object.entries(strength.get(p.day)?.byType ?? {})) acc[t] = (acc[t] ?? 0) + v;
                 return acc;
               }, {}),

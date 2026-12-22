@@ -25,9 +25,9 @@ import type {
   TrainingLoadRow,
 } from "@/pipeline/types";
 import type { SeriesKind } from "@/data/store";
-import { type ExtraKey, recoveryBand, stressLevel } from "./_lib";
+import { EXTRA_METRICS, type ExtraKey, type ExtraMetric, recoveryBand, stressLevel } from "./_lib";
 import type { QueryCtx } from "./ctx";
-import type { ActivityKind, DayPoint, SleepPlanVM, Span, TimelineItem, TimePoint } from "./types";
+import type { ActivityKind, DayPoint, KeyStat, SleepPlanVM, Span, TimelineItem, TimePoint } from "./types";
 import { metricsWithLoggedBody } from "@/data/body";
 import { pulseFoodByDay, withFood } from "./food";
 import { dayRestingHr } from "@/pipeline/restingHr";
@@ -218,6 +218,19 @@ export function meanSd(xs: (number | null | undefined)[]) {
   const sd = v.length > 1 ? Math.sqrt(v.reduce((a, x) => a + (x - mean) ** 2, 0) / (v.length - 1)) : undefined;
   return { mean, sd };
 }
+
+/**
+ * A stat's average, range and arrow against the days before. A running total (`soFar`) keeps the average and has no arrow:
+ * against whole days it would always read "below".
+ */
+export const against = (direction: KeyStat["direction"], { mean, sd }: { mean: number | null; sd?: number }, soFar = false): Pick<KeyStat, "average" | "sd" | "direction"> => ({
+  average: mean,
+  ...(sd !== undefined && { sd }),
+  direction: soFar ? "none" : direction,
+});
+
+/** Dashboard metrics that build up through the day: today's value is so far. */
+export const RUNNING: ReadonlySet<string> = new Set(["calories", "steps", "strain", "stress", ...(EXTRA_METRICS as readonly ExtraMetric[]).filter((m) => m.partialToday).map((m) => m.key)]);
 
 /** Mean and SD over the `n` days before `day` (exclusive). */
 export function priorStats(rows: Map<string, DayRow>, day: string, pick: (r: DayRow) => number | null | undefined, n = 30) {

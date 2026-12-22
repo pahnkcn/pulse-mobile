@@ -2,13 +2,15 @@
 // (Recovery, sleep consistency, hours, restorative sleep, debt, Day Strain, weekly zones and strength, VO2 max, lean
 // mass), the Stress Monitor tile, body and the shown-only extras. halo's getHome carries only the v1 rows, body and
 // extras, so the rows and the editor's "No data yet" marks are built here, as the earlier Pulse query built them.
+import { GOOD_DIRECTION } from "@/lib/bands";
 import { inUnits, shownValue } from "@/lib/units";
 import { BODY_METRICS, DASHBOARD_DEFAULT, DASHBOARD_LABEL, DASHBOARD_METRICS, type DashboardKey, isDashboardKey, PHONE_DEFAULT, type ScoredKey } from "@/lib/dashboard";
 import { EXTRA_METRICS, type ExtraKey, type ExtraMetric } from "@/lib/extraMetrics";
 import type { ReasonCode } from "@/lib/reasons";
 import { addDays } from "@/lib/time";
+import { weekWorth } from "@/lib/trend";
 import { metricHref, trendHref } from "@/lib/url";
-import { activityKind, type DayRow, exercisesBetween, finite, hrReason, loadDays, maybe, priorStats, recoveryMetric, sleepMetric, dayStrainOf, vitalReason, vo2Of, workoutMinutes } from "./common";
+import { activityKind, against, type DayRow, exercisesBetween, finite, hrReason, loadDays, maybe, meanSd, priorStats, recoveryMetric, RUNNING, sleepMetric, dayStrainOf, vitalReason, vo2Of, workoutMinutes } from "./common";
 import type { QueryCtx } from "./ctx";
 import { getStress } from "./health";
 import { worn, zoneSum } from "./trendView";
@@ -23,7 +25,11 @@ export async function dashboardKeys(ctx: QueryCtx, chosen: readonly string[] | n
   return keys.length ? keys : dashboardDefault(ctx);
 }
 
-type StatSpec = Omit<KeyStat, "key" | "label" | "average" | "sd"> & { pick: (r: DayRow) => number | null | undefined };
+type StatSpec = Omit<KeyStat, "key" | "label" | "average" | "sd"> & {
+  pick: (r: DayRow) => number | null | undefined;
+  /** What the value is usually; without it, the pick over the 30 days before. */
+  typical?: { mean: number | null; sd: number | undefined };
+};
 
 const spec = (
   pick: StatSpec["pick"],
@@ -44,11 +50,13 @@ const spec = (
 const strengthMinutes = async (ctx: QueryCtx, from: string, to: string) =>
   workoutMinutes((await exercisesBetween(ctx, from, to)).filter((e) => activityKind(e.type) === "strength"));
 
-/** A daily pick summed over the 7 days ending on the row's day; null when none of them has a value. */
-const weekly = (rows: Map<string, DayRow>, pick: (r: DayRow) => number | null | undefined) => (r: DayRow) => {
-  const xs = Array.from({ length: 7 }, (_, k) => rows.get(addDays(r.day, -k))).flatMap((d) => (d ? [pick(d)] : [])).filter(finite);
-  return xs.length ? xs.reduce((a, b) => a + b, 0) : null;
-};
+/** The days of the week ending on `day` that have a value: one with the band off isn't a day of zero minutes. */
+const weekOf = (rows: Map<string, DayRow>, day: string, pick: StatSpec["pick"]) =>
+  Array.from({ length: 7 }, (_, k) => rows.get(addDays(day, -k))).flatMap((d) => (d ? [pick(d)] : [])).filter(finite);
+
+/** The weeks ending 7 to 36 days before `day`, each its daily mean × 7: none shares a day with the week shown. */
+const typicalWeek = (rows: Map<string, DayRow>, day: string, pick: StatSpec["pick"]) =>
+  meanSd(Array.from({ length: 30 }, (_, k) => weekOf(rows, addDays(day, -7 - k), pick)).map((xs) => (xs.length >= 4 ? weekWorth(xs) : null)));
 
 function statSpecs(row: DayRow | undefined, isToday: boolean, rows: Map<string, DayRow>, strength: Map<string, number>): Record<DashboardKey, StatSpec> {
   const m = row?.metrics;
@@ -59,7 +67,7 @@ function statSpecs(row: DayRow | undefined, isToday: boolean, rows: Map<string, 
   const out = {
     hrv: spec((r) => r.metrics?.hrvMs, maybe(m?.hrvMs, vitalReason(row, isToday, true)), "ms", "up", metricHref("hrv")),
     rhr: spec(rhr, maybe(row && rhr(row), vitalReason(row, isToday)), "bpm", "down", metricHref("rhr")),
-    resp: spec((r) => r.metrics?.respBpm, maybe(m?.respBpm, vitalReason(row, isToday)), "rpm", "down", metricHref("resp")),
+    resp: spec((r) => r.metrics?.respBpm, maybe(m?.respBpm, vitalReason(row, isToday)), "rpm", GOOD_DIRECTION.respiratory_rate, metricHref("resp")),
     sleep: spec((r) => r.sleep?.performance, sleepMetric(row, isToday), "%", "up", "/sleep"),
     calories: spec((r) => r.metrics?.calories, maybe(m?.calories, dailyReason), "kcal", "neutral", metricHref("calories")),
     steps: spec((r) => r.metrics?.steps, maybe(m?.steps, dailyReason), undefined, "up", metricHref("steps")),
@@ -76,6 +84,15 @@ function statSpecs(row: DayRow | undefined, isToday: boolean, rows: Map<string, 
   const night: ReasonCode = sleepMetric(row, isToday).reason ?? "no_data";
   const scored = (pick: StatSpec["pick"], reason: ReasonCode, unit: string | undefined, direction: KeyStat["direction"], href: string, format?: KeyStat["format"]) =>
     spec(pick, maybe(row && pick(row), reason), unit, direction, href, format);
+  /** The last 7 days' total against a usual week. An arrow needs all 7: a shorter week always reads "below". */
+  const weekly = (pick: StatSpec["pick"], href: string): StatSpec => {
+    const total = (r: DayRow) => {
+      const xs = weekOf(rows, r.day, pick);
+      return xs.length ? xs.reduce((a, b) => a + b, 0) : null;
+    };
+    const whole = !!row && weekOf(rows, row.day, pick).length === 7;
+    return { ...scored(total, dailyReason, "min", whole ? "up" : "none", href), ...(row && { typical: typicalWeek(rows, row.day, pick) }) };
+  };
   const strengthDay = (r: DayRow) => (worn(r) || strength.has(r.day) ? (strength.get(r.day) ?? 0) : null);
   const lean = (r: DayRow) => (r.metrics?.weightKg != null && r.metrics.bodyFatPct != null ? r.metrics.weightKg * (1 - r.metrics.bodyFatPct / 100) : null);
   Object.assign(out, {
@@ -97,13 +114,13 @@ function statSpecs(row: DayRow | undefined, isToday: boolean, rows: Map<string, 
     restorative: scored(restorative, night, "min", "up", trendHref("restorative")),
     debt: scored((r) => (sleepMain(r) ? r.sleep!.debtMin : null), night, "min", "down", "/sleep"),
     strain: scored((r) => dayStrainOf(r.s1), dailyReason, "%", "neutral", trendHref("strain"), "int"),
-    zones13: scored(weekly(rows, zoneSum(0, 3)), dailyReason, "min", "up", trendHref("zones13")),
-    zones45: scored(weekly(rows, zoneSum(3, 5)), dailyReason, "min", "up", trendHref("zones45")),
-    zones_all: scored(weekly(rows, zoneSum(0, 5)), dailyReason, "min", "up", "/strain"),
-    strength: scored(weekly(rows, strengthDay), dailyReason, "min", "up", trendHref("strength")),
+    zones13: weekly(zoneSum(0, 3), trendHref("zones13")),
+    zones45: weekly(zoneSum(3, 5), trendHref("zones45")),
+    zones_all: weekly(zoneSum(0, 5), "/strain"),
+    strength: weekly(strengthDay, trendHref("strength")),
     // Fitbit's VO2 max, else Pulse's estimate (provisional), as the Fitness page shows it.
     vo2max: spec((r) => vo2Of(r)?.value, maybe(row && vo2Of(row)?.value, "no_data", !!(row && vo2Of(row)?.estimate)), "ml/kg/min", "up", "/health/fitness", "decimal1"),
-    lean_mass: scored(lean, "no_data", "kg", "neutral", metricHref("weight"), "decimal1"),
+    lean_mass: scored(lean, "no_data", "kg", GOOD_DIRECTION.lean_mass, trendHref("lean_mass"), "decimal1"),
   } satisfies Record<ScoredKey, StatSpec>);
   for (const b of BODY_METRICS) {
     const pick = (r: DayRow) => (b.key === "weight" ? r.metrics?.weightKg : r.metrics?.bodyFatPct);
@@ -127,7 +144,8 @@ export type HomeDashboard = {
 export async function getHomeDashboard(day: string, ctx: QueryCtx, chosen: readonly string[] | null): Promise<HomeDashboard> {
   const today = ctx.today;
   const isToday = day === today;
-  const from = addDays(day < addDays(today, -29) ? day : addDays(today, -29), -36);
+  // A usual week's earliest one starts 42 days before the day.
+  const from = addDays(day < addDays(today, -29) ? day : addDays(today, -29), -42);
   const keys = await dashboardKeys(ctx, chosen);
   const [rows, strength, stress] = await Promise.all([
     loadDays(ctx, from, today),
@@ -136,9 +154,8 @@ export async function getHomeDashboard(day: string, ctx: QueryCtx, chosen: reado
   ]);
   const specs = statSpecs(rows.get(day), isToday, rows, strength);
   const keyStats = keys.map((key) => {
-    const { pick, ...s } = specs[key];
-    const { mean, sd } = priorStats(rows, day, pick);
-    return { key, label: DASHBOARD_LABEL[key], ...s, average: mean, ...(sd !== undefined && { sd }) } as KeyStat;
+    const { pick, typical, direction, ...s } = specs[key];
+    return { key, label: DASHBOARD_LABEL[key], ...s, ...against(direction, typical ?? priorStats(rows, day, pick), isToday && RUNNING.has(key)) } as KeyStat;
   });
   const days = Array.from({ length: 31 }, (_, k) => rows.get(addDays(day, -k))).filter((r): r is DayRow => !!r);
   const empty = DASHBOARD_METRICS.map((m) => m.key).filter((key) => !days.some((r) => finite(specs[key].pick(r))));

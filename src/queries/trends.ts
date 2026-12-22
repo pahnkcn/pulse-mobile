@@ -3,7 +3,7 @@
 import { i18n } from "@/i18n/config";
 import { inUnits } from "@/lib/units";
 import { addDays } from "@/lib/time";
-import { EXTRA_METRICS, type ExtraKey, type FormatKey, type GoodDirection, metricHref, RANGE_DAYS, RANGES, type TrendRange } from "./_lib";
+import { EXTRA_METRICS, type ExtraKey, type FormatKey, GOOD_DIRECTION, type GoodDirection, metricHref, RANGE_DAYS, RANGES, type TrendRange } from "./_lib";
 import { type DayRow, finite, loadDays, none, ok, type QueryCtx, todayOf, dayStrainOf } from "./common";
 import type { DayPoint, Metric } from "./types";
 
@@ -84,13 +84,13 @@ const CORE_DEFS = [
   { key: "consistency", group: "recovery", name: (lng) => i18n.t("metrics:label.consistency", { lng }), unit: "%", format: "int", colorBy: "sleep", direction: "up", href: "/sleep", column: "sleep_consistency_pct", pick: (r) => r.sleep?.consistency },
   { key: "hrv", group: "vitals", name: (lng) => i18n.t("metrics:label.hrv", { lng }), unit: "ms", format: "int", colorBy: "single", direction: "up", href: metricHref("hrv"), column: "hrv_ms", pick: (r) => r.metrics?.hrvMs },
   { key: "rhr", group: "vitals", name: (lng) => i18n.t("metrics:label.rhr", { lng }), unit: "bpm", format: "int", colorBy: "single", direction: "down", href: metricHref("rhr"), column: "resting_hr_bpm", pick: (r) => r.rhr },
-  { key: "resp", group: "vitals", name: (lng) => i18n.t("metrics:label.resp", { lng }), unit: "rpm", format: "decimal1", colorBy: "single", direction: "neutral", href: metricHref("resp"), column: "respiratory_rate_rpm", pick: (r) => r.metrics?.respBpm },
+  { key: "resp", group: "vitals", name: (lng) => i18n.t("metrics:label.resp", { lng }), unit: "rpm", format: "decimal1", colorBy: "single", direction: GOOD_DIRECTION.respiratory_rate, href: metricHref("resp"), column: "respiratory_rate_rpm", pick: (r) => r.metrics?.respBpm },
   { key: "spo2", group: "vitals", name: (lng) => i18n.t("metrics:label.spo2", { lng }), unit: "%", format: "int", colorBy: "single", direction: "up", href: metricHref("spo2"), column: "spo2_pct", pick: (r) => r.metrics?.spo2Pct },
   { key: "skin", group: "vitals", name: (lng) => i18n.t("metrics:label.skin", { lng }), unit: "°C", format: "decimal1", colorBy: "single", direction: "toward_zero", href: metricHref("skin"), column: "skin_temperature_deviation_c", pick: (r) => r.recovery?.inputs.skinTempDev, deviation: true },
   { key: "stress", group: "recovery", name: (lng) => i18n.t("trends:metric.stress", { lng }), format: "int", colorBy: "stress", direction: "down", href: "/health/stress", column: "stress_avg", pick: (r) => r.stress?.average, provisional: (r) => !!r.stress?.provisional, partialToday: true },
   { key: "steps", group: "activity", name: (lng) => i18n.t("metrics:label.steps", { lng }), format: "grouped", colorBy: "single", direction: "up", href: metricHref("steps"), column: "steps", pick: (r) => r.metrics?.steps, partialToday: true },
   { key: "weight", group: "body", name: (lng) => i18n.t("metrics:label.weight", { lng }), unit: "kg", format: "decimal1", colorBy: "single", direction: "neutral", href: metricHref("weight"), column: "weight_kg", pick: (r) => r.metrics?.weightKg },
-  { key: "body_fat", group: "body", name: (lng) => i18n.t("metrics:label.body_fat", { lng }), unit: "%", format: "decimal1", colorBy: "single", direction: "down", href: metricHref("body_fat"), column: "body_fat_pct", pick: (r) => r.metrics?.bodyFatPct },
+  { key: "body_fat", group: "body", name: (lng) => i18n.t("metrics:label.body_fat", { lng }), unit: "%", format: "decimal1", colorBy: "single", direction: GOOD_DIRECTION.body_fat, href: metricHref("body_fat"), column: "body_fat_pct", pick: (r) => r.metrics?.bodyFatPct },
   { key: "bp", group: "vitals", name: (lng) => i18n.t("metrics:label.bp", { lng }), unit: "mmHg", format: "int", colorBy: "single", direction: "down", href: metricHref("bp"), column: "blood_pressure_systolic_mmhg", pick: (r) => r.healthMonitor?.bloodPressure?.systolic },
 ] as const satisfies readonly (Omit<TrendMetric, "label" | "infoTitle"> & { name: (lng?: string) => string })[];
 

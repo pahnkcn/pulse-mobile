@@ -3,6 +3,7 @@ import { i18n } from "@/i18n/config";
 import { quantity } from "@/lib/units";
 import type { ChargeDriver } from "@/core/scoring/drivers";
 import { addDays } from "@/lib/time";
+import { GOOD_DIRECTION } from "./_lib";
 import {
   type DayRow,
   finite,
@@ -140,7 +141,7 @@ export function contributors(row: DayRow | undefined, isToday: boolean, rows?: M
       metric: metric("resp", row?.metrics?.respBpm, missing),
       baseline: base(b?.resp, usable(b?.resp)),
       points: pts("resp"),
-      direction: "neutral",
+      direction: GOOD_DIRECTION.respiratory_rate,
     },
     {
       key: "sleep",

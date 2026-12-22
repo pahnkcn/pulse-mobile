@@ -409,6 +409,7 @@
     "sleepEfficiency": "Schlafeffizienz",
     "restorativeSleep": "Erholsamer Schlaf",
     "energyBank": "Energy Bank",
+    "energyOnWaking": "Energy Bank beim Aufwachen",
     "skinTempDeviation": "Hauttemp. (zur Baseline)",
     "pulseAge": "Pulse Age"
   },

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { acwrBand, acwrSignal } from "@/core/scoring/readiness";
-import { acwrTone, deltaTone, dialColor, GOOD_DIRECTION, partColor, recoveryBand, stressLevel } from "./bands";
+import { acwrTone, deltaTone, dialColor, GOOD_DIRECTION, partColor, recoveryBand, sleepStatus, stressLevel } from "./bands";
 
 describe("partColor", () => {
   it("draws blood pressure as Health Monitor does: systolic rose, diastolic blue", () => {
@@ -12,11 +12,26 @@ describe("partColor", () => {
 describe("recoveryBand", () => {
   it("bands at 67 and 34", () => {
     expect(recoveryBand(67)).toBe("green");
-    expect(recoveryBand(66.9)).toBe("yellow");
+    expect(recoveryBand(66.5)).toBe("green");
+    expect(recoveryBand(66.4)).toBe("yellow");
     expect(recoveryBand(34)).toBe("yellow");
-    expect(recoveryBand(33.9)).toBe("red");
+    expect(recoveryBand(33.5)).toBe("yellow");
+    expect(recoveryBand(33.4)).toBe("red");
     expect(recoveryBand(0)).toBe("red");
     expect(recoveryBand(100)).toBe("green");
+  });
+});
+
+describe("bands read the number on screen", () => {
+  it("never colours a value differently from the whole number beside it", () => {
+    for (let v = 0; v <= 100; v += 0.1) {
+      expect(recoveryBand(v), v.toFixed(1)).toBe(recoveryBand(Math.round(v)));
+      expect(stressLevel(v), v.toFixed(1)).toBe(stressLevel(Math.round(v)));
+      expect(sleepStatus("efficiency", v), v.toFixed(1)).toBe(sleepStatus("efficiency", Math.round(v)));
+    }
+  });
+  it("Sleep Performance is optimal from 85, sufficient from 70", () => {
+    expect([84.4, 84.5, 70, 69.4].map((v) => sleepStatus("sleep", v))).toEqual(["sufficient", "optimal", "sufficient", "poor"]);
   });
 });
 

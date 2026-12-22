@@ -20,6 +20,7 @@ import {
   type WindowStats,
 } from "@/lib/chartmath";
 import { i18n } from "@/i18n/config";
+import { recoveryBand, stressLevel } from "@/lib/bands";
 import { formatValue, isSymbolUnit, type FormatKey, unitLabel } from "@/lib/format";
 import type { ChartColorBy, ChartDayVM, ChartDef, ChartSeriesVM, DayView } from "@/queries/chart";
 
@@ -38,6 +39,10 @@ export function parseRange(raw: string | undefined, hasDay: boolean): Range {
 
 export type Mark = "bar" | "line";
 export type SeriesColor = ChartColorBy | "zones";
+
+/** The band of a value, lowest first, by the whole number shown: 66.8 reads 67% and is green. */
+export const bandIndex = (colorBy: "band" | "stress", v: number) =>
+  colorBy === "band" ? (["red", "yellow", "green"] as const).indexOf(recoveryBand(v)) : (["low", "medium", "high"] as const).indexOf(stressLevel(v));
 
 /** One series as the explorer draws it. `xs` ascending; a null y is a gap (or skipped, for a sparse series). */
 export type Series = {

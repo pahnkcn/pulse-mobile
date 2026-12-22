@@ -5,7 +5,7 @@ import { i18n } from "@/i18n/config";
 import { journalImpact, journalImpactConfig, type ImpactLabel } from "@/core/algorithms/journalImpact";
 import { addDays, localMinutes } from "@/lib/time";
 import { trendHref } from "@/lib/url";
-import { activityKind, type DayRow, exercisesBetween, type ExerciseRow, finite, fromReason, loadDays, meanSd, ms, ok, priorStats, type QueryCtx, sleepMetric, todayOf, activityStrainOf, dayStrainOf } from "./common";
+import { activityKind, against, type DayRow, exercisesBetween, type ExerciseRow, finite, fromReason, loadDays, meanSd, ms, ok, priorStats, type QueryCtx, sleepMetric, todayOf, activityStrainOf, dayStrainOf } from "./common";
 import { contributors } from "./recovery";
 import { nightHrOf } from "./sleep";
 import type { KeyStat, Metric, SleepVM } from "./types";
@@ -34,16 +34,13 @@ export async function getRecoveryExtras(day: string, ctx: QueryCtx): Promise<{ s
   const cs = contributors(row, isToday, rows);
   const summary: KeyStat[] = (["hrv", "rhr", "resp", "sleep"] as const).map((key) => {
     const c = cs.find((x) => x.key === key)!;
-    const prior = priorStats(rows, day, PICK[key]);
     return {
       key,
       label: c.label,
       metric: c.metric,
       ...(key === "sleep" && { unit: "%" }),
       format: key === "resp" ? "decimal1" : "int",
-      average: prior.mean,
-      ...(prior.sd !== undefined && { sd: prior.sd }),
-      direction: c.direction,
+      ...against(c.direction, priorStats(rows, day, PICK[key])),
       href: trendHref(key),
     } satisfies KeyStat;
   });

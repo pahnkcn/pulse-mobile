@@ -2,15 +2,14 @@
 // src/server/queries/types.ts so the ported UI consumes them unchanged.
 // Conventions: instants are epoch **milliseconds** (as the charts and cards take them), days are
 // local `YYYY-MM-DD`, Strain is a percent (0–100 on most days, above 100 on a very big one), and no number is ever NaN or ±Infinity.
-import type { ChipTone, DashboardKey, FormatKey, GoodDirection, RecoveryBand as Band, StressLevel } from "./_lib";
+import type { ChipTone, DashboardKey, FormatKey, GoodDirection, RecoveryBand as Band, SleepStatus, StressLevel } from "./_lib";
 import type { Metric, MetricTag, ReasonCode } from "@/lib/reasons";
 import type { EnergyBand } from "@/core/engine/energyBank";
 import type { PulseAgePlanItem } from "@/core/engine/pulseAge";
 import type { BloodPressureCategory } from "@/core/scoring/bloodPressure";
 import type { BloodPressureSummary } from "./bloodPressure";
 
-export type { Band, ChipTone, GoodDirection, Metric, MetricTag, ReasonCode, StressLevel };
-export type SleepStatus = "poor" | "sufficient" | "optimal";
+export type { Band, ChipTone, GoodDirection, Metric, MetricTag, ReasonCode, SleepStatus, StressLevel };
 export type ActivityKind = "run" | "ride" | "walk" | "strength" | "workout";
 
 /** `partial`: today's running total of a metric that accrues through the day (drawn faded, kept out of averages). */

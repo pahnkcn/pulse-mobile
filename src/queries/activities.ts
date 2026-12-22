@@ -11,6 +11,13 @@ export const ACTIVITY_PAGE_DAYS = 30;
 /** The minutes a list of items covers; time under two recordings of one workout counts once. */
 export const itemMinutes = (items: readonly TimelineItem[]): number => spanMinutes(items.map((a) => ({ startTs: a.start / 1000, endTs: a.end / 1000 })));
 
+/** What the list adds up: its workouts. Sleep and naps are listed among them, not counted. */
+export function workoutSummary(items: readonly TimelineItem[]): { count: number; minutes: number; strain: number | null } {
+  const workouts = items.filter((a) => a.kind === "activity");
+  const strains = workouts.flatMap((a) => (a.strain.value === null ? [] : [a.strain.value]));
+  return { count: workouts.length, minutes: itemMinutes(workouts), strain: strains.length ? strains.reduce((a, b) => a + b, 0) / strains.length : null };
+}
+
 export async function getActivities(days = ACTIVITY_PAGE_DAYS, ctx: QueryCtx): Promise<ActivitiesVM> {
   const today = todayOf(ctx);
   const from = addDays(today, -(days - 1));

@@ -14,10 +14,10 @@ describe("calendarContext", () => {
 
 describe("dayTone", () => {
   it("bands Recovery at 34 and 67", () => {
-    expect(dayTone("recovery", 33.9).text).toBe("text-recovery-red-text")
-    expect(dayTone("recovery", 34).text).toBe("text-recovery-yellow")
-    expect(dayTone("recovery", 66.9).text).toBe("text-recovery-yellow")
-    expect(dayTone("recovery", 67).text).toBe("text-recovery-green")
+    expect(dayTone("recovery", 33.4).text).toBe("text-recovery-red-text")
+    expect(dayTone("recovery", 33.5).text).toBe("text-recovery-yellow")
+    expect(dayTone("recovery", 66.4).text).toBe("text-recovery-yellow")
+    expect(dayTone("recovery", 66.5).text).toBe("text-recovery-green")
     expect(dayTone("recovery", 80).dot).toBeNull()
   })
   it("dots Strain from 41% and Sleep from 85", () => {

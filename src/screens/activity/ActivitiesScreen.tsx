@@ -4,7 +4,7 @@ import { Trans, useTranslation } from "react-i18next"
 import { router, useLocalSearchParams } from "expo-router"
 import { dayLabel, formatValue, hmm } from "@/lib/format"
 import { activityHref, dayHref, napHref } from "@/lib/url"
-import { ACTIVITY_PAGE_DAYS, getActivities, itemMinutes } from "@/queries/activities"
+import { ACTIVITY_PAGE_DAYS, getActivities, workoutSummary } from "@/queries/activities"
 import { SleepCard } from "@/ui/metrics/SleepCard"
 import type { ActivitiesVM } from "@/queries/types"
 import { i18n } from "@/i18n/config"
@@ -68,7 +68,7 @@ export function ActivitiesScreen() {
       backHref="/"
       primary={
         <View className={MORE_COLUMN}>
-          {items.length > 0 && <Summary items={items} days={days} />}
+          <Summary items={items} days={days} />
           {kinds.length > 1 && (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={t("activities.sport")} style={{ marginHorizontal: -16, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 6 }}>
               {[null, ...kinds].map((k) => (
@@ -111,11 +111,11 @@ export function ActivitiesScreen() {
   )
 }
 
-/** Count, total time and average activity Strain over what the list shows. */
+/** Count, total time and average Strain of the workouts the list shows; nothing on a list without one (Sleep, Nap). */
 function Summary({ items, days }: { items: Group["items"]; days: number }) {
   const { t } = useTranslation("strain")
-  const strains = items.flatMap((a) => (a.kind !== "activity" || a.strain.value === null ? [] : [a.strain.value]))
-  const avg = strains.length ? strains.reduce((a, b) => a + b, 0) / strains.length : null
+  const { count, minutes, strain } = workoutSummary(items)
+  if (!count) return null
   const stat = (value: ReactNode, label: string) => (
     <View className="min-w-0 flex-1 gap-1">
       <Text className="font-numeric text-2xl font-bold leading-7 tabular-nums">{value}</Text>
@@ -128,9 +128,9 @@ function Summary({ items, days }: { items: Group["items"]; days: number }) {
         {t("activities.lastDays", { count: days })}
       </Text>
       <Card className="flex-row gap-3 px-4">
-        {stat(items.length, t("activities.statActivity", { count: items.length }))}
-        {stat(hmm(itemMinutes(items)), t("activities.statTime"))}
-        {avg !== null && stat(<Text className="text-strain-text">{formatValue("pct", avg)}</Text>, t("activities.statAvgStrain"))}
+        {stat(count, t("activities.statActivity", { count }))}
+        {stat(hmm(minutes), t("activities.statTime"))}
+        {strain !== null && stat(<Text className="text-strain-text">{formatValue("pct", strain)}</Text>, t("activities.statAvgStrain"))}
       </Card>
     </View>
   )
