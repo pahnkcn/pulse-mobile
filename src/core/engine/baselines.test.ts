@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { baseline, calibrated, chanMerge, combinedAgg, dailyAgg, dailyPool, histogram, mergeHist } from "./baselines";
+import { baseline, calibrated, chanMerge, combinedAgg, dailyAgg, histogram, mergeHist } from "./baselines";
 import { popStats } from "./math";
 
 describe("per-day aggregates", () => {
@@ -35,14 +35,11 @@ describe("pooling", () => {
     // Two single-value days: (0 + 0 + 10² · ½) / 1 = 50, the sample variance of [50, 60].
     expect(chanMerge([dailyAgg([50])!, dailyAgg([60])!])).toEqual({ avg: 55, sd: Math.sqrt(50), count: 2 });
   });
-  it("daily pooling is the population statistics of the day values", () => {
-    expect(dailyPool([dailyAgg([40])!, dailyAgg([50])!, dailyAgg([60])!])).toEqual({ avg: 50, sd: Math.sqrt(200 / 3), count: 3 });
-  });
   it("one prior day gives SD 0; none gives null; only the last 60 days count", () => {
-    expect(baseline([null, dailyAgg([45])], "daily")).toEqual({ avg: 45, sd: 0, count: 1 });
-    expect(baseline([null, undefined], "combined")).toBeNull();
+    expect(baseline([null, dailyAgg([45])])).toEqual({ avg: 45, sd: 0, count: 1 });
+    expect(baseline([null, undefined])).toBeNull();
     const days = [...Array.from({ length: 10 }, () => dailyAgg([10])), ...Array.from({ length: 60 }, () => dailyAgg([50]))];
-    expect(baseline(days, "daily")?.avg).toBe(50);
+    expect(baseline(days)?.avg).toBe(50);
   });
 });
 

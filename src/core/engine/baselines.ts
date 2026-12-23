@@ -1,12 +1,7 @@
 // Per-day aggregates and the 60-day pooled baselines. Reference study, shared-machinery.md § G05 (baselines) and
-// § G07 (calibration). Each day keeps one aggregate per metric; a day's baseline pools the aggregates of up to 60 days
-// BEFORE it, never the day itself (causality), so a later night never changes an earlier baseline.
-//
-// Two ways to pool, by metric:
-// - daily: the day's value is the mean of its samples, and the baseline is the population mean and SD of those day
-//   values (resting HRV, temperature);
-// - combined: the day keeps the mean, population SD and count of its samples, and the baseline merges them with Chan's
-//   formula (resting HR, respiratory rate, inactive HR, average HRV).
+// § G07 (calibration). Each day keeps one aggregate per metric; a day's baseline merges the aggregates of up to 60 days
+// BEFORE it with Chan's formula, never the day itself (causality), so a later night never changes an earlier baseline.
+// Recovery's vitals have baselines of their own (docs/adr/0003).
 // No outlier rejection and no minimum count: one prior day gives a baseline with SD 0. Non-finite values are skipped
 // (the source let them through, and its histogram trapped on them).
 import { popStats } from "./math";
@@ -64,14 +59,6 @@ export function chanMerge(entries: readonly Agg[]): Agg | null {
   return { avg: M, sd: Math.sqrt(V), count: N, ...(hists.length && { hist: mergeHist(hists) }) };
 }
 
-/** Population mean and SD of the entries' day values; count = days. */
-export function dailyPool(entries: readonly Agg[]): Agg | null {
-  const s = popStats(entries.map((e) => e.avg));
-  return s && { avg: s.mean, sd: s.sd, count: s.n };
-}
-
-export type Pooling = "daily" | "combined";
-
 /** Days a baseline pools (the source's window generator; the 30-day setting it also had was never read). */
 export const BASELINE_DAYS = 60;
 
@@ -79,9 +66,8 @@ export const BASELINE_DAYS = 60;
  * A day's baseline from the aggregates of the days before it, oldest first (pass at most BASELINE_DAYS; missing days
  * are null and skipped). Null when none of them has a value.
  */
-export function baseline(prior: readonly (Agg | null | undefined)[], pooling: Pooling): Agg | null {
-  const entries = prior.slice(-BASELINE_DAYS).filter((e): e is Agg => e != null);
-  return pooling === "combined" ? chanMerge(entries) : dailyPool(entries);
+export function baseline(prior: readonly (Agg | null | undefined)[]): Agg | null {
+  return chanMerge(prior.slice(-BASELINE_DAYS).filter((e): e is Agg => e != null));
 }
 
 /**

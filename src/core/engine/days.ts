@@ -58,13 +58,3 @@ export function dayAggregates(d: DayInput): DayAggs {
     temp: d.tempDeltaC == null ? null : dailyAgg([d.tempDeltaC]),
   };
 }
-
-/** Which way each aggregate pools into its baseline. */
-export const POOLING = {
-  restingHRV: "daily",
-  averageHRV: "combined",
-  restingHR: "combined",
-  inactiveHR: "combined",
-  resp: "combined",
-  temp: "daily",
-} as const satisfies Record<keyof DayAggs, "daily" | "combined">;

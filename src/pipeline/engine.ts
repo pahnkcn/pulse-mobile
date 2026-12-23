@@ -15,7 +15,7 @@ import { band, lnHrv } from "@/core/scoring/recovery";
 import type { BaselineState, MetricCfg } from "@/core/scoring/types";
 import { type Agg, baseline, calibrated, chanMerge, mergeHist, STRESS_CALIBRATION_DAYS } from "@/core/engine/baselines";
 import { spanMinutes, timeline } from "@/core/engine/context";
-import { DEFAULT_SLEEP_GOAL_HOURS, POOLING } from "@/core/engine/days";
+import { DEFAULT_SLEEP_GOAL_HOURS } from "@/core/engine/days";
 import { awakeSeconds, type Drain, energyBand, energyStep, WARMUP_DAYS } from "@/core/engine/energyBank";
 import { mean, popStats, roundHalfAway } from "@/core/engine/math";
 import { paceOf, pulseAge, type PulseAgeDay, references, WINDOW_DAYS } from "@/core/engine/pulseAge";
@@ -117,7 +117,7 @@ export function scoreEngineSleep(f: Fold, d: Day, inputs: Inputs, opts: Pipeline
   const { segs, staged } = mainSegments(d, inputs);
   const sums = stageSums(segs);
   const sleepingHr = d.s1.engine?.restingHR?.avg ?? null;
-  const inactiveBase = baseline(e.aggs.map((a) => a.inactiveHR), POOLING.inactiveHR);
+  const inactiveBase = baseline(e.aggs.map((a) => a.inactiveHR));
   const r = d.mainSession
     ? sleepScore({ sums, staged, needS: need.needS, hrDip: hrDip(sleepingHr, inactiveBase?.avg ?? null), age: d.age.whole, sex: opts.profile.sex })
     : null;
