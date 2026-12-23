@@ -153,6 +153,9 @@ describe("coach tools", () => {
   it("the profile tool gives age, sex, max HR and data start, nothing identifying", async () => {
     const p = await call(coachTools(ctx).get_profile, {});
     expect(p).toEqual({ age: 36, sex: "male", maxHr: 183, timeZone: TZ, firstDayWithData: ctx.sync.firstDay, today: TODAY, weekAgo: "2026-09-25" });
+    // Without their own, the one the zones and Strain use.
+    const estimated = await call(coachTools({ ...ctx, profile: { ...PROFILE, maxHr: null, birthDate: "1966-01-01" } }).get_profile, {});
+    expect(estimated).toMatchObject({ age: 60, maxHr: 166 });
   });
 
   it("suggestion baselines exclude today's HRV", async () => {

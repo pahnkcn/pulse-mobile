@@ -13,7 +13,7 @@ import { getActivities } from "@/queries/activities";
 import { costDigest } from "@/queries/activityCost";
 import { getActivity } from "@/queries/activity";
 import { bpHistory } from "@/queries/bloodPressure";
-import { dayStartOf, firstDay, loadDays, maybe, meanSd, todayOf, type QueryCtx } from "@/queries/common";
+import { dayStartOf, firstDay, loadDays, maxHrOf, maybe, meanSd, todayOf, type QueryCtx } from "@/queries/common";
 import { acwrStatus, getFitness, getHealthHub, getMonitor, getStress } from "@/queries/health";
 import { energyBankVM, latestReport } from "@/queries/home";
 import { getJournalInsights } from "@/queries/journal";
@@ -510,7 +510,7 @@ export function coachTools(ctx: QueryCtx, t: Texts = defaultTexts) {
       execute: async () => {
         const p = ctx.profile;
         const age = Math.floor((Date.parse(todayOf(ctx)) - Date.parse(p.birthDate)) / (365.2425 * 86_400_000));
-        return { age, sex: p.sex, maxHr: p.maxHr, timeZone: ctx.timeZone, firstDayWithData: await firstDay(ctx), today: todayOf(ctx), weekAgo: addDays(todayOf(ctx), -7) };
+        return { age, sex: p.sex, maxHr: await maxHrOf(ctx), timeZone: ctx.timeZone, firstDayWithData: await firstDay(ctx), today: todayOf(ctx), weekAgo: addDays(todayOf(ctx), -7) };
       },
     }),
   };

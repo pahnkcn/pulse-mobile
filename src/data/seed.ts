@@ -11,7 +11,7 @@
 // resting figure) are adapted from Hælan's packages/core/src/testing/seed.ts (AGPL-3.0).
 import { hash, mulberry32 } from "@/core/algorithms/journalImpact";
 import { addDays, localDay, localMidnight } from "@/lib/time";
-import { resolveMaxHr } from "@/pipeline/index";
+import { maxHrOn } from "@/core/engine/maxHr";
 import type { Store } from "./store";
 import type { DailyValue, Exercise, HrvSample, Metrics, Profile, Segment, Session } from "./types";
 
@@ -801,7 +801,7 @@ export async function seedDemo(store: Store, opts: SeedOptions): Promise<Profile
   const nowS = Math.floor(Date.now() / 1000);
   const now = opts.now ?? (localDay(nowS, timeZone) === today ? nowS : localMidnight(today, timeZone) + 14 * 3600);
   const profile: Profile = { ...DEMO_PROFILE, timeZone };
-  const ctx: Ctx = { anchor: addDays(today, 1 - days), timeZone, maxHr: resolveMaxHr(profile, today), memo: { behaviour: new Map(), night: new Map() } };
+  const ctx: Ctx = { anchor: addDays(today, 1 - days), timeZone, maxHr: maxHrOn(profile, today), memo: { behaviour: new Map(), night: new Map() } };
   const checkedIn = new Set((await store.allJournal()).map((e) => e.day));
   for (let i = 0; i < days; i += BATCH_DAYS) {
     const batch = Array.from({ length: Math.min(BATCH_DAYS, days - i) }, (_, k) => generateDay(ctx, i + k));

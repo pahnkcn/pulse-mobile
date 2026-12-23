@@ -15,7 +15,8 @@ export type WorkoutStart = WorkoutCalibration & {
 };
 
 export async function loadWorkoutStart(ctx: QueryCtx): Promise<WorkoutStart> {
-  const setup = workoutSetup(await loadDays(ctx, addDays(ctx.today, -7), ctx.today), ctx.today, maxHrOf(ctx), ctx.profile.sex);
+  const maxHr = await maxHrOf(ctx);
+  const setup = workoutSetup(await loadDays(ctx, addDays(ctx.today, -7), ctx.today), ctx.today, maxHr, ctx.profile.sex);
   const metrics = (await ctx.store.allMetrics()).filter((m) => m.day <= ctx.today).sort((a, b) => b.day.localeCompare(a.day));
   // TRIMP needs a recorded resting HR from the last week, never workoutSetup's default.
   const rhr = metrics.find((m) => m.rhrBpm !== null);
@@ -24,7 +25,7 @@ export async function loadWorkoutStart(ctx: QueryCtx): Promise<WorkoutStart> {
   const age = wholeYears(ctx.profile.birthDate, ctx.today);
   return {
     restingHr: recentRhr,
-    maxHr: maxHrOf(ctx),
+    maxHr,
     sex: ctx.profile.sex,
     estimatedMaxHr: ctx.profile.maxHr == null,
     timeZone: ctx.timeZone,

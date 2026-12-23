@@ -19,6 +19,7 @@ import type { TrainingStatus } from "@/core/algorithms/trainingStatus";
 import type { RestingHrSource } from "./restingHr";
 import type { RecoveryBand } from "@/core/scoring/recovery";
 import type { DayAggs } from "@/core/engine/days";
+import type { LearnedMaxHr } from "@/core/engine/maxHr";
 import type { PulseAgePlanItem } from "@/core/engine/pulseAge";
 import type { LoadStatus } from "@/core/engine/strain";
 
@@ -100,8 +101,13 @@ import type { LoadStatus } from "@/core/engine/strain";
  * asleep before midnight (19:00 one night and 23:59 the next read 100). A night counts when its main sleep was recorded,
  * whatever the heart rate around it. Pulse Age reads each night against the one before, so its window counts each pair of
  * nights once.
+ * 40: one max HR for both engines, as of the day scored (src/core/engine/maxHr.ts, docs/adr/0002): the person's own, else
+ * 208 − 0.7 × their age that day, raised to the highest their workouts had shown by then, in place of 220 − age for the
+ * engine and today's value for every day. A day without Fitbit's resting HR takes Pulse's estimate moved onto Fitbit's
+ * scale by the usual gap between the two, and none until 5 days show it (restingHr.ts dayRestingHr). A night whose skin
+ * temperature has no baseline has no deviation; it read as 34 °C above usual, cost Recovery and widened the normal range.
  */
-export const SCORING_VERSION = 39;
+export const SCORING_VERSION = 40;
 
 export type PipelineOptions = {
   timeZone: string;
@@ -109,12 +115,10 @@ export type PipelineOptions = {
   profile: {
     birthDate: string;
     sex: "male" | "female";
-    maxHr: number;
-    /**
-     * The Pulse engine's max HR (reference study, strain-load.md § Zone settings, shared-machinery.md § Profile): the
-     * profile's own, else 220 − age; halo's `maxHr` (Tanaka, raised to the learned max) feeds halo's extras only.
-     */
-    engineMaxHr?: number;
+    /** The person's own max HR, or null; a day's max HR is maxHrOn(profile, day), for both engines (docs/adr/0002). */
+    maxHr: number | null;
+    /** Max HRs learned from workouts, each from the day it was learned (src/pipeline/maxHr.ts). */
+    learnedMaxHr?: readonly LearnedMaxHr[];
     heightCm?: number | null;
     waistCm?: number | null;
     /** The profile's sleep goal, hours; null for the engine's 7.5 h. */

@@ -92,7 +92,7 @@ function ProfileSection() {
   ) : (
     <>
       <ProfileCard profile={data.profile} />
-      <HeartRateZones />
+      <HeartRateZones maxHr={data.profile.maxHr} />
     </>
   );
 }

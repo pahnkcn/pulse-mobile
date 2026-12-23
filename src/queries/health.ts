@@ -730,6 +730,7 @@ export async function getHeartRate(day: string, ctx: QueryCtx): Promise<HeartRat
   const to = isToday ? Math.min(end, Math.floor(ctx.now / 60) * 60 + 60) : end;
   const [hr, rows] = await Promise.all([hrMinutes(ctx, start, to), loadDays(ctx, day, day)]);
   const row = rows.get(day);
+  const maxHr = row?.s1?.maxHr ?? (await maxHrOf(ctx, day));
   return {
     day,
     isToday,
@@ -737,8 +738,8 @@ export async function getHeartRate(day: string, ctx: QueryCtx): Promise<HeartRat
     ...hr,
     restingHr: row?.rhr ?? null,
     zoneBands: row?.s1 ? zoneBounds(row.s1.zoneLower) : [],
-    maxHr: row?.s1?.maxHr ?? maxHrOf(ctx),
+    maxHr,
     zones: zoneRows(row),
-    zoneNote: dayZoneNote(row, ctx),
+    zoneNote: dayZoneNote(row, maxHr),
   };
 }

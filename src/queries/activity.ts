@@ -78,6 +78,7 @@ export async function getActivity(id: string, ctx: QueryCtx): Promise<ActivityVM
     hrr60 == null
       ? none("insufficient_hr_data")
       : ok(hrr60 >= 20 ? { value: hrr60, tone: "optimal", label: i18n.t("strain:hrrWord.good") } : hrr60 >= 12 ? { value: hrr60, tone: "neutral", label: i18n.t("strain:hrrWord.typical") } : { value: hrr60, tone: "warning", label: i18n.t("strain:hrrWord.low") });
+  const maxHr = row?.s1?.maxHr ?? (await maxHrOf(ctx, e.day));
 
   return {
     id,
@@ -102,8 +103,8 @@ export async function getActivity(id: string, ctx: QueryCtx): Promise<ActivityVM
           }),
         )
       : none(reason),
-    maxHr: row?.s1?.maxHr ?? maxHrOf(ctx),
-    zoneNote: zoneNote(row, ctx),
+    maxHr,
+    zoneNote: zoneNote(row, maxHr),
     hrr,
     cost: costOf(costs, kind, next?.recovery?.value ?? null),
   };

@@ -24,6 +24,7 @@ import type { Agg } from "@/core/engine/baselines";
 import { joinSpans, minuteHr, timeline, within } from "@/core/engine/context";
 import { baseline, BASELINE_DAYS } from "@/core/engine/baselines";
 import { dayLedger } from "@/core/engine/dayLedger";
+import { maxHrOn } from "@/core/engine/maxHr";
 import { epoc, hrRecovery as engineHrr, segmentsOf, trimp, units, workoutStrain, zoneSeconds, zonesOf } from "@/core/engine/strain";
 import { dayAggregates } from "@/core/engine/days";
 import type { HrvSample } from "@/data/types";
@@ -82,7 +83,7 @@ function stage1Key(data: Data, day: string, opts: PipelineOptions, carried: numb
     JSON.stringify([
       SCORING_VERSION,
       opts.timeZone, // the day's bounds come from it
-      opts.profile.maxHr,
+      maxHrOn(opts.profile, day), // both engines' max HR, as of the day (version 40): a later rise leaves this key as it is
       opts.profile.sex, // Banister's weighting differs by sex (strain.ts)
       data.metrics.get(day)?.rhrBpm ?? null,
       carried,
@@ -95,7 +96,6 @@ function stage1Key(data: Data, day: string, opts: PipelineOptions, carried: numb
       vo2maxFor(data, day), // Training Effect's intensity scale (version 19)
       rhrBase, // the engine's TRIMP and EPOC rest on the 60-day resting-HR baseline (version 21)
       sitting, // Day Strain's work line rests on it (version 38)
-      opts.profile.engineMaxHr, // the engine's zones (version 25)
       // The person's own zones: setting, changing or clearing them redoes every day, as a new max HR does. Left out
       // without them, so the keys of a profile that never set any stay as they were.
       ...(opts.profile.hrZones ? [opts.profile.hrZones] : []),
@@ -287,7 +287,7 @@ function engineDay(
   const a = dayAggregates({ dayStart: b.start, dayEnd: b.end, primary: b.main ?? null, tl, hr: minutes, hrv, respBpm: null, tempDeltaC: null });
 
   const { sex } = opts.profile;
-  const maxHr = opts.profile.engineMaxHr ?? opts.profile.maxHr;
+  const { maxHr } = s1;
   const own = opts.profile.hrZones ?? null;
   const zones = zonesOf(maxHr, own);
   const workouts = new Map<string, EngineWorkout>();
@@ -387,7 +387,7 @@ function stage1Day(
   floor: number | null,
   opts: PipelineOptions,
 ) {
-  const maxHr = opts.profile.maxHr;
+  const maxHr = maxHrOn(opts.profile, day);
   const sex = opts.profile.sex;
   const dayHr = hr.filter((s) => s.ts >= start && s.ts < end);
   const sessionRhr = main ? sessionRestingHR(main.startTs, main.endTs, hr) : null;

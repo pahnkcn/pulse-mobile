@@ -10,7 +10,7 @@ export type Profile = {
   /** "YYYY-MM-DD" */
   birthDate: string;
   sex: Sex;
-  /** The person's own max HR; null means Tanaka (208 − 0.7·age). */
+  /** The person's own max HR; null for the age formula or the one learned from workouts (src/core/engine/maxHr.ts). */
   maxHr: number | null;
   heightCm: number | null;
   /** Waist circumference, cm (mobile, optional): sharpens Pulse's VO2max estimate (Nes 2011). Absent on older profiles. */

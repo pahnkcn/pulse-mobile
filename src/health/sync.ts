@@ -32,7 +32,7 @@ import type { Store } from "@/data/store";
 import type { DailyValue, HrSample, StepsMinute } from "@/data/types";
 import { addDays, daysBetween, localDay, localMidnight } from "@/lib/time";
 import { slice, sliced } from "@/lib/yield";
-import { resolveMaxHr } from "@/pipeline/index";
+import { maxHrOn } from "@/core/engine/maxHr";
 import { forgetChanges, readImportState, TOKEN_KEY, TYPES_KEY, writeImportState } from "@/health/importState";
 import { uniqueExercises } from "./exerciseDedup";
 
@@ -352,9 +352,9 @@ export async function syncHealthConnect(store: Store, opts: SyncOptions): Promis
 
     // Health Connect carries no activity minutes, Active Zone Minutes or daily average heart rate, so each day's are
     // derived from its heart rate and steps as they are read (derive.ts). Sleep and workouts bound the sedentary minutes;
-    // max HR is the profile's, as the pipeline resolves it.
+    // max HR is the profile's own, else the age formula's (engine/maxHr.ts), without the one learned from workouts.
     const profile = await store.getProfile();
-    const maxHr = profile ? resolveMaxHr(profile, today) : null;
+    const maxHr = profile ? maxHrOn(profile, today) : null;
     const spans = (xs: { startTime: string; endTime: string }[] | undefined): Interval[] => (xs ?? []).map((r) => ({ startTs: ts(r.startTime), endTs: ts(r.endTime) }));
     const sleepSpans = spans(input.SleepSession);
     const exerciseSpans = spans(input.ExerciseSession);

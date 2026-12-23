@@ -3,11 +3,12 @@
 import type { DetectedActivity } from "@/core/algorithms/autoWorkout";
 import { STRENGTH_TYPES } from "@/core/algorithms/healthspan";
 import { spanMinutes } from "@/core/engine/context";
+import { maxHrOn } from "@/core/engine/maxHr";
 import { zonesOf as engineZones } from "@/core/engine/strain";
 import { i18n } from "@/i18n/config";
 import type { Exercise, Metrics } from "@/data/types";
 import type { Metric, MetricTag, ReasonCode } from "@/lib/reasons";
-import { addDays, localMidnight, wholeYears } from "@/lib/time";
+import { addDays, localMidnight } from "@/lib/time";
 import type {
   EnergyBankRow,
   FitnessRow,
@@ -30,22 +31,21 @@ import type { QueryCtx } from "./ctx";
 import type { ActivityKind, DayPoint, KeyStat, SleepPlanVM, Span, TimelineItem, TimePoint } from "./types";
 import { metricsWithLoggedBody } from "@/data/body";
 import { pulseFoodByDay, withFood } from "./food";
-import { dayRestingHr } from "@/pipeline/restingHr";
+import { learnedMaxHrs } from "@/pipeline/maxHr";
 
 export type { QueryCtx } from "./ctx";
 
 export const todayOf = (ctx: QueryCtx) => ctx.today;
 
-/** The person's max HR: their own, else Tanaka (208 − 0.7·age) on `today`, as the pipeline resolves it. */
-/** The Pulse engine's max HR: the profile's own, else 220 − age. */
-export const maxHrOf = (ctx: QueryCtx) => ctx.profile.maxHr ?? 220 - wholeYears(ctx.profile.birthDate, ctx.today);
+/** A day's max HR as the pipeline resolves it (engine/maxHr.ts), for a day that has no scored row to read it from. */
+export const maxHrOf = async (ctx: QueryCtx, day = ctx.today) => maxHrOn({ ...ctx.profile, learnedMaxHr: await learnedMaxHrs(ctx.store) }, day);
 
 /** The daily aggregates row; the Store's `Metrics` is a superset of the web's `MetricsRow`. */
 export type MetricsRow = Metrics;
 
 /**
- * The screens' zones are the Pulse engine's (% of max HR, max HR the profile's or 220 − age): a stored day or workout
- * with engine zone seconds shows those, zone 0 as a workout's time below zone 1 or a day's outside the zones, with the
+ * The screens' zones are the Pulse engine's (% of the day's max HR, engine/maxHr.ts): a stored day or workout with engine
+ * zone seconds shows those, zone 0 as a workout's time below zone 1 or a day's outside the zones, with the
  * engine's lower bounds (the person's own when the day was scored on them, Profile.hrZones). Halo's zones on heart-rate
  * reserve stay in the stored row for halo's extras.
  */
@@ -66,7 +66,7 @@ export type DayRow = {
   /** Mobile: workouts stage 1 detected from elevated HR with none recorded (autoWorkout.ts); shown, never scored. */
   detected: DetectedActivity[];
   sessionRhr: number | null;
-  /** The day's resting HR (dayRestingHr), the one Recovery and Health Monitor score and every screen shows. */
+  /** The day's resting HR (pipeline/restingHr.ts dayRestingHr), the one Recovery and Health Monitor score and every screen shows. */
   rhr: number | null;
   recovery: RecoveryRow | null;
   sleep: SleepRow | null;
@@ -132,7 +132,8 @@ export async function loadDays(ctx: QueryCtx, from: string, to: string): Promise
       activities: (r?.activities ?? []).map((a) => engineZonedActivity(a, r?.strain ?? null)),
       detected: r?.detected ?? [],
       sessionRhr: r?.sessionRhrBpm ?? null,
-      rhr: dayRestingHr(metrics.get(d)?.rhrBpm, r?.sessionRhrBpm),
+      // Pulse's estimate moves by a gap that lives in stage 2's fold, so a day without Fitbit's value reads the one scored.
+      rhr: metrics.get(d)?.rhrBpm ?? r?.recovery?.inputs?.rhr ?? null,
       recovery: r?.recovery ?? null,
       sleep: r?.sleep ?? null,
       trainingLoad: r?.training_load ?? null,
