@@ -48,6 +48,9 @@ export function segments(points: readonly Point[]): { x: number; y: number }[][]
   return out;
 }
 
+/** The points without a neighbour on either side: a line has no length there, so they need a dot to show. */
+export const lonePoints = (points: readonly Point[]) => segments(points).flatMap((r) => (r.length === 1 ? r : []));
+
 const sign = (x: number) => (x < 0 ? -1 : 1);
 // d3-shape's curveMonotoneX (Steffen's method), which is what Recharts' type="monotone" draws.
 function slope3(x0: number, y0: number, x1: number, y1: number, x2: number, y2: number) {

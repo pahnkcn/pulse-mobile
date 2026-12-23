@@ -355,7 +355,7 @@ function Trend({ points, p }: { points: TrendPoint[]; p: TrendChartProps }) {
         </ChartFigure>
       )}
       {!!(p.baseline || p.target || p.smooth) && values.length > 0 && (
-        <Text className="mt-2 text-xs font-medium leading-4 text-muted-foreground">{p.target ? "Shaded: your Strain Target" : p.baseline ? "Shaded: your normal range" : `Line: ${p.smooth}-day average`}</Text>
+        <Text className="mt-2 text-xs font-medium leading-4 text-muted-foreground">{p.target ? t("trend.shadedTarget") : p.baseline ? t("trend.shadedNormal") : t("trend.smoothLine", { days: p.smooth })}</Text>
       )}
     </View>
   );

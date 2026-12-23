@@ -8,9 +8,11 @@ import { i18n } from "@/i18n/config";
 import { trainingGuidance } from "@/core/algorithms/coaching";
 import type { Metric } from "@/lib/reasons";
 import { addDays, daysBetween } from "@/lib/time";
+import { windowsOf } from "@/lib/trend";
 import { getActivities } from "@/queries/activities";
 import { costDigest } from "@/queries/activityCost";
 import { getActivity } from "@/queries/activity";
+import { bpHistory } from "@/queries/bloodPressure";
 import { dayStartOf, firstDay, loadDays, maybe, meanSd, todayOf, type QueryCtx } from "@/queries/common";
 import { acwrStatus, getFitness, getHealthHub, getMonitor, getStress } from "@/queries/health";
 import { energyBankVM, latestReport } from "@/queries/home";
@@ -73,9 +75,11 @@ export async function trendDigest(ctx: QueryCtx, metric: TrendMetricKey, start?:
   const count = daysBetween(from, to) + 1;
   const priorEnd = addDays(from, -1);
   const priorStart = addDays(from, -count);
-  const rows = await loadDays(ctx, priorStart, to);
+  const loaded = await loadDays(ctx, priorStart, to);
   // In the person's units, as the screens show it.
   const m = trendMetric(metric);
+  const bp = m.key === "bp" ? await bpHistory(ctx, loaded) : null;
+  const rows = bp?.rows ?? loaded;
   const points = (a: string, b: string) => {
     const out = [];
     for (let day = a; day <= b; day = addDays(day, 1)) {
@@ -84,14 +88,13 @@ export async function trendDigest(ctx: QueryCtx, metric: TrendMetricKey, start?:
       const v = partial ? null : m.pick(row);
       const rec = row.recovery;
       const reason = metric === "recovery" && rec?.reason ? rec.reason : "no_data";
-      out.push({ day, ...num(maybe(v, reason, !!m.provisional?.(row)), 1), ...(partial && { excludedPartialDay: true }) });
+      out.push({ day, ...num(maybe(v, reason, !!m.provisional?.(row)), 1), ...(partial && { excludedPartialDay: true }), ...(bp?.estimated.has(day) && { estimated: true }) });
     }
     return out;
   };
-  const current = points(from, to);
-  const previous = points(priorStart, priorEnd);
+  const { now: current, before: previous } = windowsOf([...points(priorStart, priorEnd), ...points(from, to)], count);
   const stats = (p: typeof current) => ({ average: num(maybe(meanSd(p.map((d) => d.value)).mean, "no_data", p.some((d) => d.provisional)), 1), observedDays: p.filter((d) => d.value !== null).length });
-  return { metric: m.label, key: metric, unit: m.unit ?? (m.format === "duration" ? "min" : null), start: from, end: to, requestedStart: start ?? null, requestedEnd: end ?? null, calendarDays: count, ...stats(current), previous: { start: priorStart, end: priorEnd, ...stats(previous) }, points: current };
+  return { metric: m.label, key: metric, unit: m.unit ?? (m.format === "duration" ? "min" : null), start: from, end: to, requestedStart: start ?? null, requestedEnd: end ?? null, calendarDays: count, ...stats(current), previous: { start: priorStart, end: priorEnd, ...stats(previous), ...(!previous.length && { otherKind: true }) }, points: current };
 }
 
 export async function dayDigest(ctx: QueryCtx, day: string) {

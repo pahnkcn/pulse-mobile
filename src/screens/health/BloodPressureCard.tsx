@@ -198,6 +198,7 @@ export function BloodPressureCard({ summary, day }: { summary: BloodPressureSumm
           </View>
           <Text className="text-xs font-medium leading-4 text-muted-foreground">
             {t("bloodPressure.readingMeta", { date: onDay && summary.isToday ? t("common:today") : formatDay(shown.day, DAY.short), time: shown.time })}
+            {shown.estimated ? ` · ${t("bloodPressure.estimate")}` : ""}
             {shown.bodyPosition ? ` · ${shown.bodyPosition}` : ""}
             {shown.measurementLocation ? ` · ${shown.measurementLocation}` : ""}
             {onDay && (summary.readings.length > 1 ? t("bloodPressure.readingsOnDay", { count: summary.readings.length }) : ` · ${t("bloodPressure.singleReading")}`)}
@@ -250,7 +251,7 @@ export function BloodPressureCard({ summary, day }: { summary: BloodPressureSumm
                   <Text className="font-numeric text-sm font-semibold">{r.time}</Text>
                   <Text className="font-numeric text-base font-bold text-foreground">
                     {`${r.systolic}/${r.diastolic} `}
-                    <Text className="text-xs font-normal text-muted-foreground">{UNIT_MMHG}</Text>
+                    <Text className="text-xs font-normal text-muted-foreground">{r.estimated ? `${UNIT_MMHG} · ${t("bloodPressure.estimate")}` : UNIT_MMHG}</Text>
                   </Text>
                 </View>
                 <StatusChip tone={BP_TONE[r.category]} textClassName="text-xs">

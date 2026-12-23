@@ -82,6 +82,13 @@ describe("time in zones", () => {
   });
 });
 
+describe("the summary's arrows", () => {
+  it("wait until the day is over", async () => {
+    for (const s of (await getStrain(TODAY, ctx)).summary) expect(s.direction, s.key).toBe("none");
+    for (const s of (await getStrain(addDays(TODAY, -1), ctx)).summary) expect(s.direction, s.key).not.toBe("none");
+  });
+});
+
 describe("a workout two apps saved", () => {
   it("keeps both cards and counts its minutes once on every page", async () => {
     // The other app started each one 5 minutes late, and stopped with it.

@@ -65,7 +65,7 @@ function compute(p: KeyStatRowProps, value: number | null, meta?: MetricMeta, re
   }
   const avg = p.average ?? null;
   const t = avg !== null && value !== null && p.direction !== "none" ? deltaTone(p.direction, value, avg, p.sd) : undefined;
-  const diff = avg !== null && value !== null ? value - avg : null;
+  const diff = avg !== null && value !== null && p.direction !== "none" ? value - avg : null;
   const diffText = diff === null || formatValue(p.format, Math.abs(diff)) === formatValue(p.format, 0) ? undefined : `${diff > 0 ? "+" : "−"}${formatValue(p.format, Math.abs(diff))}`;
   const valueText = p.customValue ?? (value !== null ? formatValue(p.format, value) : MISSING);
   return { valueText, avgText: avg !== null ? formatValue(p.format, avg) : undefined, diffText, dir: t?.dir, tone: t?.tone, meta };

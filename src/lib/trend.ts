@@ -60,6 +60,26 @@ export const mean = (xs: readonly (number | null)[]) => {
   return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
 };
 
+type OfAKind = { value: number | null; estimated?: boolean };
+
+/** Days as one average may take them: a wearable's blood pressure estimates (`estimated`) are blank beside a cuff's reading. */
+export const oneKind = <T extends OfAKind>(days: readonly T[]): T[] =>
+  days.some((d) => d.value !== null && !d.estimated) ? days.map((d) => (d.estimated ? { ...d, value: null } : d)) : [...days];
+
+/** The last `n` days and the `n` before them, each of one kind; estimates and a cuff's readings are not compared either. */
+export function windowsOf<T extends OfAKind>(days: readonly T[], n: number) {
+  const now = oneKind(days.slice(-n));
+  const before = oneKind(days.slice(-2 * n, -n));
+  const [a, b] = [now, before].map((w) => w.find((d) => d.value !== null));
+  return { now, before: a && b && !a.estimated !== !b.estimated ? [] : before };
+}
+
+/** A week's worth of a daily value: its mean × 7, over the days that have one. A day with the band off isn't a day of zero. */
+export const weekWorth = (xs: readonly (number | null)[]) => {
+  const m = mean(xs);
+  return m === null ? null : m * 7;
+};
+
 /** Sums per 7-day week, oldest first, the last week ending on the last day. A week with no values is null. */
 export function weeklyTotals(points: readonly DayValue[]) {
   const out: { from: string; to: string; value: number | null }[] = [];
@@ -91,9 +111,8 @@ export function monthSegments(points: readonly DayValue[], agg: TrendAgg = "dail
   for (const p of points) months.set(p.day.slice(0, 7), [...(months.get(p.day.slice(0, 7)) ?? []), p]);
   const segs: MonthSegment[] = [];
   for (const [month, ps] of months) {
-    const vs = ps.flatMap((p) => (p.value === null ? [] : [p.value]));
     // A month's weekly total is its daily mean times seven, so a part-month compares fairly with a whole one.
-    const value = vs.length ? (agg === "weekly" ? (vs.reduce((a, b) => a + b, 0) / ps.length) * 7 : vs.reduce((a, b) => a + b, 0) / vs.length) : null;
+    const value = (agg === "weekly" ? weekWorth : mean)(ps.map((p) => p.value));
     segs.push({ month, from: ps[0].day, to: ps.at(-1)!.day, value, change: relativeChange(value, segs.at(-1)?.value ?? null) });
   }
   return segs;

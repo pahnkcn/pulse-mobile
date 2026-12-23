@@ -4,10 +4,11 @@ import { i18n } from "@/i18n/config";
 import { inUnits } from "@/lib/units";
 import { addDays } from "@/lib/time";
 import { trendHref } from "@/lib/url";
-import { type ExtraKey, extraMetric, metricHref } from "./_lib";
+import { type ExtraKey, extraMetric, metricHref, recoveryBand } from "./_lib";
 import {
   activityItem,
   activityKind,
+  against,
   type DayRow,
   dayStartOf,
   exercisesBetween,
@@ -33,6 +34,7 @@ import {
   workoutMinutes,
 } from "./common";
 import type { Stage1Activity } from "@/pipeline/types";
+import { recorded } from "./trendView";
 import type { HrChart, KeyStat, Metric, SplitPoint, StrainVM, ZoneRow } from "./types";
 
 /** The activity roll-ups the Strain summary shows after Steps (spec §11 EX1). */
@@ -64,23 +66,23 @@ export async function getStrain(day: string, ctx: QueryCtx): Promise<StrainVM> {
   const zoneMin = (r: DayRow | undefined, from: number, to: number) =>
     r?.s1 && r.s1.hrCount > 0 ? r.s1.zoneSeconds.slice(from, to).reduce((a, b) => a + b, 0) / 60 : null;
   const reason = hrReason(row?.s1 ?? null);
-  const stat = (key: string, label: string, read: (d: string) => number | null, unit: string | undefined, why = reason): KeyStat => {
+  const stat = (key: string, label: string, read: (d: string) => number | null, unit: string | undefined, why = reason, direction: KeyStat["direction"] = "up"): KeyStat => {
     // In the person's units (src/lib/units.ts): distance in miles, elevation in feet.
     const { pick, unit: shown } = inUnits({ unit, pick: read });
     const prior = meanSd(Array.from({ length: 30 }, (_, k) => pick(addDays(day, -k - 1))));
-    return { key, label, metric: maybe(pick(day), why), ...(shown && { unit: shown }), average: prior.mean, ...(prior.sd !== undefined && { sd: prior.sd }), direction: "up" };
+    return { key, label, metric: maybe(pick(day), why), ...(shown && { unit: shown }), ...against(direction, prior, isToday) };
   };
   // The source's roll-ups beside Steps: a missing one is the band left off, or a day the account has none.
   const extra = (key: ExtraKey): KeyStat => {
     const m = extraMetric(key);
     const why = (row?.s1?.hrCount ?? 0) > 0 ? "no_data" : "band_not_worn";
-    return { ...stat(key, m.label, (d) => rows.get(d)?.extra[key] ?? null, m.unit, why), format: m.format, direction: m.direction, href: metricHref(key) };
+    return { ...stat(key, m.label, (d) => rows.get(d)?.extra[key] ?? null, m.unit, why, m.direction), format: m.format, href: metricHref(key) };
   };
-  const worn = (d: string) => (rows.get(d)?.s1?.hrCount ?? 0) > 0;
+  const rested = (r: DayRow | undefined) => (r && recorded(r) ? 0 : null);
   const summary: KeyStat[] = [
     { ...stat("zones13", i18n.t("strain:stat.zones13"), (d) => zoneMin(rows.get(d), 0, 3), "min"), href: trendHref("zones13") },
     { ...stat("zones45", i18n.t("strain:stat.zones45"), (d) => zoneMin(rows.get(d), 3, 5), "min"), href: trendHref("zones45") },
-    { ...stat("strength", i18n.t("strain:stat.strength"), (d) => (worn(d) ? (strengthMin.get(d) ?? 0) : null), "min"), href: "/activities?kind=strength" },
+    { ...stat("strength", i18n.t("strain:stat.strength"), (d) => strengthMin.get(d) ?? rested(rows.get(d)), "min"), href: "/activities?kind=strength" },
     { ...stat("steps", i18n.t("strain:stat.steps"), (d) => rows.get(d)?.metrics?.steps ?? null, undefined), href: metricHref("steps") },
     ...STRAIN_EXTRAS.map(extra),
   ];
@@ -136,7 +138,7 @@ export function coach(strain: Metric<number>, target: { low: number; high: numbe
   if (strain.value == null || !target) return null;
   const { low, high } = target;
   const range = `${Math.round(low)} - ${pct(high)}`;
-  if (row?.recovery?.value != null && row.recovery.value < 34) return i18n.t("strain:coach.rest", { low: Math.round(low), high: pct(high) });
+  if (row?.recovery?.value != null && recoveryBand(row.recovery.value) === "red") return i18n.t("strain:coach.rest", { low: Math.round(low), high: pct(high) });
   if (strain.value < low) {
     // ponytail: about 1.7 minutes of moderate activity per strain percent near the target; a rough guide, not a model.
     const minutes = Math.max(10, Math.round(((low - strain.value) * 1.7) / 5) * 5);

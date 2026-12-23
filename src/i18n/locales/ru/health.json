@@ -354,12 +354,6 @@
     "earlyWorkout": "Ранняя тренировка",
     "consistentWake": "Постоянное время подъёма"
   },
-  "stage": {
-    "awake": "Бодрствование",
-    "rem": "REM",
-    "light": "Лёгкий",
-    "deep": "Глубокий"
-  },
   "bloodPressure": {
     "detail": "Подробнее",
     "systolic": "Систолическое",
@@ -368,6 +362,7 @@
     "breakdown": "Последние 30 дней ({{count}})",
     "readingsOnDay": " · измерений за день: {{count}}",
     "singleReading": "По одному измерению",
+    "estimate": "оценка",
     "readingsOnDate": "Измерения за {{date}}",
     "guidelines": "Классификация AHA/ACC",
     "disclaimer": "Pulse не является диагностическим прибором. Для диагностики и контроля давления обратись к врачу.",

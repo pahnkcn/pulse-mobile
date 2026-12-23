@@ -18,7 +18,7 @@ export function suggestionsFor(s: SuggestionSignals): CoachSuggestion[] {
   const out: CoachSuggestion[] = [{ key: "brief", code: "brief" }];
   if (s.reason === "awaiting_sleep_sync") out.push({ key: "sync", code: "sync" });
   else if (s.reason === "calibrating" || s.provisional) out.push({ key: "recovery", code: "recoveryProvisional" });
-  else if (s.recovery !== null) out.push({ key: "training", code: s.recovery < 34 ? "trainEasy" : s.recovery < 67 ? "trainControlled" : "trainHard" });
+  else if (s.recovery !== null) out.push({ key: "training", code: Math.round(s.recovery) < 34 ? "trainEasy" : Math.round(s.recovery) < 67 ? "trainControlled" : "trainHard" });
   if (s.strain !== null && (s.targetHigh !== null ? s.strain >= s.targetHigh : s.strain >= 67)) out.push({ key: "strain", code: "strain" });
   if (s.hrv !== null && s.hrvBaseline !== null && s.hrvBaseline > 0 && s.hrv < s.hrvBaseline * 0.85) out.push({ key: "hrv", code: "hrv" });
   if (s.asleepMinutes !== null && s.asleepMinutes < 360) out.push({ key: "sleep", code: "sleepPoor" });

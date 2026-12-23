@@ -41,12 +41,12 @@
     "tookOff_other": ", odjęło {{count}} punktu",
     "pts": " pkt",
     "baseline": "Zwykle {{low}} - {{high}}{{unit}}",
-    "healthspanSentence": "{{label}}: średnia z 6 miesięcy {{value}}{{recent}}{{years}}",
+    "healthspanSentence": "{{label}}: średnia z 28 dni {{value}}{{recent}}{{years}}",
     "recentAverage": ", średnia z 30 dni {{value}}",
     "noChangeYears": ", bez zmiany w latach",
     "yearsYounger": ", o {{years}} lat mniej",
     "yearsOlder": ", o {{years}} lat więcej",
-    "avg6m": "Śr. z 6 mies.",
+    "avg28d": "Śr. z 28 dni",
     "avg30d": "Śr. z 30 dni",
     "years": "lat"
   },
@@ -234,7 +234,14 @@
     "vsPrior": "{{delta}} {{prior}}",
     "range": "Zakres",
     "empty": "Brak danych w tym zakresie.",
-    "noBreakdown": "Brak podziału dla tego dnia"
+    "noBreakdown": "Brak podziału dla tego dnia",
+    "shadedTarget": "Zacieniowane: Twój Strain Target",
+    "shadedNormal": "Zacieniowane: Twój normalny zakres",
+    "smoothLine": "Linia: średnia z {{days}} dni"
+  },
+  "stressChart": {
+    "summary": "Stres w ciągu dnia.",
+    "summaryLatest": "Stres w ciągu dnia, ostatnia wartość {{value}}, {{level}}, o {{time}}."
   },
   "stress": {
     "emptyFull": "Dziś nie oceniono jeszcze stresu. Stres jest mierzony poza treningami, co 6 minut.",

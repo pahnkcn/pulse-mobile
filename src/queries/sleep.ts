@@ -3,7 +3,9 @@
 import { i18n } from "@/i18n/config";
 import { getLocale } from "@/lib/locale";
 import { addDays, localMinutes } from "@/lib/time";
+import { GOOD_DIRECTION, SLEEP_MARKS, sleepStatus } from "./_lib";
 import {
+  against,
   type DayRow,
   finite,
   fromReason,
@@ -27,12 +29,11 @@ type Stage = "awake" | "rem" | "light" | "deep";
 const STAGE_ROWS: { stage: Stage; typical: [number, number] }[] = [
   { stage: "awake", typical: [5, 10] },
   { stage: "rem", typical: [20, 25] },
-  { stage: "light", typical: [45, 55] },
+  { stage: "light", typical: [47, 60] }, // a wearable's light sleep is N1 (2-5%) and N2 (45-55%) together
   { stage: "deep", typical: [13, 23] },
 ];
 
-const status = (v: number | null | undefined, optimal: number, sufficient: number): SleepStatus | undefined =>
-  !finite(v) ? undefined : v >= optimal ? "optimal" : v >= sufficient ? "sufficient" : "poor";
+const marked = (key: keyof typeof SLEEP_MARKS) => (v: number | null | undefined): SleepStatus | undefined => (finite(v) ? sleepStatus(key, v) : undefined);
 
 /** Hours vs. needed: asleep against the night's full need (version 16), else the baseline need on older rows. */
 const hoursPct = (r: DayRow) => {
@@ -61,20 +62,19 @@ export async function getSleep(day: string, ctx: QueryCtx): Promise<SleepVM> {
   const noNight = performance.value == null ? performance.reason ?? "no_data" : null;
   const reason = noNight ?? "no_data";
 
-  const stat = (key: string, label: string, pick: (r: DayRow) => number | null | undefined, unit: string | undefined, st?: (v: number | null | undefined) => SleepStatus | undefined, r = reason): KeyStat => {
+  const stat = (key: string, label: string, pick: (r: DayRow) => number | null | undefined, unit: string | undefined, st?: (v: number | null | undefined) => SleepStatus | undefined, r = reason, direction: KeyStat["direction"] = "up"): KeyStat => {
     const v = row ? pick(row) : null;
-    const { mean, sd } = priorStats(rows, day, pick);
     const sv = st?.(v);
-    return { key, label, metric: maybe(v, r), ...(unit && { unit }), average: mean, ...(sd !== undefined && { sd }), direction: "up", ...(sv && { status: sv }) };
+    return { key, label, metric: maybe(v, r), ...(unit && { unit }), ...against(direction, priorStats(rows, day, pick)), ...(sv && { status: sv }) };
   };
   // Each row leads to its own section further down the page (`#need`, `#consistency`, …).
   const summary = [
-    { ...stat("hours", i18n.t("sleep:stat.hours"), hoursPct, "%", (v) => status(v, 85, 70)), href: "#need" },
-    { ...stat("consistency", i18n.t("sleep:stat.consistency"), (r) => r.sleep?.consistency, "%", (v) => status(v, 80, 70), main ? "calibrating" : reason), href: "#consistency" },
-    { ...stat("efficiency", i18n.t("sleep:stat.efficiency"), efficiencyPct, "%", (v) => status(v, 85, 75)), href: "#efficiency" },
-    { ...stat("restorative", i18n.t("sleep:stat.restorative"), restorativePct, "%", (v) => status(v, 40, 30)), href: "#restorative" },
+    { ...stat("hours", i18n.t("sleep:stat.hours"), hoursPct, "%", marked("hours_need")), href: "#need" },
+    { ...stat("consistency", i18n.t("sleep:stat.consistency"), (r) => r.sleep?.consistency, "%", marked("consistency"), main ? "calibrating" : reason), href: "#consistency" },
+    { ...stat("efficiency", i18n.t("sleep:stat.efficiency"), efficiencyPct, "%", marked("efficiency")), href: "#efficiency" },
+    { ...stat("restorative", i18n.t("sleep:stat.restorative"), restorativePct, "%", marked("restorative")), href: "#restorative" },
     // Sleep Performance's fourth part since version 16 (WHOOP 2025): heart rate well above the night's calm level.
-    { ...stat("sleepStress", i18n.t("sleep:stat.sleepStress"), stressPct, "%", stressStatus, main ? "insufficient_hr_data" : reason), direction: "down" as const },
+    stat("sleepStress", i18n.t("sleep:stat.sleepStress"), stressPct, "%", stressStatus, main ? "insufficient_hr_data" : reason, "down"),
   ];
 
   // Last night's need is the plan made the evening before.
@@ -94,10 +94,10 @@ export async function getSleep(day: string, ctx: QueryCtx): Promise<SleepVM> {
   const consistency: SleepVM["consistency"] = main ? consistencyOf(rows, day, ctx.timeZone, "calibrating", priorStats(rows, day, (r) => r.sleep?.consistency).mean) : fromReason(noNight, isToday);
 
   const details = [
-    { ...stat("timeInBed", i18n.t("sleep:stat.timeInBed"), (r) => r.sleep?.main?.inBedMin, "min"), direction: "neutral" as const },
-    { ...stat("wakeEvents", i18n.t("sleep:stat.wakeEvents"), (r) => r.sleep?.main?.wakeEvents, undefined), direction: "down" as const },
-    { ...stat("resp", i18n.t("sleep:stat.resp"), (r) => r.metrics?.respBpm, "rpm", undefined, vitalReason(row, isToday)), direction: "neutral" as const, href: "/chart?metric=resp&r=m" },
-    { ...stat("debt", i18n.t("sleep:stat.debt"), (r) => (r.sleep?.main ? r.sleep.debtMin : null), "min"), direction: "down" as const, href: "#debt" },
+    stat("timeInBed", i18n.t("sleep:stat.timeInBed"), (r) => r.sleep?.main?.inBedMin, "min", undefined, reason, "neutral"),
+    stat("wakeEvents", i18n.t("sleep:stat.wakeEvents"), (r) => r.sleep?.main?.wakeEvents, undefined, undefined, reason, "down"),
+    { ...stat("resp", i18n.t("sleep:stat.resp"), (r) => r.metrics?.respBpm, "rpm", undefined, vitalReason(row, isToday), GOOD_DIRECTION.respiratory_rate), href: "/chart?metric=resp&r=m" },
+    { ...stat("debt", i18n.t("sleep:stat.debt"), (r) => (r.sleep?.main ? r.sleep.debtMin : null), "min", undefined, reason, "down"), href: "#debt" },
   ];
 
   const plan = planVM(ctx, row, isToday);
@@ -126,6 +126,16 @@ export async function getSleep(day: string, ctx: QueryCtx): Promise<SleepVM> {
   };
 }
 
+/** The stages card's rows, of a night or a nap. The typical ranges are shares of sleep for the three sleep stages, and of the whole session for time awake. */
+export function stageRows(s: { [K in "awakeMin" | "remMin" | "lightMin" | "deepMin"]: number | null }) {
+  const minutes: Record<Stage, number> = { awake: s.awakeMin ?? 0, rem: s.remMin ?? 0, light: s.lightMin ?? 0, deep: s.deepMin ?? 0 };
+  const asleep = minutes.rem + minutes.light + minutes.deep;
+  return STAGE_ROWS.map((r) => {
+    const of = r.stage === "awake" ? asleep + minutes.awake : asleep;
+    return { ...r, label: i18n.t(`sleep:stage.${r.stage}`), minutes: minutes[r.stage], pct: of > 0 ? (minutes[r.stage] / of) * 100 : 0 };
+  });
+}
+
 async function stagesOf(ctx: QueryCtx, row: DayRow | undefined, noNight: SleepVM["performance"]["reason"]): Promise<SleepVM["stages"]> {
   const main = row?.sleep?.main;
   if (!main) return none(noNight ?? "no_data");
@@ -133,14 +143,7 @@ async function stagesOf(ctx: QueryCtx, row: DayRow | undefined, noNight: SleepVM
   const segments = (await ctx.store.segmentsFor([main.id]))
     .sort((a, b) => a.startTs - b.startTs)
     .map((g) => ({ stage: g.stage, start: ms(g.startTs), end: ms(g.endTs) }));
-  const minutes: Record<Stage, number> = { awake: main.awakeMin, rem: main.remMin ?? 0, light: main.lightMin ?? 0, deep: main.deepMin ?? 0 };
-  const total = minutes.awake + minutes.rem + minutes.light + minutes.deep;
-  return ok({
-    bed: ms(main.start),
-    wake: ms(main.end),
-    segments,
-    rows: STAGE_ROWS.map((r) => ({ ...r, label: i18n.t(`sleep:stage.${r.stage}`), minutes: minutes[r.stage], pct: total > 0 ? (minutes[r.stage] / total) * 100 : 0 })),
-  });
+  return ok({ bed: ms(main.start), wake: ms(main.end), segments, rows: stageRows(main) });
 }
 
 const HR_PAD_S = 15 * 60;
@@ -197,7 +200,7 @@ export function insightOf(rows: Map<string, DayRow>, day: string, tz: string): s
   const perf = row?.sleep?.performance;
   const main = row?.sleep?.main;
   if (!finite(perf) || !main) return null;
-  const band = i18n.t(`sleep:band.${perf >= 85 ? "optimal" : perf >= 70 ? "sufficient" : "poor"}`);
+  const band = i18n.t(`sleep:band.${sleepStatus("sleep", perf)}`);
   const prior: number[] = [];
   for (let k = 1; k <= 14; k++) {
     const m = rows.get(addDays(day, -k))?.sleep?.main;
@@ -208,8 +211,8 @@ export function insightOf(rows: Map<string, DayRow>, day: string, tz: string): s
   const shift = usual == null ? 0 : bedMin(main.start, tz) - usual;
   const consistency = row?.sleep?.consistency;
   if (Math.abs(shift) >= 45) return i18n.t(`sleep:insight.${shift > 0 ? "laterBedtime" : "earlierBedtime"}`, { band, count: Math.abs(Math.round(shift)) });
-  if (finite(consistency) && consistency < 70) return i18n.t("sleep:insight.steadier", { band });
+  if (finite(consistency) && sleepStatus("consistency", consistency) === "poor") return i18n.t("sleep:insight.steadier", { band });
   const need = nightNeedMin(row?.sleep);
-  if (need && main.asleepMin < need * 0.85) return i18n.t("sleep:insight.lessSleep", { band, count: Math.round(need - main.asleepMin) });
+  if (need && sleepStatus("hours_need", (main.asleepMin / need) * 100) !== "optimal") return i18n.t("sleep:insight.lessSleep", { band, count: Math.round(need - main.asleepMin) });
   return i18n.t("sleep:insight.onTrack", { band });
 }

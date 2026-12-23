@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ChartDayVM, ChartDef, ChartSeriesVM } from "@/queries/chart";
 import {
   alignDaily,
+  bandIndex,
   compareDomain,
   compareIndex,
   dailySeries,
@@ -69,6 +70,13 @@ const dayVm = (p: Partial<ChartDayVM>): ChartDayVM => ({
 const STEPS: ChartDef = { key: "steps", label: "Steps", group: "activity", format: "grouped", colorBy: "single", direction: "up", mark: "bar" };
 const HRV: ChartDef = { key: "hrv", label: "Heart rate variability", group: "vitals", unit: "ms", format: "int", colorBy: "single", direction: "up", mark: "line" };
 const RECOVERY: ChartDef = { key: "recovery", label: "Recovery", group: "recovery", unit: "%", format: "int", colorBy: "band", direction: "up", mark: "bar", domain: [0, 100] };
+
+describe("bandIndex", () => {
+  it("groups stress on its 0-100 scale, and every value by the whole number shown", () => {
+    expect([10, 29.4, 29.5, 59.4, 59.5].map((v) => bandIndex("stress", v))).toEqual([0, 0, 1, 1, 2]);
+    expect([33.4, 33.5, 66.4, 66.5].map((v) => bandIndex("band", v))).toEqual([0, 1, 1, 2]);
+  });
+});
 
 describe("ranges", () => {
   it("parses the range param", () => {
@@ -198,6 +206,14 @@ describe("today's running total", () => {
     const s = dailySeries(STEPS, v);
     expect(s.ys.at(-1)).toBe(1200);
     expect(summaryOf(s, 0, 2).avg).toBe(5000);
+  });
+});
+
+describe("a wearable's blood pressure estimates", () => {
+  it("stay out of the window's stats beside a cuff's reading", () => {
+    const s = dailySeries(STEPS, { ...vm([140, 114, 112]), estimated: [false, true, true] });
+    expect(summaryOf(s, 0, 2)).toMatchObject({ avg: 140, min: 140, count: 1 });
+    expect(summaryOf(s, 1, 2).avg).toBe(113);
   });
 });
 

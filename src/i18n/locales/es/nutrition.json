@@ -193,9 +193,9 @@
     "providerBodyText": "{{provider}} no pudo hacer la estimación. Inténtalo de nuevo o ingresa la comida tú mismo."
   },
   "basis": {
-    "proteinWeight": "{{perKg}} g por kg con {{kg}} kg",
-    "proteinHeight": "{{perKg}} g por kg de un peso saludable para {{cm}} cm ({{kg}} kg). Registra tu peso para usar el tuyo.",
-    "proteinDefault": "Una meta típica para adultos. Registra tu peso para obtener la tuya: {{perKg}} g por kg.",
+    "proteinWeight": "{{perUnit}} g por {{unit}} con {{weight}} {{unit}}",
+    "proteinHeight": "{{perUnit}} g por {{unit}} de un peso saludable para {{height}} ({{weight}} {{unit}}). Registra tu peso para usar el tuyo.",
+    "proteinDefault": "Una meta típica para adultos. Registra tu peso para obtener la tuya: {{perUnit}} g por {{unit}}.",
     "kcalBurn_one": "Lo que quemaste al día, en promedio, en {{count}} día",
     "kcalBurn_many": "Lo que quemaste al día, en promedio, en {{count}} días",
     "kcalBurn_other": "Lo que quemaste al día, en promedio, en {{count}} días",

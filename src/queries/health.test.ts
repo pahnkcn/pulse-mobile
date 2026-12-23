@@ -135,6 +135,15 @@ describe("getMonitor with blood pressure", () => {
     expect(vm.vitals.find((v) => v.key === "bp")?.caption).toBeUndefined();
   });
 
+  it("says on the tile when the reading is a wearable's estimate", async () => {
+    const store = new MemoryStore();
+    await store.upsertBloodPressure([{ ...makeReading("bp-w", "2026-05-15", "08:00:00", 112, 70), quality: "derived" }]);
+
+    const vm = await getMonitor("2026-05-15", await makeCtx(store, "2026-05-15"));
+
+    expect(vm.vitals.find((v) => v.key === "bp")?.caption).toBe("Based on one reading · estimate");
+  });
+
   it("shows prior reading chip when current day has no reading but prior exists", async () => {
     const store = new MemoryStore();
     const reading = makeReading("bp-prior", "2026-05-10", "11:00:00", 124, 78);

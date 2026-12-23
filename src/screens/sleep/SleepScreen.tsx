@@ -6,6 +6,7 @@ import { ActivityCoach } from "../coach/ActivityCoach";
 import { Fragment } from "react";
 import { View } from "react-native";
 import { Trans, useTranslation } from "react-i18next";
+import { sleepStatus } from "@/lib/bands";
 import { clock, DAY, formatDay, hmm } from "@/lib/format";
 import { trendHref } from "@/lib/url";
 import type { QueryCtx } from "@/queries/common";
@@ -109,7 +110,7 @@ function Sleep({ vm, weekly, timeZone }: { vm: SleepPageVM; weekly: TrendViewVM[
       nightsLeft={p.nightsLeft}
       provisional={p.provisional}
       tags={p.tags}
-      status={p.value === null ? undefined : p.value >= 85 ? "optimal" : p.value >= 70 ? "sufficient" : "poor"}
+      status={p.value === null ? undefined : sleepStatus("sleep", p.value)}
     />
   );
   return (

@@ -4,9 +4,11 @@ import { MemoryStore } from "@/data/memory";
 import { seedDemo } from "@/data/seed";
 import type { Profile } from "@/data/types";
 import { addDays } from "@/lib/time";
+import { weekWorth } from "@/lib/trend";
 import { runPipeline } from "@/pipeline";
+import { loadDays } from "./common";
 import type { QueryCtx } from "./ctx";
-import { getTrendView, isTrendViewKey, TREND_VIEW, type TrendViewKey } from "./trendView";
+import { getTrendView, isTrendViewKey, TREND_VIEW, type TrendViewKey, zoneSum } from "./trendView";
 import { getStrain } from "./strain";
 import { dayHref } from "@/lib/url";
 
@@ -73,6 +75,42 @@ describe("getTrendView", () => {
     expect(zones.caption).toBe("Avg. weekly total");
     const sum = zones.breakdown!.items.reduce((a, i) => a + i.value, 0);
     expect(sum).toBeCloseTo(zones.value!, 6);
+  });
+
+  it("an average week counts the days with a value, so a day without the band isn't a day of zero", async () => {
+    // Two days of every week without a heart rate.
+    const store = new MemoryStore();
+    await seedDemo(store, { today: TODAY, timeZone: TZ, now: NOW, days: 75 });
+    await runPipeline(store, PROFILE, { today: TODAY });
+    const end = addDays(TODAY, -1);
+    const days = Array.from({ length: 28 }, (_, k) => addDays(end, -k));
+    const off = new Set(days.filter((_, k) => k % 7 === 2 || k % 7 === 5));
+    for (const r of await store.scoresIn({ from: days.at(-1)!, to: end })) if (off.has(r.day)) await store.putScores({ ...r, strain: { ...r.strain!, hrCount: 0 } });
+    const thin: QueryCtx = { ...ctx, store };
+    const vm = await getTrendView("zones13", end, "m", 0, thin);
+    const rows = await loadDays(thin, days.at(-1)!, end);
+    const minutes = days.flatMap((d) => (off.has(d) ? [] : [zoneSum(0, 3)(rows.get(d)!)!]));
+    expect(minutes).toHaveLength(20);
+    expect(vm.value).toBeCloseTo((minutes.reduce((a, b) => a + b, 0) / 20) * 7, 6);
+    expect(vm.breakdown!.items.reduce((a, i) => a + i.value, 0)).toBeCloseTo(vm.value!, 6);
+    // One week shows what it recorded, and compares only with a week of as many days.
+    const week = await getTrendView("zones13", end, "w", 0, thin);
+    expect(week.value).toBeCloseTo(days.slice(0, 7).reduce((a, d) => a + (off.has(d) ? 0 : zoneSum(0, 3)(rows.get(d)!)!), 0), 6);
+    expect(week.prior).not.toBeNull();
+    const whole = await getTrendView("zones13", addDays(end, -28), "w", 0, thin);
+    expect(whole.prior).not.toBeNull();
+    const mixed = await getTrendView("zones13", addDays(end, -21), "w", 0, thin);
+    expect(mixed.prior).toBeNull();
+    expect(mixed.change).toBeNull();
+  }, 60_000);
+
+  it("an average week leaves today's unfinished minutes out of its total and its breakdown", async () => {
+    const startTs = Date.parse(`${TODAY}T09:00:00+05:30`) / 1000;
+    await ctx.store.upsertExercises([{ id: "today", day: TODAY, startTs, endTs: startTs + 3600, type: "STRENGTH_TRAINING", name: "Strength", calories: null, distanceM: null }]);
+    const zones = await getTrendView("zones13", TODAY, "m", 0, ctx);
+    const past = await loadDays(ctx, zones.from, addDays(TODAY, -1));
+    expect(zones.value).toBeCloseTo(weekWorth([...past.values()].map(zoneSum(0, 3)))!, 6);
+    for (const vm of [zones, await getTrendView("strength", TODAY, "m", 0, ctx)]) expect(vm.breakdown!.items.reduce((a, i) => a + i.value, 0), vm.key).toBeCloseTo(vm.value!, 6);
   });
 
   it("breakdown days add up to the days with a value", async () => {

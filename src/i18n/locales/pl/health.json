@@ -354,12 +354,6 @@
     "earlyWorkout": "Wczesny trening",
     "consistentWake": "Stała pora budzenia"
   },
-  "stage": {
-    "awake": "Czuwanie",
-    "rem": "REM",
-    "light": "Płytki",
-    "deep": "Głęboki"
-  },
   "bloodPressure": {
     "detail": "Szczegóły",
     "systolic": "Skurczowe",
@@ -368,6 +362,7 @@
     "breakdown": "Ostatnie 30 dni ({{count}})",
     "readingsOnDay": " · {{count}} pomiarów w ciągu dnia",
     "singleReading": "Na podstawie jednego pomiaru",
+    "estimate": "szacunek",
     "readingsOnDate": "Pomiary z dnia {{date}}",
     "guidelines": "Klasyfikacja AHA/ACC",
     "disclaimer": "Pulse nie jest urządzeniem diagnostycznym. W sprawie diagnozy i leczenia ciśnienia skonsultuj się z lekarzem.",

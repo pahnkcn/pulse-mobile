@@ -1,6 +1,8 @@
 // The few helpers the queries need from Pulse's src/lib/{format,bands,url,extraMetrics,dashboard}.ts and
 // src/lib/log.ts, copied here so src/queries depends on nothing outside src/core, src/lib/time and src/lib/reasons
-// (the UI's own port of those libs is written separately). Keep each function identical to the web's.
+// (the UI's own port of those libs is written separately). Keep each function identical to the web's. The bands, marks
+// and good directions are not copied: src/lib/bands.ts holds them for the queries and the screens alike.
+import type { ChipTone, GoodDirection } from "@/lib/bands";
 import { decimalMark, getLocale, onLocaleChange } from "@/lib/locale";
 import { i18n } from "@/i18n/config";
 import { type LabelKey, labelRecord, withLabel } from "@/lib/metricLabels";
@@ -108,26 +110,8 @@ export const metricHref = (key: string) => `/metric/${key}`;
 
 // ── bands.ts ────────────────────────────────────────────────────────────────
 
-export type RecoveryBand = "green" | "yellow" | "red";
-
-/** ≥ 67 green, 34-66 yellow, below 34 red. */
-export function recoveryBand(value: number): RecoveryBand {
-  if (value >= 67) return "green";
-  if (value >= 34) return "yellow";
-  return "red";
-}
-
-export type StressLevel = "low" | "medium" | "high";
-export function stressLevel(value: number): StressLevel {
-  if (value >= 60) return "high";
-  if (value >= 30) return "medium";
-  return "low";
-}
-
-/** Which way is good. `neutral` still shows the arrow direction, never a good/bad tone. */
-export type GoodDirection = "up" | "down" | "neutral" | "toward_zero";
-
-export type ChipTone = "optimal" | "warning" | "alert" | "neutral";
+// One definition for the queries and the screens: two copies once read the same value differently.
+export { GOOD_DIRECTION, recoveryBand, SLEEP_MARKS, sleepStatus, stressLevel, type ChipTone, type GoodDirection, type RecoveryBand, type SleepStatus, type StressLevel } from "@/lib/bands";
 
 const ACWR_TONE: Record<AcwrBand, ChipTone> = { LOAD_RAMPING_DOWN: "neutral", LOAD_SWEET_SPOT: "optimal", LOAD_BUILDING_FAST: "warning", LOAD_SPIKING: "alert" };
 

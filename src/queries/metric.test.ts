@@ -4,8 +4,10 @@ import { MemoryStore } from "@/data/memory";
 import { seedDemo } from "@/data/seed";
 import type { Profile } from "@/data/types";
 import { runPipeline } from "@/pipeline";
+import { addDays } from "@/lib/time";
 import type { QueryCtx } from "./ctx";
-import { getMetricDetail, isDetailKey } from "./metric";
+import { getMetricDetail, isDetailKey, STEP_TARGET, WEEKLY_TARGET } from "./metric";
+import { getStrain } from "./strain";
 import { getTrends, TREND_METRICS } from "./trends";
 
 const TZ = "Asia/Kolkata";
@@ -85,5 +87,64 @@ describe("Blood pressure detail", () => {
       { day: "2026-10-01", value: 130, parts: { diastolic: 86, systolic: 130 } },
     ]);
     expect(vm.pair!.ranges.w).toMatchObject({ average: 82, high: { day: "2026-10-01", value: 86 }, low: { day: "2026-09-29", value: 78 }, withData: 3 });
+  });
+});
+
+describe("the person's own targets", () => {
+  it("counts step days and weekly minutes against their goals, else Pulse's references", async () => {
+    const goal = async (own?: Parameters<typeof getMetricDetail>[3]) => (await getMetricDetail("steps", TODAY, ctx, own)).sections.find((s) => s.kind === "goal")!;
+    expect(await goal()).toMatchObject({ target: STEP_TARGET, own: false });
+    const own = await goal({ steps: 12_000, azmWeek: 300, protein: null });
+    expect(own).toMatchObject({ target: 12_000, own: true });
+    expect((own as { met: number }).met).toBeLessThan((await goal() as { met: number }).met);
+    const weekly = async (key: "azm" | "active_minutes") => (await getMetricDetail(key, TODAY, ctx, { steps: null, azmWeek: 300, protein: null })).sections.find((s) => s.kind === "weekly");
+    const zoneMinutes = await weekly("azm");
+    expect(zoneMinutes).toMatchObject({ target: 300 });
+    if (zoneMinutes?.kind === "weekly") expect(zoneMinutes.met).toBe(zoneMinutes.weeks.filter((w) => (w.value ?? 0) >= 300).length);
+    // Active minutes are another unit: the zone-minutes goal is not theirs.
+    expect(await weekly("active_minutes")).toMatchObject({ target: WEEKLY_TARGET });
+  });
+
+  it("shows the protein target the Nutrition screen uses", async () => {
+    const protein = async (own?: Parameters<typeof getMetricDetail>[3]) => {
+      const macros = (await getMetricDetail("protein", TODAY, ctx, own)).sections.find((s) => s.kind === "macros");
+      return macros?.kind === "macros" ? macros.rows.find((r) => r.key === "protein_target") : undefined;
+    };
+    const kg = (await ctx.store.allMetrics()).filter((m) => m.weightKg != null).sort((a, b) => a.day.localeCompare(b.day)).at(-1)!.weightKg!;
+    expect((await protein())!.metric.value).toBe(Math.round(1.6 * kg));
+    expect((await protein({ steps: null, azmWeek: null, protein: 140 }))!.metric.value).toBe(140);
+  });
+});
+
+describe("Minutes by intensity", () => {
+  it("draw no arrow until the day is over", async () => {
+    for (const key of ["azm", "active_minutes"] as const) {
+      const arrows = async (day: string) => (await getMetricDetail(key, day, ctx)).sections.flatMap((s) => (s.kind === "intensity" ? s.rows.map((r) => r.direction) : []));
+      expect(new Set(await arrows(TODAY)), key).toEqual(new Set(["none"]));
+      expect(await arrows(addDays(TODAY, -1)), key).not.toContain("none");
+    }
+  });
+});
+
+describe("Active zone minutes", () => {
+  it("splits the day into its heart-rate zones, which the import has, not Fitbit's own split, which it doesn't", async () => {
+    const day = addDays(TODAY, -1);
+    const rows = (await getMetricDetail("azm", day, ctx)).sections.find((s) => s.kind === "intensity");
+    if (rows?.kind !== "intensity") throw new Error("no intensity section");
+    const strain = (await getStrain(day, ctx)).summary;
+    for (const key of ["zones13", "zones45"]) expect(rows.rows.find((r) => r.key === key)!.metric.value, key).toBe(strain.find((r) => r.key === key)!.metric.value);
+  });
+});
+
+describe("Weight", () => {
+  it("measures its change between week averages, so one odd weigh-in doesn't make a trend", async () => {
+    const store = new MemoryStore();
+    // Flat at 70 kg, weighed every day, and 71.4 kg this morning.
+    const days = Array.from({ length: 100 }, (_, k) => addDays(TODAY, -k));
+    await store.upsertMetrics(days.map((day) => ({ day, weightKg: day === TODAY ? 71.4 : 70 }) as never));
+    const vm = await getMetricDetail("weight", TODAY, { ...ctx, store });
+    const readings = vm.sections.find((s) => s.kind === "readings");
+    if (readings?.kind !== "readings") throw new Error("no readings section");
+    expect(readings.changes.map((c) => c.metric.value)).toEqual([expect.closeTo(0.2, 6), expect.closeTo(0.2, 6)]);
   });
 });
