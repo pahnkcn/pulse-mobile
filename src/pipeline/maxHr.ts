@@ -7,8 +7,8 @@ import type { LearnedMaxHr } from "@/core/engine/maxHr";
 import { estimateHRmax, exerciseHrForMax } from "@/core/scoring/strain";
 
 /**
- * daily_values keys (on day "latest"): the first learned max HR, each later rise on `learned_max_hr:<day it was learned>`,
- * and the day it was last checked (epoch days).
+ * daily_values keys (on day "latest"): the max HR the first check learned, each one learned later on
+ * `learned_max_hr:<day it was learned>`, and the day it was last checked (epoch days).
  */
 export const LEARNED_MAX_HR_KEY = "learned_max_hr";
 export const LEARNED_MAX_HR_CHECKED_KEY = "learned_max_hr_checked";
@@ -24,8 +24,8 @@ export const LEARNED_MAX_HR_STEP = 2;
  * starting from an age formula; Garmin auto-detects it upward, Forerunner 970 manual 2026), for a profile without its
  * own. Weekly, the 99.5th percentile of the last year's workout heart rate (artefacts dropped, at least 600 readings,
  * estimateHRmax), whole bpm; it only ever rises, and only by LEARNED_MAX_HR_STEP or more. Every rise is kept with the day
- * it was learned, oldest first, and counts from that day (maxHrOn); the first counts for every day, as a new install
- * reads its history at once. Empty until a workout shows one, and with the profile's own max HR set.
+ * it was learned, oldest first, and counts from that day (maxHrOn); what the very first check learns counts for every day,
+ * as a new install reads its history at once. Empty until a workout shows one, and with the profile's own max HR set.
  */
 export async function learnMaxHr(store: Store, profile: Profile, today: string): Promise<LearnedMaxHr[]> {
   if (profile.maxHr != null) return [];
@@ -44,8 +44,8 @@ export async function learnMaxHr(store: Store, profile: Profile, today: string):
   const est = estimateHRmax(bpm, null);
   const observed = est.source === "observed" ? Math.round(est.hrmax) : null;
   const top = learned.at(-1);
-  const rise: LearnedMaxHr | null =
-    observed == null ? null : !top ? { day: "", bpm: observed } : observed >= top.bpm + LEARNED_MAX_HR_STEP ? { day: today, bpm: observed } : null;
+  const day = checked == null && !top ? "" : today;
+  const rise = observed != null && (!top || observed >= top.bpm + LEARNED_MAX_HR_STEP) ? { day, bpm: observed } : null;
   await store.upsertDailyValues([
     ...(rise ? [{ day: "latest", key: rise.day ? `${LEARNED_MAX_HR_KEY}:${rise.day}` : LEARNED_MAX_HR_KEY, value: rise.bpm }] : []),
     { day: "latest", key: LEARNED_MAX_HR_CHECKED_KEY, value: todayN },

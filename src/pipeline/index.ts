@@ -54,12 +54,13 @@ export async function runPipeline(
 ): Promise<{ days: number; stage1Reran: number }> {
   const t0 = Date.now();
   const today = opts.today ?? localDay(Math.floor(Date.now() / 1000), profile.timeZone);
-  const po = await pipelineOptions(store, profile, today);
-  const data = await load(store, po);
+  const data = await load(store, profile);
   if (!data) {
     Object.assign(lastRun, { stage1Days: [], stage2From: "", ms: Date.now() - t0, stage1Ms: 0, stage2Ms: 0 });
     return { days: 0, stage1Reran: 0 };
   }
+  // Only with data: an empty phone must not use up the first max HR check, the one that counts for every day (maxHr.ts).
+  const po = await pipelineOptions(store, profile, today);
   // Claimed, not taken: the marks stay until both stages are done, so a run that dies first leaves them to the next.
   const dirty = await store.claimIntradayDirty();
   const t1 = Date.now();

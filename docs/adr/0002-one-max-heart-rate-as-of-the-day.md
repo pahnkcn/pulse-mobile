@@ -10,4 +10,4 @@ The Pulse engine took its max heart rate from the reference study, 220 − age, 
 ## Consequences
 
 - People over 40 without their own max heart rate see lower Strain; people under 40 see it a little higher.
-- The first learned max counts for every day, since a new install reads its history at once; later rises count from the day they were seen.
+- What the first check learns counts for every day, since a new install reads its history at once. Anything learned later counts from the day it was seen, even the first value: someone whose first hard workout comes months in keeps the scores they had.

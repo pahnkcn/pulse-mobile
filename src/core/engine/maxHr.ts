@@ -2,7 +2,7 @@
 // screen read it from here, as of the day they are about (docs/adr/0002).
 import { wholeYears } from "@/lib/time";
 
-/** A max heart rate learned from workouts, from the day it was learned ("" for the first, which counts for every day). */
+/** A max heart rate learned from workouts, and the day it counts from ("" from the first check: every day). */
 export type LearnedMaxHr = { day: string; bpm: number };
 
 /** `learnedMaxHr`: oldest first (src/pipeline/maxHr.ts). */

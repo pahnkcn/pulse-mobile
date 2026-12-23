@@ -45,7 +45,7 @@ type DayAggRow = { restingHRV: Agg | null; averageHRV: Agg | null; restingHR: Ag
 /** The engine's part of the stage-2 fold: plain arrays (the checkpoint clones it), bounded in length. */
 export const newEngineFold = () => ({
   aggs: [] as DayAggRow[],
-  /** Fitbit's resting HR minus Pulse's estimate on the last days with both (restingHr.ts dayRestingHr). */
+  /** The day's resting HR minus Pulse's estimate, on the last nights with an estimate (restingHr.ts dayRestingHr). */
   rhrGaps: [] as number[],
   /** Seconds asleep (main sleep and naps) per day, the last 7, for the bank. */
   asleepS: [] as number[],
@@ -281,7 +281,7 @@ export function foldEngineDay(f: Fold, d: Day, s: EngineSleep, strain: number | 
     resp: d.dm?.respBpm == null ? null : { avg: d.dm.respBpm, sd: 0, count: 1 },
     temp: temp == null ? null : { avg: temp, sd: 0, count: 1 },
   }, 60);
-  if (d.dm?.rhrBpm != null && d.cache.sessionRhr != null) push(e.rhrGaps, d.dm.rhrBpm - d.cache.sessionRhr, RHR_GAP_DAYS);
+  if (d.rhr != null && d.cache.sessionRhr != null) push(e.rhrGaps, d.rhr - d.cache.sessionRhr, RHR_GAP_DAYS);
   push(e.asleepS, s.asleepS, 7);
   e.prevStrain = strain;
   if (d.main) {

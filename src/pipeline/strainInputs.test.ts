@@ -107,6 +107,30 @@ describe("learned max HR", () => {
     for (const k of ["strain", "activities", "strain_target", "training_load"] as const) expect(after[k], k).toEqual(before[k]);
   });
 
+  it("counts even the first from its own day when an earlier check found none", async () => {
+    const store = new MemoryStore();
+    // Heart rate, but no workout yet.
+    await workout(store, TODAY, 170);
+    await store.deleteExercises([`w-${TODAY}`]);
+    await runPipeline(store, PROFILE, { today: TODAY });
+    const before = (await store.getScores(TODAY))!;
+    const later = addDays(TODAY, 7);
+    await workout(store, later, 196);
+    await runPipeline(store, PROFILE, { today: later });
+    expect(await learnedMaxHrs(store)).toEqual([{ day: later, bpm: 196 }]);
+    expect(((await store.getScores(later))!.strain as Stage1Day).maxHr).toBe(196);
+    expect(lastRun.stage1Days).not.toContain(TODAY);
+    expect((await store.getScores(TODAY))!.strain).toEqual(before.strain);
+  });
+
+  it("waits with the first check until there is data, so a history that arrives later is still read at once", async () => {
+    const store = new MemoryStore();
+    await runPipeline(store, PROFILE, { today: TODAY });
+    await workout(store, addDays(TODAY, -3), 196);
+    await runPipeline(store, PROFILE, { today: TODAY });
+    expect(await learnedMaxHrs(store)).toEqual([{ day: "", bpm: 196 }]);
+  });
+
   it("is not used, nor stored, with the profile's own max HR", async () => {
     const store = new MemoryStore();
     await workout(store, TODAY, 196);

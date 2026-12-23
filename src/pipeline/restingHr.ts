@@ -7,6 +7,7 @@
 // The chain: the day's daily record → its session estimate → the newest of either in the 30 days before (resting HR
 // moves slowly) → an estimate from the day's own HR → 60 bpm.
 import { addDays } from "@/lib/time";
+import { mean } from "@/core/engine/math";
 import { restingHRCfg } from "@/core/scoring/baselines";
 
 /** Days a known resting HR is carried forward. */
@@ -76,27 +77,22 @@ export function estimateRestingHr(
   return bpm >= restingHRCfg.minVal && bpm <= restingHRCfg.maxVal ? bpm : null;
 }
 
-/** Days with both values the usual gap between Fitbit's value and Pulse's estimate is read from, and how many it needs. */
+/** Nights the average gap below is read from, as many as a baseline's, and how many it needs. */
 export const RHR_GAP_DAYS = 60;
 export const RHR_GAP_MIN = 5;
 
 /**
  * The day's own resting heart rate, the one every score and screen uses: Fitbit's daily value from Health Connect (Fitbit
  * reads it from still periods, sleep included), else Pulse's estimate from the night's sleep session (the lowest steady
- * 5 minutes), moved onto Fitbit's scale by the usual gap between the two: the estimate reads several bpm lower, which
- * lifted Recovery on every morning Fitbit's value came late. `gaps`: Fitbit's value minus the estimate on the earlier days
- * that have both. Someone without a single such day keeps the plain estimate, as their baseline is on it too; with too few
- * of them to know the gap, the day has no value. The carried and estimated steps of the chain below only place a day's
- * zones; they are never shown as the day's value.
+ * 5 minutes), moved up by the average of `gaps`: the day's value minus the estimate on each night before, the nights that
+ * took the estimate included. As it is, the estimate reads several bpm lower than Fitbit's value, which lifted Recovery on
+ * every morning that value came late; moved, it is level with the baseline it is judged against, however often Fitbit's
+ * value comes. Under RHR_GAP_MIN nights it stays as it is. The carried and estimated steps of the chain below only place a
+ * day's zones; they are never shown as the day's value.
  */
 export function dayRestingHr(daily: number | null | undefined, session: number | null | undefined, gaps: readonly number[]): number | null {
-  if (daily != null) return daily;
-  if (session == null) return null;
-  if (!gaps.length) return session;
-  if (gaps.length < RHR_GAP_MIN) return null;
-  const s = [...gaps].sort((a, b) => a - b);
-  const mid = s.length >> 1;
-  return Math.round(session + (s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2));
+  if (daily != null || session == null) return daily ?? null;
+  return gaps.length < RHR_GAP_MIN ? session : Math.round(session + mean(gaps)!);
 }
 
 /** The day's resting HR and where it came from (see the file comment for the chain). */

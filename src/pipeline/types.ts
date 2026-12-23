@@ -103,9 +103,9 @@ import type { LoadStatus } from "@/core/engine/strain";
  * nights once.
  * 40: one max HR for both engines, as of the day scored (src/core/engine/maxHr.ts, docs/adr/0002): the person's own, else
  * 208 − 0.7 × their age that day, raised to the highest their workouts had shown by then, in place of 220 − age for the
- * engine and today's value for every day. A day without Fitbit's resting HR takes Pulse's estimate moved onto Fitbit's
- * scale by the usual gap between the two, and none until 5 days show it (restingHr.ts dayRestingHr). A night whose skin
- * temperature has no baseline has no deviation; it read as 34 °C above usual, cost Recovery and widened the normal range.
+ * engine and today's value for every day. A day without Fitbit's resting HR takes Pulse's estimate moved up by the average
+ * gap of the last 60 nights, so it is level with its baseline (restingHr.ts dayRestingHr). A night whose skin temperature
+ * has no baseline has no deviation; it read as 34 °C above usual, cost Recovery and widened the normal range.
  */
 export const SCORING_VERSION = 40;
 

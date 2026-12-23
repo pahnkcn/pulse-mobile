@@ -168,8 +168,9 @@ reading for up to a minute, so it no longer drops once heart rate older than 30 
 
 Done 2026-12-23 (SCORING_VERSION 40): the inputs the formulas share. One max heart rate (`src/core/engine/maxHr.ts`,
 `docs/adr/0002-one-max-heart-rate-as-of-the-day.md`). A day without Fitbit's resting heart rate takes Pulse's estimate moved
-onto Fitbit's scale by the usual gap between the two, and none until 5 days show the gap (`src/pipeline/restingHr.ts`). A
-night whose skin temperature has no baseline has no deviation.
+up by the average gap between the day's value and the estimate over the last 60 nights, so it stays level with its baseline
+however often Fitbit's value comes (`src/pipeline/restingHr.ts`). A night whose skin temperature has no baseline has no
+deviation.
 
 ### Phase 5: Stress and Energy Bank
 
