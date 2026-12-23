@@ -3,10 +3,11 @@
 // (Stage1Day.engine) and the pooled baselines over the days before. They fill the same daily_scores rows the screens read, so the screens keep
 // their look. Every value for day D reads only D and earlier days.
 import type { ReasonCode } from "@/lib/reasons";
-import { addDays, daysBetween, fractionalYears, localMinutes } from "@/lib/time";
+import { addDays, daysBetween, fractionalYears } from "@/lib/time";
 import { IMPACT_METRICS, type JournalDay, type OutcomeDay, type TagImpact } from "@/core/algorithms/journalImpact";
 import { arms, effect, MIN_DAYS } from "@/core/engine/journal";
 import { type SleepPlan, sleepPlan } from "@/core/algorithms/sleepPlanner";
+import { sriDisplay, sriOf } from "@/core/algorithms/sleepRegularity";
 import type { ChargeDriver, ChargeDriverVerdict } from "@/core/scoring/drivers";
 import { band } from "@/core/scoring/recovery";
 import { type Agg, baseline, calibrated, chanMerge, mergeHist, RECOVERY_CALIBRATION_DAYS, STRESS_CALIBRATION_DAYS } from "@/core/engine/baselines";
@@ -21,7 +22,6 @@ import {
   hrDip,
   type SleepComponent,
   sleepBank,
-  sleepConsistency,
   type SleepNeed,
   sleepNeeded,
   sleepScore,
@@ -48,8 +48,6 @@ export const newEngineFold = () => ({
   asleepS: [] as number[],
   /** The day before's Daily Strain (a percent), for the need's strain term. */
   prevStrain: null as number | null,
-  /** The last 8 days' primary sleep: its day bounds and asleep spans, for Consistency. */
-  nights: [] as { dayStart: number; dayEnd: number; spans: [number, number][] | null }[],
   /** The last 30 nights' efficiency (%) and minutes to fall asleep, for tonight's need. */
   effs: [] as number[],
   lats: [] as number[],
@@ -103,15 +101,13 @@ export type EngineSleep = {
   components: Record<SleepComponent, number | null>;
   need: SleepNeed;
   bankMin: number;
-  consistency: number | null;
   sleepingHr: number | null;
-  /** Seconds asleep today (main sleep and naps), and the main sleep's asleep spans, for the fold. */
+  /** Seconds asleep today (main sleep and naps), for the fold. */
   asleepS: number;
-  spans: [number, number][] | null;
 };
 
-/** The Sleep family for day D: score, need, bank and consistency. */
-export function scoreEngineSleep(f: Fold, d: Day, inputs: Inputs, opts: PipelineOptions, tz: string): EngineSleep {
+/** The Sleep family for day D: score, need and bank. */
+export function scoreEngineSleep(f: Fold, d: Day, inputs: Inputs, opts: PipelineOptions): EngineSleep {
   const e = f.engine;
   const goal = goalHours(opts);
   const previousBank = sleepBank(e.asleepS, goal);
@@ -126,37 +122,21 @@ export function scoreEngineSleep(f: Fold, d: Day, inputs: Inputs, opts: Pipeline
   const asleepToday = sums.asleep + d.naps.reduce((a, n) => a + n.asleepMin * 60, 0);
   const bankMin = sleepBank([...e.asleepS, asleepToday], goal);
 
-  // Consistency: the up-to-7 most recent days (D included) with a primary sleep, each painted with its own night and
-  // the night of the included day before it, as local clock minutes.
-  const spans: [number, number][] | null = d.mainSession ? segs.filter((g) => g.stage !== "awake").map((g) => [g.startTs, g.endTs]) : null;
-  const nights = [...e.nights, { dayStart: d.start, dayEnd: d.end, spans }].slice(-8);
-  const withSleep = nights.slice(1).filter((n) => n.spans);
-  const anchor = nights[0].spans ? nights[0] : null;
-  const paint = (n: (typeof nights)[number], from: (typeof nights)[number] | null): [number, number][] =>
-    [...(from?.spans ?? []), ...n.spans!].flatMap(([s, t]): [number, number][] => {
-      const a = Math.max(s, n.dayStart);
-      const b = Math.min(t, n.dayEnd);
-      if (!(a < b)) return [];
-      const m0 = localMinutes(a - (a % 60), tz);
-      const m1 = b === n.dayEnd ? 1440 : localMinutes(b - (b % 60), tz);
-      return m1 > m0 ? [[m0, m1]] : [];
-    });
-  const consistency = sleepConsistency(withSleep.map((n, i) => paint(n, i === 0 ? anchor : withSleep[i - 1])));
-
   const comp = (k: SleepComponent) => r?.components[k]?.input ?? null;
   return {
     score: r?.score ?? null,
     components: { asleep: comp("asleep"), deep: comp("deep"), rem: comp("rem"), hrDip: comp("hrDip"), efficiency: comp("efficiency"), continuity: comp("continuity") },
     need,
     bankMin,
-    consistency,
     sleepingHr,
     asleepS: asleepToday,
-    spans,
   };
 }
 
-/** The Sleep row with the engine's values in place of halo's: score, need, bank (as debt) and consistency. */
+/**
+ * The Sleep row with the engine's values in place of halo's: score, need and bank (as debt). Sleep Consistency is the Sleep
+ * Regularity Index over the 7 nights ending on D (scores.ts sleepRegularity), shown on 0-100.
+ */
 export function engineSleepRow(row: SleepRow, s: EngineSleep): SleepRow {
   const r2 = (x: number | null) => (x == null ? null : roundHalfAway(x, 2));
   return {
@@ -169,7 +149,7 @@ export function engineSleepRow(row: SleepRow, s: EngineSleep): SleepRow {
     needMin: roundHalfAway(s.need.needS / 60, 1),
     debtMin: roundHalfAway(Math.max(0, -s.bankMin), 1),
     bankMin: roundHalfAway(s.bankMin, 1),
-    consistency: s.consistency == null ? null : roundHalfAway(s.consistency, 1),
+    consistency: row.sri == null ? null : roundHalfAway(sriDisplay(row.sri), 1),
   };
 }
 
@@ -300,7 +280,6 @@ export function foldEngineDay(f: Fold, d: Day, s: EngineSleep, strain: number | 
   }, 60);
   push(e.asleepS, s.asleepS, 7);
   e.prevStrain = strain;
-  push(e.nights, { dayStart: d.start, dayEnd: d.end, spans: s.spans }, 8);
   if (d.main) {
     push(e.effs, d.main.efficiency * 100, 30);
     if (d.main.latencyMin != null) push(e.lats, d.main.latencyMin, 30);
@@ -628,7 +607,8 @@ function foldPulseAgeDay(f: Fold, d: Day, s: EngineSleep, data: Data) {
     {
       day: {
         sleepHours: d.mainSession ? s.asleepS / 3600 : null,
-        sri: s.consistency,
+        // Last night against the night before: averaged over the window, each pair of nights counts once.
+        sri: f.sriPair == null ? null : sriOf(f.sriPair.same, f.sriPair.pairs),
         steps: d.dm?.steps ?? null,
         zone13Min: z ? (z[2] + z[3]) / 60 : null,
         zone45Min: z ? (z[4] + z[5]) / 60 : null,

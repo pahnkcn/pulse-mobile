@@ -195,11 +195,11 @@ function nightOf(main: Session, segments: Segment[] | undefined): NonNullable<Sl
 
 // ── Sleep ────────────────────────────────────────────────────────────────────
 
-export function scoreSleep(data: Data, inputs: Inputs, f: Fold, d: Day, tz: string): SleepRow {
+export function scoreSleep(data: Data, f: Fold, d: Day, tz: string): SleepRow {
   const { day, main, naps, mainSession } = d;
   const recentNights = f.nights.slice(-28).map((n) => n.hours);
   const needHours = personalizedNeedHours(recentNights, d.age.whole);
-  const { sri, newest, consistency } = sleepRegularity(data, inputs.cached, day, tz);
+  const { sri, newest, consistency } = sleepRegularity(data, day, tz);
   f.sriPair = newest;
   // The night is scored against its full need, as the planner made it the evening before (baseline + strain + debt −
   // naps, WHOOP's Hours vs Needed); the first night, without a plan, against the baseline.
@@ -240,22 +240,19 @@ export function scoreSleep(data: Data, inputs: Inputs, f: Fold, d: Day, tz: stri
  * newest pair (last night against the night before), which Pulse Age pools over its own window, each pair once; and
  * WHOOP-style Sleep Consistency (sleepRegularity.ts): the last 24 hours, noon to noon, against each of the 4 before.
  */
-function sleepRegularity(data: Data, cached: Map<string, Cached>, day: string, tz: string): { sri: number | null; newest: SriPair | null; consistency: number | null } {
+function sleepRegularity(data: Data, day: string, tz: string): { sri: number | null; newest: SriPair | null; consistency: number | null } {
   const noon = (d: string) => localMidnight(d, tz) + 12 * 3600;
   const windowStart = noon(addDays(day, -7));
   const sessions: { start: number; end: number }[] = [];
   for (let k = -7; k <= 0; k++) {
     for (const s of data.sessionsByDay.get(addDays(day, k)) ?? []) sessions.push({ start: s.startTs, end: s.endTs });
   }
-  // A period is covered when the band was worn for at least half of it, and (mobile) some sleep was recorded in it: with
-  // heart rate but no sleep sessions (sleep not shared to Health Connect) every minute read as awake on both days, a
-  // "perfectly regular" SRI of 100 that Pulse Age then credited.
-  const covered = Array.from({ length: 7 }, (_, k) => {
-    const pm = cached.get(addDays(day, k - 7))?.s1.hrMinutesPm ?? 0;
-    const am = cached.get(addDays(day, k - 6))?.s1.hrMinutesAm ?? 0;
-    const from = windowStart + k * 86_400;
-    return pm + am >= 720 && sessions.some((s) => s.end > from && s.start < from + 86_400);
-  });
+  // (mobile) A period counts when its night was recorded: the middle of a main sleep falls in it. Any sleep won't do: after
+  // a nap, a night off the wrist read as awake throughout. No heart-rate minimum either: a band worn only to bed never
+  // reached halo's 720 minutes. With no sleep shared to Health Connect there is no value, not a "perfectly regular" 100.
+  // ponytail: a nap that is its day's only sleep is its main one, so it covers the next night even if that is missing too.
+  const nights = Array.from({ length: 8 }, (_, k) => data.mainOf.get(addDays(day, k - 7)));
+  const covered = Array.from({ length: 7 }, (_, k) => nights.some((n) => n && Math.floor(((n.startTs + n.endTs) / 2 - windowStart) / 86_400) === k));
   const pairs = sriPairs(sessions, windowStart, covered);
   const all = poolPairs(pairs);
   // The last 5 of the 7 periods: the last 24 hours and the 4 before it.

@@ -382,11 +382,12 @@
     "summary": "How closely the times you are asleep repeat from day to day.",
     "s0Title": "What goes in",
     "s0R0Term": "Sleep sessions",
-    "s0R0Detail": "Main sleeps and naps, minute by minute, for up to the last 7 days.",
+    "s0R0Detail": "Main sleeps and naps, minute by minute, over the last 7 nights.",
     "s1Title": "How it is weighted",
-    "s1P0": "Pulse lays each day’s asleep minutes on the 1,440 minutes of the clock and checks, minute by minute, how many pairs of days agree: both asleep or both awake. The share that agree is the score, from 0 to 100: 100 means the same sleep times every day.",
+    "s1P0": "Pulse compares each minute with the same minute 24 hours later: asleep at both, awake at both, or different. The result is the Sleep Regularity Index: 100 means the same sleep times every day, 0 means no pattern. Below 0 shows as 0.",
     "s1P1": "It is one of the inputs to Pulse Age.",
     "s2Title": "What the bands mean",
+    "s2P0": "In a study of about 61,000 adults, half scored above 81 and the least regular fifth scored below 72 (Windred 2024).",
     "s2R0Term": "80-100%",
     "s2R0Detail": "Optimal",
     "s2R1Term": "70-79%",
@@ -394,7 +395,7 @@
     "s2R2Term": "0-69%",
     "s2R2Detail": "Poor",
     "s3Title": "Limits",
-    "s3P0": "It needs at least 2 days with sleep in the window; otherwise there is no value. It rewards timing, not duration: two nights two hours late lower it even with the same total sleep. Fitbit’s sleep sessions leave out brief wakes, so this reads somewhat higher than a lab measure."
+    "s3P0": "It needs two nights in a row; otherwise there is no value. It rewards timing, not duration: two nights two hours late lower it even with the same total sleep. Time awake during the night counts as asleep, so this reads somewhat higher than a lab measure."
   },
   "trainingLoad": {
     "name": "Training Load",

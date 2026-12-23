@@ -382,11 +382,12 @@
     "summary": "O quanto os horários em que você dorme se repetem de um dia para o outro.",
     "s0Title": "O que entra",
     "s0R0Term": "Sessões de sono",
-    "s0R0Detail": "Sonos principais e cochilos, minuto a minuto, dos últimos 7 dias no máximo.",
+    "s0R0Detail": "Sonos principais e cochilos, minuto a minuto, das últimas 7 noites.",
     "s1Title": "Como é ponderado",
-    "s1P0": "O Pulse coloca os minutos dormindo de cada dia sobre os 1.440 minutos do relógio e verifica, minuto a minuto, quantos pares de dias coincidem: ambos dormindo ou ambos acordados. A parte que coincide é a pontuação, de 0 a 100: 100 significa os mesmos horários de sono todo dia.",
+    "s1P0": "O Pulse compara cada minuto com o mesmo minuto 24 horas depois: dormindo nos dois, acordado nos dois ou diferente. O resultado é o Sleep Regularity Index: 100 significa os mesmos horários de sono todo dia, 0 significa nenhum padrão. Abaixo de 0 aparece como 0.",
     "s1P1": "É um dos indicadores do Pulse Age.",
     "s2Title": "O que significam as faixas",
+    "s2P0": "Em um estudo com cerca de 61.000 adultos, metade ficou acima de 81 e o quinto menos regular ficou abaixo de 72 (Windred 2024).",
     "s2R0Term": "80-100%",
     "s2R0Detail": "Ideal",
     "s2R1Term": "70-79%",
@@ -394,7 +395,7 @@
     "s2R2Term": "0-69%",
     "s2R2Detail": "Ruim",
     "s3Title": "Limites",
-    "s3P0": "Precisa de pelo menos 2 dias com sono na janela; senão não há valor. A pontuação valoriza o horário, não a duração: duas noites com duas horas de atraso a reduzem mesmo com o mesmo total de sono. As sessões de sono do Fitbit deixam de fora despertares breves, então este valor sai um pouco mais alto do que uma medição de laboratório."
+    "s3P0": "Precisa de duas noites seguidas; senão não há valor. A pontuação valoriza o horário, não a duração: duas noites com duas horas de atraso a reduzem mesmo com o mesmo total de sono. O tempo acordado durante a noite conta como sono, então este valor sai um pouco mais alto do que uma medição de laboratório."
   },
   "trainingLoad": {
     "name": "Training Load",

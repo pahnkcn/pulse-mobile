@@ -12,8 +12,8 @@ export function wall(s: number, tz: string): { day: string; time: string; asUtc:
   return { day: iso.slice(0, 10), time: iso.slice(11, 19), asUtc };
 }
 
-// wall() runs for every step minute, interval record and nightly reading a sync maps, and for both ends of every sleep
-// stage in stage 2's sleep consistency: hundreds of thousands of times on a first import. Intl's formatToParts is slow (under Hermes most of all), so the zone's offset is read from Intl
+// wall() runs for every step minute, interval record and nightly reading a sync maps: hundreds of thousands of times on a
+// first import. Intl's formatToParts is slow (under Hermes most of all), so the zone's offset is read from Intl
 // once per UTC hour and the wall time is worked out from it. An hour whose first and last second have the same offset
 // has it throughout (a zone changes its offset at most once in an hour); an hour with a change in it is read from Intl
 // instant by instant, so every result is the one Intl gives.
