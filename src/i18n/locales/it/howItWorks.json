@@ -395,7 +395,7 @@
     "s2R2Term": "0-69%",
     "s2R2Detail": "Scarso",
     "s3Title": "Limiti",
-    "s3P0": "Richiede due notti di fila, con la fascia indossata per almeno metà della giornata intorno a ciascuna; altrimenti non c’è valore. Premia gli orari, non la durata: due notti con due ore di ritardo lo abbassano anche con lo stesso sonno totale."
+    "s3P0": "Richiede due notti di fila; altrimenti non c’è valore. Premia gli orari, non la durata: due notti con due ore di ritardo lo abbassano anche con lo stesso sonno totale. Il tempo che passi sveglio durante la notte conta come sonno, quindi risulta un po’ più alto di una misura di laboratorio."
   },
   "trainingLoad": {
     "name": "Training Load",

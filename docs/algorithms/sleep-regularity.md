@@ -14,8 +14,7 @@ its coverage), `engineSleepRow` in `src/pipeline/engine.ts` (what the screens re
 ```mermaid
 flowchart LR
   S[Sleep sessions: main sleeps and naps] --> P[7 periods, local noon to noon, ending on the day]
-  H[Minutes with heart rate] --> C{720 or more in the period,<br>and some sleep in it?}
-  P --> C
+  P --> C{The middle of a main<br>sleep in the period?}
   C -->|both periods of a pair| M[Compare each minute with 24 h later]
   M --> R[Up to 6 pairs pooled: Sleep Consistency]
   M --> N[Newest pair: Pulse Age]
@@ -26,10 +25,14 @@ flowchart LR
 - **Noon to noon.** A night belongs to the day you wake up on, so a period that starts at noon holds the whole night. The
   measure before version 39 laid each night on its own midnight-to-midnight day, which dropped every minute asleep before
   midnight: 19:00 one night and 23:59 the next, up at 07:00, read 100. It reads 58.5 now.
-- **Coverage.** A period counts with heart rate in at least 720 of its minutes and some sleep in it. Without that rule a day
-  with heart rate and no recorded sleep read as awake throughout, a perfectly regular 100. A pair needs both of its periods,
-  so a band worn only overnight gives no value, and neither does heart rate that arrives less often than every two minutes.
+- **Coverage.** A period counts when its night was recorded: the middle of a main sleep falls in it. A pair needs both of
+  its periods, so it takes two nights in a row. A nap does not make a period count: with the band off that night, the whole
+  night would read as awake. Heart rate does not decide either: halo asks for 720 minutes of it, which a band worn only to
+  bed never reaches.
 - **Naps count** as sleep.
+- **Time awake during the night counts as asleep:** a session counts from its start to its end. On the 180-day demo seed that
+  reads 2.1 points higher on average (7.7 at most) than the asleep stages alone. The study behind the marks below did count
+  wakes.
 
 ## Pulse Age
 

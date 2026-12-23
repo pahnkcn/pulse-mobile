@@ -395,7 +395,7 @@
     "s2R2Term": "0-69%",
     "s2R2Detail": "Ruim",
     "s3Title": "Limites",
-    "s3P0": "Precisa de duas noites seguidas, com a pulseira usada por pelo menos metade do dia em torno de cada uma; senão não há valor. A pontuação valoriza o horário, não a duração: duas noites com duas horas de atraso a reduzem mesmo com o mesmo total de sono."
+    "s3P0": "Precisa de duas noites seguidas; senão não há valor. A pontuação valoriza o horário, não a duração: duas noites com duas horas de atraso a reduzem mesmo com o mesmo total de sono. O tempo acordado durante a noite conta como sono, então este valor sai um pouco mais alto do que uma medição de laboratório."
   },
   "trainingLoad": {
     "name": "Training Load",

@@ -395,7 +395,7 @@
     "s2R2Term": "0-69%",
     "s2R2Detail": "Poor",
     "s3Title": "Limits",
-    "s3P0": "It needs two nights in a row, with the band worn for at least half the day around each; otherwise there is no value. It rewards timing, not duration: two nights two hours late lower it even with the same total sleep."
+    "s3P0": "It needs two nights in a row; otherwise there is no value. It rewards timing, not duration: two nights two hours late lower it even with the same total sleep. Time awake during the night counts as asleep, so this reads somewhat higher than a lab measure."
   },
   "trainingLoad": {
     "name": "Training Load",

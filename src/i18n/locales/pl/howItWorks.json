@@ -395,7 +395,7 @@
     "s2R2Term": "0-69%",
     "s2R2Detail": "Słaby",
     "s3Title": "Ograniczenia",
-    "s3P0": "Potrzebuje dwóch nocy z rzędu, z opaską noszoną przez co najmniej pół doby wokół każdej z nich; w przeciwnym razie nie ma wartości. Nagradza porę, nie długość: dwie noce spóźnione o dwie godziny obniżają go przy tej samej łącznej ilości snu."
+    "s3P0": "Potrzebuje dwóch nocy z rzędu; w przeciwnym razie nie ma wartości. Nagradza porę, nie długość: dwie noce spóźnione o dwie godziny obniżają go przy tej samej łącznej ilości snu. Czas czuwania w nocy liczy się jako sen, więc wynik wypada nieco wyżej niż pomiar laboratoryjny."
   },
   "trainingLoad": {
     "name": "Training Load",

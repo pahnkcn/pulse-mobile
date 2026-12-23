@@ -395,7 +395,7 @@
     "s2R2Term": "0-69%",
     "s2R2Detail": "Schlecht",
     "s3Title": "Grenzen",
-    "s3P0": "Er braucht zwei Nächte in Folge, und das Band muss rund um jede davon mindestens den halben Tag getragen werden; sonst gibt es keinen Wert. Er belohnt das Timing, nicht die Dauer: Zwei Nächte, die zwei Stunden zu spät liegen, senken ihn auch bei gleicher Gesamtschlafzeit."
+    "s3P0": "Er braucht zwei Nächte in Folge; sonst gibt es keinen Wert. Er belohnt das Timing, nicht die Dauer: Zwei Nächte, die zwei Stunden zu spät liegen, senken ihn auch bei gleicher Gesamtschlafzeit. Wachzeiten in der Nacht zählen als Schlaf, daher liest er sich etwas höher als eine Labormessung."
   },
   "trainingLoad": {
     "name": "Training Load",

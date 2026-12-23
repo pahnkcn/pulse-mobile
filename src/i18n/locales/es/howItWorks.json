@@ -395,7 +395,7 @@
     "s2R2Term": "0-69%",
     "s2R2Detail": "Deficiente",
     "s3Title": "Límites",
-    "s3P0": "Necesita dos noches seguidas, con la pulsera puesta al menos la mitad del día en torno a cada una; si no, no hay valor. Premia el horario, no la duración: dos noches con dos horas de retraso la bajan aunque el sueño total sea el mismo."
+    "s3P0": "Necesita dos noches seguidas; si no, no hay valor. Premia el horario, no la duración: dos noches con dos horas de retraso la bajan aunque el sueño total sea el mismo. El tiempo que pasas despierto durante la noche cuenta como sueño, así que sale algo más alta que una medición de laboratorio."
   },
   "trainingLoad": {
     "name": "Training Load",

@@ -97,8 +97,9 @@ import type { LoadStatus } from "@/core/engine/strain";
  * Effect holds a reading for up to a minute, so it no longer drops once a workout's heart rate is kept per minute.
  * 39: Sleep Consistency is the Sleep Regularity Index over the 7 nights ending on the day (sleepRegularity in scores.ts),
  * in place of the engine's minute-by-minute agreement over local midnight-to-midnight days, which dropped every minute
- * asleep before midnight (19:00 one night and 23:59 the next read 100). Pulse Age reads each night against the one before,
- * so its window counts each pair of nights once.
+ * asleep before midnight (19:00 one night and 23:59 the next read 100). A night counts when its main sleep was recorded,
+ * whatever the heart rate around it. Pulse Age reads each night against the one before, so its window counts each pair of
+ * nights once.
  */
 export const SCORING_VERSION = 39;
 
