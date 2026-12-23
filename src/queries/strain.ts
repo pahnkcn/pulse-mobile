@@ -91,6 +91,7 @@ export async function getStrain(day: string, ctx: QueryCtx): Promise<StrainVM> {
   // Today's calories and workouts are running totals: drawn faded, like a provisional score.
   const soFar = (r: DayRow) => isToday && r.day === day;
   const workoutMin = workoutMinutes(exs);
+  const maxHr = row?.s1?.maxHr ?? (await maxHrOf(ctx, day));
   const workoutKcal = new Map<string, number>();
   for (const e of exs) if (finite(e.calories)) workoutKcal.set(e.day, (workoutKcal.get(e.day) ?? 0) + e.calories);
 
@@ -104,8 +105,8 @@ export async function getStrain(day: string, ctx: QueryCtx): Promise<StrainVM> {
     coach: coach(strain, target.value, row),
     hr: hrChartOf(ctx, row, day, isToday, hrSeries, exs.filter((e) => e.day === day)),
     zones: zoneRows(row),
-    maxHr: row?.s1?.maxHr ?? maxHrOf(ctx),
-    zoneNote: dayZoneNote(row, ctx),
+    maxHr,
+    zoneNote: dayZoneNote(row, maxHr),
     activities: exs.filter((e) => e.day === day).map((e) => activityItem(e, row)).sort((a, b) => b.start - a.start),
     trend: { points: pts, target: target.value ? [target.value.low, target.value.high] : null },
     calories: calorieSplit(rows, day, soFar, 30, workoutKcal),
@@ -155,16 +156,16 @@ export function coach(strain: Metric<number>, target: { low: number; high: numbe
 export const zoneBounds = (lower: number[]): ZoneRow[] =>
   lower.map((min, i) => ({ zone: i + 1, label: i18n.t("ui:zones.zone", { n: i + 1 }), min: Math.ceil(min), max: i < lower.length - 1 ? Math.ceil(lower[i + 1]) - 1 : null, seconds: 0 }));
 
-/** How the zones are set, under the zone rows. */
-export const zoneNote = (row: DayRow | undefined, ctx: QueryCtx) =>
-  row?.s1?.engine?.strain?.zones ? i18n.t("strain:zoneNoteOwn") : i18n.t("strain:zoneNote", { maxHr: row?.s1?.maxHr ?? maxHrOf(ctx) });
+/** How the zones are set, under the zone rows. `maxHr`: the day's, as the row stores it (maxHrOf without one). */
+export const zoneNote = (row: DayRow | undefined, maxHr: number) =>
+  row?.s1?.engine?.strain?.zones ? i18n.t("strain:zoneNoteOwn") : i18n.t("strain:zoneNote", { maxHr });
 
 /** The same for a whole day, with the pulse a minute outside workouts counts from (src/core/engine/dayLedger.ts). */
-export function dayZoneNote(row: DayRow | undefined, ctx: QueryCtx): string {
+export function dayZoneNote(row: DayRow | undefined, maxHr: number): string {
   const line = row?.s1?.engine?.strain?.line;
-  if (line == null) return zoneNote(row, ctx);
+  if (line == null) return zoneNote(row, maxHr);
   const fromZone1 = line <= row!.s1!.zoneLower[0];
-  return `${zoneNote(row, ctx)} ${fromZone1 ? i18n.t("strain:workLineZone1", { line }) : i18n.t("strain:workLine", { line, above: WORK_ABOVE_SITTING_BPM })}`;
+  return `${zoneNote(row, maxHr)} ${fromZone1 ? i18n.t("strain:workLineZone1", { line }) : i18n.t("strain:workLine", { line, above: WORK_ABOVE_SITTING_BPM })}`;
 }
 
 /** Time in zones, of the day or of one `workout` in it. */

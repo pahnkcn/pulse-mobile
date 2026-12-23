@@ -2,10 +2,10 @@
 // The phone has no server, account or Google grant: the data source's live state (Health Connect permissions, the sync
 // run) lives in the app state and the screens read it there; these queries read the Store.
 import { wholeYears } from "@/lib/time";
-import { LEARNED_MAX_HR_KEY, resolveMaxHr } from "@/pipeline";
+import { estimatedMaxHr } from "@/core/engine/maxHr";
 import { SCORING_VERSION } from "@/pipeline/types";
 import { bpHistory } from "./bloodPressure";
-import { finite, firstDay, loadDays, type QueryCtx, todayOf } from "./common";
+import { finite, firstDay, loadDays, maxHrOf, type QueryCtx, todayOf } from "./common";
 import { latestReport } from "./home";
 import { tagRows } from "./journal";
 import { TREND_METRICS } from "./trends";
@@ -27,16 +27,15 @@ export async function getSettings(ctx: QueryCtx): Promise<{ profile: SettingsPro
   const p = ctx.profile;
   const today = todayOf(ctx);
   const age = wholeYears(p.birthDate, today);
-  // The pipeline's max HR: the profile's own, else Tanaka's raised to the one learned from workouts (pipeline/index.ts).
-  const learned = p.maxHr ? null : ((await ctx.store.dailyValues({ from: "latest", to: "latest" })).find((v) => v.key === LEARNED_MAX_HR_KEY)?.value ?? null);
-  const maxHr = resolveMaxHr(p, today, learned);
+  // The max HR today is scored on: the profile's own, else the age formula's raised to the one learned from workouts.
+  const maxHr = await maxHrOf(ctx);
   return {
     profile: {
       birthDate: p.birthDate,
       age,
       sex: p.sex,
       maxHr,
-      maxHrSource: p.maxHr ? "set" : learned != null && learned >= maxHr ? "learned" : "estimated",
+      maxHrSource: p.maxHr ? "set" : maxHr > estimatedMaxHr(p.birthDate, today) ? "learned" : "estimated",
       timeZone: ctx.timeZone,
       heightCm: p.heightCm,
       waistCm: p.waistCm ?? null,

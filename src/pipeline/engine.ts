@@ -32,6 +32,7 @@ import {
 import { loadConfidence, loadStatus, loadStep, STRENGTH_TYPES, targetBase, targetRange } from "@/core/engine/strain";
 import { cdfOf, displayStress, gapFill, HRV_LOOKBACK_S, SLOT_S, type SlotContext, slotContext, slotHr, slotsOf, slotStress, stressLevel } from "@/core/engine/stress";
 import { type Data, touching } from "./data";
+import { RHR_GAP_DAYS } from "./restingHr";
 import type { Day, Fold, Inputs, scorePlanner } from "./scores";
 import type { BaselineSummary, CardioLoadRow, EnergyBankRow, HealthMonitorRow, HealthspanRow, PipelineOptions, RecoveryRow, SleepPlannerRow, SleepRow, StrainTargetRow, StressRow } from "./types";
 
@@ -44,6 +45,8 @@ type DayAggRow = { restingHRV: Agg | null; averageHRV: Agg | null; restingHR: Ag
 /** The engine's part of the stage-2 fold: plain arrays (the checkpoint clones it), bounded in length. */
 export const newEngineFold = () => ({
   aggs: [] as DayAggRow[],
+  /** The day's resting HR minus Pulse's estimate, on the last nights with an estimate (restingHr.ts dayRestingHr). */
+  rhrGaps: [] as number[],
   /** Seconds asleep (main sleep and naps) per day, the last 7, for the bank. */
   asleepS: [] as number[],
   /** The day before's Daily Strain (a percent), for the need's strain term. */
@@ -213,8 +216,8 @@ export function scoreEngineRecovery(f: Fold, d: Day, sleep: EngineSleep): Recove
   };
 }
 
-/** Last night's skin-temperature delta, °C: Health Connect's nightly reading against its own baseline (fix 10). */
-const tempDelta = (d: Day) => (d.dm?.nightlyTempC == null ? null : d.dm.nightlyTempC - (d.dm.tempBaselineC ?? 0));
+/** Last night's skin-temperature delta, °C: Health Connect's nightly reading against its own baseline (fix 10); null without one. */
+const tempDelta = (d: Day) => (d.dm?.nightlyTempC == null || d.dm.tempBaselineC == null ? null : d.dm.nightlyTempC - d.dm.tempBaselineC);
 
 /**
  * "What shaped it": each term's points against that term at its baseline (HRV, resting HR and respiratory rate at z = 0,
@@ -278,6 +281,7 @@ export function foldEngineDay(f: Fold, d: Day, s: EngineSleep, strain: number | 
     resp: d.dm?.respBpm == null ? null : { avg: d.dm.respBpm, sd: 0, count: 1 },
     temp: temp == null ? null : { avg: temp, sd: 0, count: 1 },
   }, 60);
+  if (d.rhr != null && d.cache.sessionRhr != null) push(e.rhrGaps, d.rhr - d.cache.sessionRhr, RHR_GAP_DAYS);
   push(e.asleepS, s.asleepS, 7);
   e.prevStrain = strain;
   if (d.main) {

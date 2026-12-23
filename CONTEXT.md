@@ -10,6 +10,10 @@ Pulse Mobile turns one person's heart rate, steps and sleep, kept on their phone
 How hard a person worked on a day, as a percent: their recorded workouts, the waking minutes their pulse reached the work line, and the steps of the minutes neither of those counts. A day spent sitting reads low for everyone, whatever their age.
 _Avoid_: Daily Strain, Effort (the older engine's score)
 
+**Max heart rate**:
+The fastest a person's heart can beat, as it stood on the day being scored: the figure they set themselves, else an estimate from their age that day, raised to the highest their recorded workouts had shown by then. Every zone, on every screen and in every score, is a share of this one figure.
+_Avoid_: Peak heart rate (the highest reading of one workout), 220 − age
+
 **Sitting pulse**:
 A person's own usual heart rate while awake and still, learned from earlier days. It is higher than their resting heart rate, the lowest their body settles to.
 _Avoid_: Waking floor, resting heart rate, normal pulse

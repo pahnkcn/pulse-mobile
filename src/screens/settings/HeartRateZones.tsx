@@ -1,14 +1,13 @@
-// Settings › Profile, heart-rate zones (reference study, strain-load.md § Zone settings derivation): 50 to 90 % of the
-// engine's max heart rate, or the person's own lower bounds in bpm (the study's manual method). Strain is scored on them,
-// so saving rescores the whole history, as a new max heart rate does (src/state/app.ts saveProfile, stage 1's key).
+// Settings › Profile, heart-rate zones (reference study, strain-load.md § Zone settings derivation): 50 to 90 % of
+// `maxHr`, the one the profile card above shows (src/queries/settings.ts), or the person's own lower bounds in bpm (the
+// study's manual method). Strain is scored on them, so saving rescores the whole history, as a new max heart rate does
+// (src/state/app.ts saveProfile, stage 1's key).
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { ZONE_BPM, zoneBoundsError, zonesOf } from "@/core/engine/strain";
 import type { Profile } from "@/data/types";
 import { i18n } from "@/i18n/config";
-import { useShellCalendar } from "@/ui/shells/ShellStatus";
-import { engineMaxHr } from "@/pipeline";
 import { saveProfile, useApp } from "@/state/app";
 import { SectionShell } from "@/ui/shells/SectionShell";
 import { Text } from "@/ui/Text";
@@ -64,13 +63,11 @@ function OwnZones({ profile, start, maxHr }: { profile: Profile; start: readonly
   );
 }
 
-export function HeartRateZones() {
+export function HeartRateZones({ maxHr }: { maxHr: number }) {
   const { t } = useTranslation("settings");
   const profile = useApp((a) => a.profile);
   const [method, setMethod] = useState<Method | null>(null);
-  const { today } = useShellCalendar();
   if (!profile) return null;
-  const maxHr = engineMaxHr(profile, today);
   const auto = zonesOf(maxHr).lowest;
   const own = profile.hrZones ?? null;
   const shown = method ?? (own ? "own" : "automatic");

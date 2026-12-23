@@ -27,7 +27,7 @@ export function groupBy<T>(xs: T[], key: (x: T) => string) {
 /** Bytewise text order (Postgres `collate "C"`, SQLite's default): session and exercise order feeds stage 1's keys and the naps list. */
 export const byteOrder = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
-export async function load(store: Store, { timeZone: tz }: PipelineOptions) {
+export async function load(store: Store, { timeZone: tz }: Pick<PipelineOptions, "timeZone">) {
   const [metricRows, sessionRows, exerciseRows, hrSpan, bpRows] = await Promise.all([
     metricsWithLoggedBody(store),
     store.allSessions(),

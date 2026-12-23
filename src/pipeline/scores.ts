@@ -5,6 +5,7 @@
 import type { ReasonCode } from "@/lib/reasons";
 import { addDays, fractionalYears, localMidnight, localMinutes, wholeYears } from "@/lib/time";
 import { spanMinutes } from "@/core/engine/context";
+import { maxHrOn } from "@/core/engine/maxHr";
 import { forecast as recoveryForecast } from "@/core/scoring/forecast";
 import { evaluateWithTrainingLoad, type ReadinessDay } from "@/core/scoring/readiness";
 import { creditedSleepMin, hypnogramMetrics, ledger, minNeedNights, personalizedNeedHours, sleepPerformance, sleepPerformanceParts } from "@/core/scoring/sleep";
@@ -111,9 +112,9 @@ export const newFold = () => ({
   engine: newEngineFold(),
 });
 
-/** One day's inputs. */
+/** One day's inputs. `rhrGaps`: the fold's, from the days before (restingHr.ts dayRestingHr). */
 export type Day = ReturnType<typeof dayOf>;
-export function dayOf(data: Data, inputs: Inputs, day: string, opts: PipelineOptions) {
+export function dayOf(data: Data, inputs: Inputs, day: string, opts: PipelineOptions, rhrGaps: readonly number[]) {
   const cache = inputs.cached.get(day)!;
   const mainSession = data.mainOf.get(day);
   const main = mainSession ? nightOf(mainSession, inputs.segments.get(mainSession.id)) : null;
@@ -129,7 +130,7 @@ export function dayOf(data: Data, inputs: Inputs, day: string, opts: PipelineOpt
     start: data.dayStart(day),
     end: data.dayStart(addDays(day, 1)),
     dm: data.metrics.get(day),
-    rhr: dayRestingHr(data.metrics.get(day)?.rhrBpm, cache.sessionRhr),
+    rhr: dayRestingHr(data.metrics.get(day)?.rhrBpm, cache.sessionRhr, rhrGaps),
     cache,
     s1: cache.s1,
     worn: cache.s1.hrCount > 0,
@@ -624,7 +625,7 @@ export function scoreHealthspan(data: Data, f: Fold, d: Day, sleep: SleepRow, op
   const fitnessEstimate = fitnessEstimateOf(f.fitnessDays.slice(-7), {
     age: d.age.years,
     sex: opts.profile.sex,
-    maxHr: opts.profile.maxHr,
+    maxHr: maxHrOn(opts.profile, day),
     waistCm: opts.profile.waistCm ?? null,
   });
   row.vo2maxEstimated = fitnessEstimate?.vo2max ?? null;

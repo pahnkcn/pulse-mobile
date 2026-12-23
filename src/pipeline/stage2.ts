@@ -97,7 +97,7 @@ export async function stage2(store: Store, data: Data, opts: PipelineOptions, on
         if (hr) hrSeries.set(d, hr);
       }
     }
-    const d = dayOf(data, inputs, day, opts);
+    const d = dayOf(data, inputs, day, opts, f.engine.rhrGaps);
     // The Pulse engine's Sleep and Recovery (engine.ts) on the rows halo's scorers shape.
     const engineSleep = scoreEngineSleep(f, d, inputs, opts);
     const sleep = engineSleepRow(scoreSleep(data, f, d, tz), engineSleep);

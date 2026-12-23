@@ -1,7 +1,11 @@
 // Your data's exports and Settings' profile, on the in-memory Store.
 import { describe, expect, it } from "vitest";
+import { zonesOf } from "@/core/engine/strain";
 import { MemoryStore } from "@/data/memory";
+import { seedDemo } from "@/data/seed";
 import { emptyMetrics, type Profile } from "@/data/types";
+import { runPipeline } from "@/pipeline";
+import { loadDays, maxHrOf } from "./common";
 import type { QueryCtx } from "./ctx";
 import { dailyTable, exportFile, getMore, getSettings, getYourData, journalTable, toCsv } from "./settings";
 import { TREND_METRICS } from "./trends";
@@ -63,6 +67,32 @@ describe("settings and more", () => {
     expect(vm.profile).toMatchObject({ age: 36, maxHr: 183, maxHrSource: "estimated", heightCm: 168, timeZone: "Asia/Kolkata" });
     const own = await getSettings(ctxOf(new MemoryStore(), { ...PROFILE, maxHr: 191 }));
     expect(own.profile).toMatchObject({ maxHr: 191, maxHrSource: "set" });
+  });
+
+  it("profile: the max HR learned from workouts, once it is above the estimate", async () => {
+    const store = new MemoryStore();
+    const learned = async (key: string, value: number) => {
+      await store.upsertDailyValues([{ day: "latest", key, value }]);
+      return (await getSettings(ctxOf(store))).profile;
+    };
+    expect(await learned("learned_max_hr", 178)).toMatchObject({ maxHr: 183, maxHrSource: "estimated" });
+    expect(await learned("learned_max_hr:2026-09-30", 190)).toMatchObject({ maxHr: 190, maxHrSource: "learned" });
+    // A day without a scored row reads the one that counted then.
+    expect(await maxHrOf(ctxOf(store), "2026-09-29")).toBe(183);
+  });
+
+  it("profile: the max HR shown, and the zones the page draws from it, are the ones today was scored on", async () => {
+    const store = new MemoryStore();
+    const { today, timeZone } = ctxOf(store);
+    const profile = await seedDemo(store, { today, timeZone, days: 8 });
+    await store.upsertDailyValues([{ day: "latest", key: "learned_max_hr", value: 195 }]);
+    await runPipeline(store, profile, { today });
+    const ctx = ctxOf(store, profile);
+    const shown = (await getSettings(ctx)).profile;
+    expect(shown).toMatchObject({ maxHr: 195, maxHrSource: "learned" });
+    const s1 = (await loadDays(ctx, today, today)).get(today)!.s1!;
+    expect(s1.maxHr).toBe(shown.maxHr);
+    expect(s1.zoneLower).toEqual(zonesOf(shown.maxHr).lowest); // HeartRateZones.tsx
   });
 
   it("more and your data count what is stored", async () => {

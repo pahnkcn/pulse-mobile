@@ -1,6 +1,12 @@
-// The resting-HR chain for days without Fitbit's daily value or a sleep-session estimate (mobile addition).
+// The resting-HR chain for days without Fitbit's daily value or a sleep-session estimate (mobile addition), and the day's
+// own value on one scale.
 import { describe, expect, it } from "vitest";
-import { carriedRestingHr, estimateRestingHr, resolveRestingHr } from "./restingHr";
+import { MemoryStore } from "@/data/memory";
+import { seedDemo } from "@/data/seed";
+import { addDays } from "@/lib/time";
+import { loadDays } from "@/queries/common";
+import { runPipeline } from "./index";
+import { carriedRestingHr, dayRestingHr, estimateRestingHr, resolveRestingHr } from "./restingHr";
 
 const START = 1_790_000_000 - (1_790_000_000 % 60);
 
@@ -51,6 +57,72 @@ describe("estimateRestingHr", () => {
     expect(estimateRestingHr(new Array(1440).fill(25), [], START, [])).toBeNull();
     expect(estimateRestingHr(new Array(1440).fill(125), [], START, [])).toBeNull();
     expect(estimateRestingHr([], [], START, [])).toBeNull();
+  });
+});
+
+describe("dayRestingHr", () => {
+  it("is Fitbit's value whenever there is one", () => {
+    expect(dayRestingHr(58, 52, [])).toBe(58);
+    expect(dayRestingHr(58, null, [6, 6])).toBe(58);
+    expect(dayRestingHr(null, null, [6, 6, 6, 6, 6])).toBeNull();
+  });
+  it("moves the estimate up by the average gap of the nights before, so a late value doesn't lift Recovery", () => {
+    expect(dayRestingHr(null, 52, [5, 6, 6, 7, 6])).toBe(58);
+    expect(dayRestingHr(null, 52, [5, 5, 6, 6, 5, 6])).toBe(58); // 5.5, whole bpm
+  });
+  it("keeps the plain estimate under 5 nights, and for someone whose days never carry Fitbit's value", () => {
+    expect(dayRestingHr(null, 52, [])).toBe(52);
+    expect(dayRestingHr(null, 52, [6, 6, 6, 6])).toBe(52);
+    expect(dayRestingHr(null, 52, [0, 0, 0, 0, 0])).toBe(52);
+  });
+});
+
+describe("a day whose Fitbit value is missing, through the pipeline", () => {
+  const [TODAY, TZ, DAYS] = ["2026-10-02", "Asia/Kolkata", 20];
+  /** The demo's last `days` with Fitbit's resting HR kept on `keep` days (0 the first); today's row and what the screens load. */
+  async function scored(keep: (i: number) => boolean, days = DAYS) {
+    const store = new MemoryStore();
+    const profile = await seedDemo(store, { today: TODAY, timeZone: TZ, days });
+    const fitbit = (await store.allMetrics()).find((m) => m.day === TODAY)!.rhrBpm!;
+    const kept = new Set(Array.from({ length: days }, (_, i) => i).filter(keep).map((i) => addDays(TODAY, i + 1 - days)));
+    await store.upsertMetrics((await store.allMetrics()).map((m) => (kept.has(m.day) ? m : { ...m, rhrBpm: null })));
+    await runPipeline(store, profile, { today: TODAY });
+    const row = (await store.getScores(TODAY))!;
+    const ctx = { store, profile, timeZone: TZ, today: TODAY, now: 0, sync: { lastSyncTs: null, firstDay: null, lastError: null } };
+    return { fitbit, estimate: row.sessionRhrBpm!, recovery: row.recovery!, monitor: row.health_monitor!, shown: (await loadDays(ctx, TODAY, TODAY)).get(TODAY)!.rhr };
+  }
+
+  it("scores and shows the estimate on Fitbit's scale, so Recovery stays near where Fitbit's own value puts it", async () => {
+    const [late, onTime] = [await scored((i) => i < DAYS - 1), await scored(() => true)];
+    expect(late.fitbit - late.estimate).toBeGreaterThanOrEqual(3);
+    const rhr = late.recovery.inputs.rhr!;
+    expect(Math.abs(rhr - late.fitbit)).toBeLessThanOrEqual(1);
+    expect(late.shown).toBe(rhr);
+    if (late.monitor.reason !== null) throw new Error("no health monitor");
+    expect(late.monitor.vitals.find((v) => v.key === "restingHr")?.value).toBe(rhr);
+    expect(onTime.shown).toBe(onTime.fitbit);
+    expect(Math.abs(late.recovery.value! - onTime.recovery.value!)).toBeLessThan(5);
+  });
+
+  it("still has a resting HR and a Recovery for someone who got Fitbit's value on a few days only", async () => {
+    const r = await scored((i) => i < 3);
+    expect(r.recovery.value).toBeTypeOf("number");
+    expect(r.recovery.inputs.rhr).toBeGreaterThanOrEqual(r.estimate);
+    expect(r.shown).toBe(r.recovery.inputs.rhr);
+  });
+
+  it("stays level with its baseline when Fitbit's value comes now and then: no drop in Recovery at the fifth", async () => {
+    // Every 12 days, the fifth nine days before today.
+    const rare = await scored((i) => i > 0 && i % 12 === 0, 70);
+    const never = await scored(() => false, 70);
+    expect(Math.abs(rare.recovery.value! - never.recovery.value!)).toBeLessThan(5);
+  });
+
+  it("keeps the plain estimate, and a Recovery on it, for someone whose days never carry Fitbit's", async () => {
+    const r = await scored(() => false);
+    expect(r.recovery.inputs.rhr).toBe(r.estimate);
+    expect(r.recovery.value).toBeTypeOf("number");
+    expect(r.shown).toBe(r.estimate);
   });
 });
 

@@ -22,7 +22,7 @@ export type WorkoutSetup = {
 
 /**
  * Today's resting and max heart rate as stage 1 used them for the day's Strain (so the live zones match Home's);
- * before today has a row, the newest resting HR of the week before and the profile's max. `rows` are by day.
+ * before today has a row, the newest resting HR of the week before and the max HR as of today. `rows` are by day.
  */
 export function workoutSetup(
   rows: ReadonlyMap<string, Pick<DayRow, "s1" | "strainTarget" | "recovery">>,

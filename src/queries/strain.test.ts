@@ -73,12 +73,12 @@ describe("time in zones", () => {
   it("says so in other words when that is where zone 1 starts, for own zones, and not before the day is rescored", () => {
     const withStrain = (over: object): DayRow => ({ ...row, s1: { ...row.s1!, engine: { ...row.s1!.engine!, strain: { ...row.s1!.engine!.strain!, ...over } } } });
     const zone1 = row.s1!.zoneLower[0];
-    expect(dayZoneNote(withStrain({ line: zone1 }), ctx)).toMatch(new RegExp(`Outside workouts, a minute counts from ${zone1} bpm, where zone 1 starts\\.$`));
-    expect(dayZoneNote(withStrain({ zones: [100, 120, 140, 155, 170], line: 112 }), ctx)).toBe(
+    expect(dayZoneNote(withStrain({ line: zone1 }), 183)).toMatch(new RegExp(`Outside workouts, a minute counts from ${zone1} bpm, where zone 1 starts\\.$`));
+    expect(dayZoneNote(withStrain({ zones: [100, 120, 140, 155, 170], line: 112 }), 183)).toBe(
       "Your own zones, set in Settings › Profile. Outside workouts, a minute counts from 112 bpm: 25 above your usual sitting pulse.",
     );
-    expect(dayZoneNote(withStrain({ line: undefined }), ctx)).not.toContain("Outside workouts");
-    expect(dayZoneNote(undefined, ctx)).not.toContain("Outside workouts");
+    expect(dayZoneNote(withStrain({ line: undefined }), 183)).not.toContain("Outside workouts");
+    expect(dayZoneNote(undefined, 183)).not.toContain("Outside workouts");
   });
 });
 

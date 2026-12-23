@@ -4,6 +4,7 @@
 import crypto from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { MemoryStore } from "@/data/memory";
+import { maxHrOn } from "@/core/engine/maxHr";
 import { zonesOf } from "@/core/engine/strain";
 import { addDays, localMidnight } from "@/lib/time";
 import { DEMO_PROFILE, SCENARIO, seedDemo } from "@/data/seed";
@@ -14,7 +15,6 @@ import {
   type JournalImpactRow,
   lastRun,
   type RecoveryRow,
-  resolveMaxHr,
   runPipeline,
   SCORING_VERSION,
   type SleepRow,
@@ -23,7 +23,6 @@ import {
   type StrainTargetRow,
   type TrainingLoadRow,
 } from "@/pipeline";
-import { dayRestingHr } from "./restingHr";
 import snapshot from "./__parity__/sqlite-scores.json";
 
 const TZ = "Asia/Kolkata";
@@ -135,7 +134,7 @@ describe("runPipeline on the 180-day seed", () => {
   });
 
   it("resolves the demo profile's max HR to Tanaka's 183", () => {
-    expect(resolveMaxHr({ ...DEMO_PROFILE }, TODAY)).toBe(183);
+    expect(maxHrOn(DEMO_PROFILE, TODAY)).toBe(183);
     expect(col(dayAt(120), "strain").maxHr).toBe(183);
   });
 });
@@ -203,7 +202,10 @@ describe("parity with the web app", () => {
     // 38: Day Strain counts work above the sitting pulse (docs/adr/0001) and Training Effect holds a reading up to a minute;
     // the lines below say what each moved. Version 37's value was "35b5f90fccadfebf".
     // 39: Sleep Consistency is the Sleep Regularity Index; sleep, healthspan and the reports moved. Version 38's value was "db3ece13631b6d6f".
-    "daily_scores.scoring_version": "a8f7af4505b2c6c5",
+    // 40: one max HR as of the day, resting HR on one scale, and no skin-temperature deviation without a baseline. The
+    // profile here sets its max HR and Fitbit's resting HR is there on every worn night, so only the last moved a column
+    // (the lines below say what). Version 39's value was "a8f7af4505b2c6c5".
+    "daily_scores.scoring_version": "0d1e2513d7836db3",
     // Version 15: Activity Strain is the session's Banister TRIMP plus its muscular load through 5.05 · ln(1 + 0.09 · T)
     // (a seeded 45-minute strength session goes from 8.2 to 9.9 on 0–21), each activity stores its `cardioTrimp` and
     // `muscularTrimp`, and its zone seconds count Zone 1 from 40 % of the reserve. Version 14's value was "cb2d75373aaf4d20".
@@ -225,7 +227,9 @@ describe("parity with the web app", () => {
     // Version 29: HRV and resting HR are Fitbit's nightly HRV and the day's resting HR (dayRestingHr), baselines pooled from them. Version 28's value was "b3aa02f4aeed76aa".
     // Version 33: Recovery follows the Sleep Score's new need. Version 32's value was "d3b2d626013150ba".
     // Version 38: likewise, as the need reads the new Day Strain (1.3 points at most). Version 37's value was "2e9143cc3ee931db".
-    "daily_scores.recovery": "1a831db5e4f3d565",
+    // Version 40: six nights with no temperature baseline lose a deviation of about 34 °C (day 100 goes from 71.5 to 100), and
+    // the baselines after them narrow, so a warm night costs more (day 119, ill, 17.6 → 5.3). Version 39's value was "1a831db5e4f3d565".
+    "daily_scores.recovery": "5e2194ddf43e7c01",
     // Version 16: Sleep Performance is WHOOP's 2025 four parts (hours against the night's full need, WHOOP-style 4-day
     // consistency, efficiency against 95 %, 100 − Sleep Stress) with restorative sleep left out; rows gain `parts`,
     // `needMin`, `stressPct` and the night's `latencyMin`, `consistency` is the 4-day measure (SRI stays in `sri`), and debt
@@ -247,7 +251,8 @@ describe("parity with the web app", () => {
     // ratio is livelier (0.47–1.92 over the seed, was 0.64–1.29; today's 1.02 → 0.99), and on Garmin's 0.8 / 1.5 / 2.0
     // bands 17 days read building fast where none did. Version 17's value was "2f0b3f43cfc8014c".
     // Version 29: follows the Recovery and HRV it reads. Version 28's value was "2ef71bc826258214".
-    "daily_scores.training_load": "cb6a9f40c045d6ab",
+    // Version 40: one day's status follows its Recovery (day 48, productive → fatigued). Version 39's value was "cb6a9f40c045d6ab".
+    "daily_scores.training_load": "10b8928d1cd2147a",
     // Follows the ACWR above (the target reads the day before's): 2026-09-11 to 09-14 are no longer "lifted" for a
     // ramping-down load. The web's value was "bfcfd859e9c7dd75". Version 15: the target's base is the 28-day mean of the
     // recalibrated Strain (today's range 6.8–8.8 → 9.2–11.4). Version 14's value was "75e4cf7d163079e5".
@@ -260,7 +265,8 @@ describe("parity with the web app", () => {
     // Version 29: follows Recovery. Version 28's value was "a2f03bec24de4bfb".
     // Version 33: follows the new Sleep Performance and Recovery. Version 32's value was "1c4d8fff1ac51dd9".
     // Version 38: its base folds the new Day Strain (today's 60.5–98.1 → 48.8–86.6). Version 37's value was "5a1c117e28105c08".
-    "daily_scores.strain_target": "2ba453ff32bbd05d",
+    // Version 40: 45 days follow Recovery (today's 48.8–86.6 is unchanged). Version 39's value was "2ba453ff32bbd05d".
+    "daily_scores.strain_target": "18f1f59fc6beda10",
     // Version 15: the planner's strain term reads the recalibrated Effort against its 28-day mean (2026-10-01's need 506 →
     // 502 minutes). Version 14's value was "bf57a92ddfecd8e0".
     // Version 16: need = baseline + WHOOP's patented strain sigmoid + half the debt (at most an hour) − naps, in 6.5–11 h,
@@ -287,7 +293,8 @@ describe("parity with the web app", () => {
     // Version 29: HRV and resting HR are Fitbit's, the values every screen shows. Version 28's value was "47289fc792ec11ef".
     // 31: Health Monitor persists causal daily blood pressure spot reading (`bloodPressure`). Version 30's value was "4d132dadfd15bf77".
     // 36: HRV is one-sided, a night above the band is in range (issue #112). Version 35's value was "c17d856a2509354f".
-    "daily_scores.health_monitor": "ac896bfe8ebe427f",
+    // Version 40: skin temperature's normal band no longer folds readings of 34 °C (its widest 34.3 → 0.5 °C). Version 39's value was "ac896bfe8ebe427f".
+    "daily_scores.health_monitor": "05e14a73eb8e6e14",
     // Mobile rebuilds Pulse Age on WHOOP's Healthspan method (src/core/algorithms/healthspan.ts): 6.0 years per ln HR
     // (WHOOP's 10 × an overlap factor of 0.6) with no 9/n rescaling (a missing term counts 0), WHOOP's references and
     // curves (sleep from 7 h, Arem and Ahmadi zone curves, strength flat after 40 min, lean mass as body fat %), zone time
@@ -355,7 +362,8 @@ describe("parity with the web app", () => {
     // Version 33: sleep and Recovery averages follow the new need. Version 32's value was "f8047bb194a9f3e4".
     // Version 38: strain, sleep and Recovery averages follow the new Day Strain. Version 37's value was "0ed0219dfbb7b139".
     // Version 39: the sleep-consistency averages follow the SRI. Version 38's value was "facfc0bf15200663".
-    reports: "f841c5793896ef41",
+    // Version 40: Recovery averages follow. Version 39's value was "f841c5793896ef41".
+    reports: "6eb8eaa705058ad1",
   };
   const canon = (v: unknown): unknown =>
     typeof v === "number"
@@ -559,8 +567,9 @@ describe("numbers checked by hand", () => {
     const metrics = new Map((await store.allMetrics()).map((m) => [m.day, m]));
     for (const d of allDays) {
       const m = metrics.get(d);
-      const rhr = dayRestingHr(m?.rhrBpm, rows.get(d)?.sessionRhrBpm);
       const rec = rows.get(d)?.recovery;
+      // Without Fitbit's value, the one Recovery scored is the one the screens load (dayRestingHr's moved estimate).
+      const rhr = m?.rhrBpm ?? rec?.inputs.rhr ?? null;
       if (rec) expect(rec.inputs, d).toMatchObject({ hrv: m?.hrvMs ?? null, rhr });
       const hm = rows.get(d)?.health_monitor;
       if (!hm || hm.reason !== null) continue;
@@ -597,7 +606,9 @@ describe("numbers checked by hand", () => {
       if (t) expect(t.deltaPoints, d).toBeLessThanOrEqual(0);
       if (r.inputs.skinTempDev == null) expect(r.terms, d).not.toContain("skinTemp");
     }
-    expect(col(dayAt(101), "recovery").inputs.skinTempDev).toBeTypeOf("number");
+    // Day 101 has a reading but no baseline to set it against: no deviation, where it read as 34 °C above usual.
+    expect(col(dayAt(101), "recovery").inputs.skinTempDev).toBeNull();
+    expect(col(dayAt(110), "recovery").inputs.skinTempDev).toBeTypeOf("number");
   });
 
   it("band-off days without Fitbit's resting HR carry the last one forward instead of 60 bpm (mobile)", async () => {

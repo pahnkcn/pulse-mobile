@@ -41,6 +41,7 @@ flowchart LR
 | Scope | Pulse Mobile first. The web app follows once the engine has run on the owner's phone for a while. |
 | Name | The Pulse engine. Never named after the source app anywhere. |
 | Strain scale | A percent, 0 to 100 on normal days, open-ended up to 128.8 (`16·atan(steps/7000) + 66·atan(U/20000)`). The ring fills to a full turn at 100 and stays full above it; the label shows the real value, so a huge day reads 112 %. The 0 to 21 scale goes. |
+| Max heart rate | One for both engines, as of the day scored: the person's own, else 208 − 0.7 × their age that day, raised to the highest their workouts had shown by then. Leaves the study's 220 − age on purpose since 2026-12-23 (`docs/adr/0002-one-max-heart-rate-as-of-the-day.md`). |
 | Source quirks | Fix them; do not copy them. The list and each fix are in [Fixes to the source](#fixes-to-the-source). |
 | Families left out | Food Glucose, Food Quality, Daily Nutrition, TDEE, blood panel (PhenoAge), cycle prediction: Health Connect has no data for them on the owner's Fitbit. |
 | SpO2 | Absent. Fitbit does not write it to Health Connect (checked on the owner's phone). Recovery's SpO2 adjustment is optional in the source and simply drops out. |
@@ -164,6 +165,12 @@ line, 25 bpm above the person's own sitting pulse, or Zone 1 when that is higher
 a second under two workouts counts once, and a late waking reading stands for at most 10 minutes. `src/core/engine/dayLedger.ts`
 adds the day up once; stage 1 stores its curve (the `strain` series) and the Strain chart draws it. Training Effect holds a
 reading for up to a minute, so it no longer drops once heart rate older than 30 days is kept per minute.
+
+Done 2026-12-23 (SCORING_VERSION 40): the inputs the formulas share. One max heart rate (`src/core/engine/maxHr.ts`,
+`docs/adr/0002-one-max-heart-rate-as-of-the-day.md`). A day without Fitbit's resting heart rate takes Pulse's estimate moved
+up by the average gap between the day's value and the estimate over the last 60 nights, so it stays level with its baseline
+however often Fitbit's value comes (`src/pipeline/restingHr.ts`). A night whose skin temperature has no baseline has no
+deviation.
 
 ### Phase 5: Stress and Energy Bank
 
