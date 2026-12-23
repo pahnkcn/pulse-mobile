@@ -41,12 +41,12 @@
     "tookOff_other": ", снято {{count}} балла",
     "pts": " б.",
     "baseline": "Обычно {{low}} - {{high}}{{unit}}",
-    "healthspanSentence": "{{label}}: среднее за 6 месяцев {{value}}{{recent}}{{years}}",
+    "healthspanSentence": "{{label}}: среднее за 28 дней {{value}}{{recent}}{{years}}",
     "recentAverage": ", среднее за 30 дней {{value}}",
     "noChangeYears": ", без изменений за годы",
     "yearsYounger": ", моложе на {{years}} лет",
     "yearsOlder": ", старше на {{years}} лет",
-    "avg6m": "Ср. за 6 мес.",
+    "avg28d": "Ср. за 28 дн.",
     "avg30d": "Ср. за 30 дн.",
     "years": "лет"
   },
@@ -234,7 +234,14 @@
     "vsPrior": "{{delta}} {{prior}}",
     "range": "Диапазон",
     "empty": "В этом диапазоне пока нет данных.",
-    "noBreakdown": "Нет разбивки за этот день"
+    "noBreakdown": "Нет разбивки за этот день",
+    "shadedTarget": "Закрашено: твой Strain Target",
+    "shadedNormal": "Закрашено: твой обычный диапазон",
+    "smoothLine": "Линия: среднее за {{days}} дней"
+  },
+  "stressChart": {
+    "summary": "Стресс в течение дня.",
+    "summaryLatest": "Стресс в течение дня, последнее значение {{value}}, {{level}}, в {{time}}."
   },
   "stress": {
     "emptyFull": "Стресс сегодня ещё не оценён. Он измеряется вне тренировок, каждые 6 минут.",

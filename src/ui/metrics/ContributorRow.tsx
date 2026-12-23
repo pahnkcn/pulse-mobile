@@ -38,7 +38,7 @@ export type ContributorRowProps =
     })
   | (Common & {
       variant: "healthspan";
-      /** `metric` is the 6-month mean; this is the 30-day mean, null when unknown. */
+      /** `metric` is the 28-day mean; this is the 30-day mean, null when unknown. */
       recent: number | null;
       domain: [number, number];
       /** Years this input adds (positive, older) or removes (negative, younger). */
@@ -122,7 +122,7 @@ function RecoveryRow({ p, value, meta }: { p: Extract<ContributorRowProps, { var
   return <View className={cn("py-3", p.className)}>{body}</View>;
 }
 
-/** health-03's bar: ten segments from poor (orange) to good (green); the one holding the 6-month mean is lit. */
+/** health-03's bar: ten segments from poor (orange) to good (green); the one holding the 28-day mean is lit. */
 const SEGMENTS = 10;
 
 /** A marker's label centred on its triangle, kept inside the bar's ends. `track` is the bar's width in px. */
@@ -137,7 +137,7 @@ function MarkerLabel({ at, track, children, edge }: { at: number; track: number;
 
 /**
  * A Healthspan factor (health-03): the label, then a ten-segment bar from poor to good with its end values, the
- * 6-month mean marked above (white) and the 30-day mean below (grey), and the years it adds or takes off at the right.
+ * 28-day mean marked above (white) and the 30-day mean below (grey), and the years it adds or takes off at the right.
  */
 function HealthspanRow({ p, value, meta }: { p: Extract<ContributorRowProps, { variant: "healthspan" }>; value: number | null; meta?: MetricMeta }) {
   const { t } = useTranslation("ui");
@@ -171,7 +171,7 @@ function HealthspanRow({ p, value, meta }: { p: Extract<ContributorRowProps, { v
         <View className="min-w-0 flex-1 pb-10 pt-11" onLayout={(e) => setTrack(e.nativeEvent.layout.width)}>
           {value !== null && (
             <MarkerLabel at={at(value)} track={track} edge="top">
-              <Text className="text-xs font-medium leading-4 text-foreground-secondary">{t("contributor.avg6m")}</Text>
+              <Text className="text-xs font-medium leading-4 text-foreground-secondary">{t("contributor.avg28d")}</Text>
               <Text className="font-numeric text-[15px] font-bold leading-5 tabular-nums">{withUnit(value)}</Text>
               <Triangle size={10} color={c.foreground} fill={c.foreground} strokeWidth={0} style={{ transform: [{ rotate: "180deg" }] }} />
             </MarkerLabel>

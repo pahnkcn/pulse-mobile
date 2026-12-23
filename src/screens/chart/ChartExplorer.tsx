@@ -40,6 +40,7 @@ import { ExplorerChart } from "./ExplorerChart";
 import { useChartFonts } from "./fonts";
 import {
   alignDaily,
+  bandIndex,
   compareDomain,
   compareIndex,
   DAILY_RANGES,
@@ -88,11 +89,11 @@ const hueOf = (c: Palette, x: SeriesColor) => (x === "strain" ? c.strain : x ===
 function paintOf(colorBy: SeriesColor, c: Palette, css: (v: string) => string, zones: ChartDayVM["zones"], view?: DayView): Paint {
   if (colorBy === "band") {
     const bands = [0, 34, 67].map((from) => ({ from, color: css(DATA_COLORS[recoveryColor(from)].css) }));
-    return { line: bands[2].color, bands, barColors: bands.map((b) => b.color), group: (v) => (v >= 67 ? 2 : v >= 34 ? 1 : 0), point: (v) => bandColor(v, bands) };
+    return { line: bands[2].color, bands, barColors: bands.map((b) => b.color), group: (v) => bandIndex("band", v), point: (v) => bands[bandIndex("band", v)].color };
   }
   if (colorBy === "stress") {
     const bands = [0, 30, 60].map((from) => ({ from, color: css(DATA_COLORS[STRESS_COLOR[stressLevel(from)]].css) }));
-    return { line: bands[1].color, bands, barColors: bands.map((b) => b.color), group: (v) => (v >= 2 ? 2 : v >= 1 ? 1 : 0), point: (v) => bandColor(v, bands) };
+    return { line: bands[1].color, bands, barColors: bands.map((b) => b.color), group: (v) => bandIndex("stress", v), point: (v) => bands[bandIndex("stress", v)].color };
   }
   if (colorBy === "zones") {
     const bands = zoneBands(zones).map((b) => ({ ...b, color: css(b.color) }));
@@ -207,13 +208,16 @@ export default function ChartExplorer() {
       days = dailyVm.days;
       end = Math.max(0, days.indexOf(d) >= 0 ? days.indexOf(d) : days.length - 1);
       extent = extentOf("daily", primary);
-      if (cmp && cmpDailyVm)
+      if (cmp && cmpDailyVm) {
+        const flags = (on: boolean[]) => alignDaily(dailyVm, { ...cmpDailyVm, values: on.map((p) => (p ? 1 : null)) }).map((x) => x === 1);
         compare = {
           ...dailySeries(cmp, cmpDailyVm),
           xs: primary.xs,
           ys: alignDaily(dailyVm, cmpDailyVm),
-          partial: alignDaily(dailyVm, { ...cmpDailyVm, values: cmpDailyVm.partial.map((p) => (p ? 1 : null)) }).map((x) => x === 1),
+          partial: flags(cmpDailyVm.partial),
+          ...(cmpDailyVm.estimated && { estimated: flags(cmpDailyVm.estimated) }),
         };
+      }
     } else if (mode === "day" && dayVm && view) {
       primary = daySeries(dayVm, title, unit, format);
       extent = extentOf("day", primary, dayVm.from, dayVm.to);
@@ -281,7 +285,7 @@ export default function ChartExplorer() {
     const y2Labels = domain2 && model.compare ? domain2.ticks.map(tickText(model.compare.format)) : [];
     // Each point against the normal range, else the goal, else the window's average (a day view's own note first).
     const basis = { baseline: model.baseline, goal: model.goal && model.personalGoal && !model.baseline ? model.goal.y : null, average: stats.avg };
-    const notes = model.primary.ys.map((y, i) => (model.primary.partial?.[i] ? i18n.t("trends:soFarToday") : (model.viewNotes?.[i] ?? noteFor(y, format, unit, basis))));
+    const notes = model.primary.ys.map((y, i) => (model.primary.partial?.[i] ? i18n.t("trends:soFarToday") : model.primary.estimated?.[i] ? i18n.t("health:bloodPressure.estimate") : (model.viewNotes?.[i] ?? noteFor(y, format, unit, basis))));
     return { from, to, domain, domain2, stats, running, cStats, yLabels, y2Labels, notes };
   }, [model, v?.start, v?.span, format, unit]); // eslint-disable-line react-hooks/exhaustive-deps
   const readout = React.useMemo(() => (model && axes ? { dates: model.dates, values: model.values, compares: model.compares, notes: axes.notes, colors: model.colors, compareColors: model.compareColors } : null), [model, axes]);
@@ -326,7 +330,8 @@ export default function ChartExplorer() {
   return (
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
       <DetailHeaderRow
-        title={def.label}
+        // The day view draws the whole day's level, not the one on waking the daily ranges compare.
+        title={view === "energy" ? title : def.label}
         subtitle={subtitle}
         backHref="/"
         action={

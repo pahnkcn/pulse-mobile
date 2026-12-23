@@ -352,12 +352,6 @@
     "earlyWorkout": "Entrenar temprano",
     "consistentWake": "Hora de despertar constante"
   },
-  "stage": {
-    "awake": "Despierto",
-    "rem": "REM",
-    "light": "Ligero",
-    "deep": "Profundo"
-  },
   "bloodPressure": {
     "detail": "Detalle",
     "systolic": "Sistólica",
@@ -366,6 +360,7 @@
     "breakdown": "Últimos 30 días ({{count}})",
     "readingsOnDay": " · {{count}} lecturas en el día",
     "singleReading": "Basado en una sola lectura",
+    "estimate": "estimación",
     "readingsOnDate": "Lecturas del {{date}}",
     "guidelines": "Clasificación AHA/ACC",
     "disclaimer": "Pulse no es un dispositivo de diagnóstico. Para el diagnóstico y el control de tu presión arterial, consulta a tu médico.",

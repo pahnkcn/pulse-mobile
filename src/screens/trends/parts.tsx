@@ -10,7 +10,7 @@ import { CircleAlert } from "lucide-react-native";
 import { deltaTone, type GoodDirection } from "@/lib/bands";
 import { formatValue, type FormatKey, unitLabel } from "@/lib/format";
 import type { Metric } from "@/lib/reasons";
-import { byMonth, mean, monthSegments, wholeMonths, type TrendViewBar } from "@/lib/trend";
+import { byMonth, mean, monthSegments, oneKind, wholeMonths, type TrendViewBar } from "@/lib/trend";
 import { RANGE_DAYS, RANGES, type TrendRange } from "@/lib/url";
 import { CARD_CLASS, CardFill, useCardStyle } from "@/ui/Card";
 import { cn } from "@/ui/cn";
@@ -48,7 +48,7 @@ export const infoAs = (id: string, title: string) => {
 /** Sets the route's `?r=` (the web's toggle writes it too, so the range survives a metric change). */
 export const setRange = (r: TrendRange) => router.setParams({ r });
 
-export type HistoryPoint = { date: string; value: number | null; provisional?: boolean; parts?: Record<string, number> | null };
+export type HistoryPoint = { date: string; value: number | null; provisional?: boolean; estimated?: boolean; parts?: Record<string, number> | null };
 
 export type HistoryChartProps = {
   range: TrendRange;
@@ -122,11 +122,11 @@ function History({ points, ...p }: HistoryChartProps & { points: HistoryPoint[] 
   const { t } = useTranslation("trends");
   const { range } = p;
   const frame = useMemo(() => {
-    const days = points.slice(-RANGE_DAYS[range]);
+    const days = oneKind(points.slice(-RANGE_DAYS[range]));
     // Today's running total is drawn, not averaged (the Trend View's rule).
     const settled = days.map((d) => ({ day: d.date, value: d.provisional ? null : d.value }));
-    const bars: TrendViewBar[] = days.map((d) => ({ from: d.date, to: d.date, value: d.value, ...(d.provisional && { provisional: true }), ...(d.parts !== undefined && { parts: d.parts }) }));
-    const pairText = p.pair && p.series ? [...p.series].reverse().map((s) => formatValue(p.format, mean(days.map((d) => (d.provisional ? null : (d.parts?.[s.key] ?? null)))))).join("/") : null;
+    const bars: TrendViewBar[] = days.map((d) => ({ from: d.date, to: d.date, value: d.value, ...(d.provisional && { provisional: true }), ...(d.parts !== undefined && { parts: d.value === null ? null : d.parts }) }));
+    const pairText = p.pair && p.series ? [...p.series].reverse().map((s) => formatValue(p.format, mean(bars.map((b) => (b.provisional ? null : (b.parts?.[s.key] ?? null)))))).join("/") : null;
     return { bars, average: mean(settled.map((d) => d.value)), pairText, segments: byMonth(range) && !p.pair ? wholeMonths(monthSegments(settled)) : null };
   }, [points, range, p.pair, p.series, p.format]);
   // A pair's change would be one line's only.

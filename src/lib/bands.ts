@@ -71,10 +71,11 @@ export function partColor(key: string): string {
 
 export type RecoveryBand = "green" | "yellow" | "red";
 
-/** ≥ 67 green, 34-66 yellow, below 34 red. 66.9 is yellow, 33.9 is red. */
+/** ≥ 67 green, 34-66 yellow, below 34 red, on the whole number the screen shows: 66.5 reads 67% and is green. */
 export function recoveryBand(value: number): RecoveryBand {
-  if (value >= 67) return "green";
-  if (value >= 34) return "yellow";
+  const shown = Math.round(value);
+  if (shown >= 67) return "green";
+  if (shown >= 34) return "yellow";
   return "red";
 }
 
@@ -106,9 +107,11 @@ export function dialColor(variant: "recovery" | "strain" | "sleep", value: numbe
 // --- Stress 0-100 (the engine's levels: high from 60, medium from 30) ---
 
 export type StressLevel = "low" | "medium" | "high";
+/** On the whole number the screen shows, like Recovery's bands. */
 export function stressLevel(value: number): StressLevel {
-  if (value >= 60) return "high";
-  if (value >= 30) return "medium";
+  const shown = Math.round(value);
+  if (shown >= 60) return "high";
+  if (shown >= 30) return "medium";
   return "low";
 }
 export const STRESS_WORD: Record<StressLevel, string> = {
@@ -127,6 +130,24 @@ export const STRESS_COLOR: Record<StressLevel, DataColor> = {
   medium: "stress-medium",
   high: "stress-high",
 };
+
+// --- Sleep's marks (Sleep's status dashes, the Trend View's breakdown, the insight and How it works) ---
+
+export type SleepStatus = "poor" | "sufficient" | "optimal";
+/** From the first number up is optimal, from the second sufficient, in percent. */
+export const SLEEP_MARKS = {
+  sleep: [85, 70],
+  hours_need: [85, 70],
+  consistency: [80, 70],
+  efficiency: [85, 75],
+  restorative: [40, 30],
+} as const satisfies Record<string, readonly [number, number]>;
+/** On the whole number the screen shows, like Recovery's bands. */
+export function sleepStatus(key: keyof typeof SLEEP_MARKS, value: number): SleepStatus {
+  const shown = Math.round(value);
+  const [optimal, sufficient] = SLEEP_MARKS[key];
+  return shown >= optimal ? "optimal" : shown >= sufficient ? "sufficient" : "poor";
+}
 
 // --- Direction-aware deltas (KeyStatRow, ContributorRow, TrendChart) ---
 
@@ -152,6 +173,10 @@ export const GOOD_DIRECTION = {
   vo2max: "up",
   stress: "down",
   energy: "up",
+  weight: "neutral",
+  // Less isn't better for everyone: someone lean already loses more than fat.
+  body_fat: "neutral",
+  lean_mass: "up",
 } as const satisfies Record<string, GoodDirection>;
 
 /**

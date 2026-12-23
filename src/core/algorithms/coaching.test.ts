@@ -7,9 +7,10 @@ const signals: SuggestionSignals = { recovery: 80, provisional: false, reason: n
 
 describe("readiness-based coaching", () => {
   it.each([
-    [33, "rest_or_easy"], [34, "controlled"], [66, "controlled"], [67, "build_within_target"],
-  ] as const)("Recovery %s gives %s", (recovery, training) => {
+    [33.4, "rest_or_easy", "trainEasy"], [33.5, "controlled", "trainControlled"], [66.4, "controlled", "trainControlled"], [66.5, "build_within_target", "trainHard"],
+  ] as const)("Recovery %s gives %s and asks %s", (recovery, training, question) => {
     expect(trainingGuidance({ ...ready, recovery }).training).toBe(training);
+    expect(suggestionsFor({ ...signals, recovery })[1].code).toBe(question);
   });
   it("green readiness never overrides poor sleep, elevated load or an already-reached target", () => {
     expect(trainingGuidance({ ...ready, sleepPerformance: 60 })).toMatchObject({ training: "controlled", constraints: ["poor_sleep"] });

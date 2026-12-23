@@ -190,9 +190,9 @@
     "providerBodyText": "{{provider}} couldn’t make the estimate. Try again, or enter the food yourself."
   },
   "basis": {
-    "proteinWeight": "{{perKg}} g per kg at {{kg}} kg",
-    "proteinHeight": "{{perKg}} g per kg of a healthy weight for {{cm}} cm ({{kg}} kg). Log your weight to use yours.",
-    "proteinDefault": "A typical adult target. Log your weight for yours: {{perKg}} g per kg.",
+    "proteinWeight": "{{perUnit}} g per {{unit}} at {{weight}} {{unit}}",
+    "proteinHeight": "{{perUnit}} g per {{unit}} of a healthy weight for {{height}} ({{weight}} {{unit}}). Log your weight to use yours.",
+    "proteinDefault": "A typical adult target. Log your weight for yours: {{perUnit}} g per {{unit}}.",
     "kcalBurn_one": "What you burned a day, on average, over {{count}} day",
     "kcalBurn_other": "What you burned a day, on average, over {{count}} days",
     "kcalDefault": "The usual food-label reference, until Pulse has a few days of your calories burned",

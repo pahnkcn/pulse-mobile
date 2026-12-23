@@ -20,7 +20,9 @@ import {
   type WindowStats,
 } from "@/lib/chartmath";
 import { i18n } from "@/i18n/config";
+import { recoveryBand, stressLevel } from "@/lib/bands";
 import { formatValue, isSymbolUnit, type FormatKey, unitLabel } from "@/lib/format";
+import { oneKind } from "@/lib/trend";
 import type { ChartColorBy, ChartDayVM, ChartDef, ChartSeriesVM, DayView } from "@/queries/chart";
 
 export type Range = ExplorerRange | "day";
@@ -38,6 +40,10 @@ export function parseRange(raw: string | undefined, hasDay: boolean): Range {
 
 export type Mark = "bar" | "line";
 export type SeriesColor = ChartColorBy | "zones";
+
+/** The band of a value, lowest first, by the whole number shown: 66.8 reads 67% and is green. */
+export const bandIndex = (colorBy: "band" | "stress", v: number) =>
+  colorBy === "band" ? (["red", "yellow", "green"] as const).indexOf(recoveryBand(v)) : (["low", "medium", "high"] as const).indexOf(stressLevel(v));
 
 /** One series as the explorer draws it. `xs` ascending; a null y is a gap (or skipped, for a sparse series). */
 export type Series = {
@@ -58,6 +64,8 @@ export type Series = {
   ys: (number | null)[];
   /** Per point: today's running total of a metric that accrues through the day (drawn faded, kept out of stats). */
   partial?: boolean[];
+  /** Per point: a wearable's blood pressure estimate, kept out of the stats beside a cuff's reading. */
+  estimated?: boolean[];
 };
 
 /** A daily metric: x is the index into `vm.days`. */
@@ -74,6 +82,7 @@ export function dailySeries(def: ChartDef, vm: ChartSeriesVM): Series {
     xs: vm.days.map((_, i) => i),
     ys: vm.values,
     partial: vm.partial,
+    ...(vm.estimated && { estimated: vm.estimated }),
   };
 }
 
@@ -357,10 +366,11 @@ export function compareDomain(series: Series, from: number, to: number, n: numbe
 /** Whether a series draws bars over a window `span` wide (the crossfade's midpoint). */
 export const drawsBars = (series: Series, span: number) => series.mark === "bar" && barsWeight(span) >= 0.5;
 
-/** Min, max and mean over the visible window. */
-/** The window's stats; today's running total ("so far") isn't a day's value yet, so it stays out of them. */
-export const summaryOf = (series: Series, from: number, to: number): WindowStats =>
-  windowStats(series.xs, series.partial ? series.ys.map((y, i) => (series.partial![i] ? null : y)) : series.ys, from, to);
+/** Min, max and mean over the visible window; today's running total ("so far") isn't a day's value yet, so it stays out of them. */
+export function summaryOf(series: Series, from: number, to: number): WindowStats {
+  const inView = series.xs.map((x, i) => ({ value: x < from || x > to || series.partial?.[i] ? null : series.ys[i], estimated: series.estimated?.[i] }));
+  return windowStats(series.xs, oneKind(inView).map((p) => p.value), from, to);
+}
 
 /** Tick levels for the x axis. */
 export function levelsFor(mode: "daily" | "day", days: readonly string[] | null, from: number, to: number): TickLevel[] {

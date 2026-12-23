@@ -8,8 +8,10 @@
 //  - fat: 30 % of the calories (inside the 20-35 % the dietary guidelines give);
 //  - carbs: the calories left after protein and fat.
 // No React or database, so the tests run in node. The "basis" sentences and errors are translated here (nutrition, errors).
+import { heightText } from "@/lib/format";
 import { localeFixed } from "@/lib/locale";
 import { i18n } from "@/i18n/config";
+import { quantity } from "@/lib/units";
 
 export const TARGET_KEYS = ["kcal", "protein", "carbs", "fat"] as const;
 export type TargetKey = (typeof TARGET_KEYS)[number];
@@ -44,14 +46,17 @@ const kg1 = (v: number) => localeFixed(Math.round(v * 10) / 10, 1);
 
 /** The protein suggestion: 1.6 g per kg of the latest weight, else of a healthy weight for the height, else 100 g. */
 export function proteinTarget(weightKg: number | null, heightCm: number | null): Target {
+  // In the person's units: 0.73 g per lb at 154.3 lb.
+  const kg = quantity("kg");
+  const per = { perUnit: localeFixed(PROTEIN_G_PER_KG / kg.change(1), kg.unit === "kg" ? 1 : 2), unit: kg.unit };
   if (weightKg !== null && Number.isFinite(weightKg) && weightKg >= 20 && weightKg <= 300) {
-    return { value: Math.round(weightKg * PROTEIN_G_PER_KG), custom: false, basis: i18n.t("nutrition:basis.proteinWeight", { perKg: PROTEIN_G_PER_KG, kg: kg1(weightKg) }) };
+    return { value: Math.round(weightKg * PROTEIN_G_PER_KG), custom: false, basis: i18n.t("nutrition:basis.proteinWeight", { ...per, weight: kg1(kg.value(weightKg)) }) };
   }
   if (heightCm !== null && Number.isFinite(heightCm) && heightCm >= 100 && heightCm <= 250) {
-    const kg = REFERENCE_BMI * (heightCm / 100) ** 2;
-    return { value: Math.round(kg * PROTEIN_G_PER_KG), custom: false, basis: i18n.t("nutrition:basis.proteinHeight", { perKg: PROTEIN_G_PER_KG, cm: Math.round(heightCm), kg: Math.round(kg) }) };
+    const healthyKg = REFERENCE_BMI * (heightCm / 100) ** 2;
+    return { value: Math.round(healthyKg * PROTEIN_G_PER_KG), custom: false, basis: i18n.t("nutrition:basis.proteinHeight", { ...per, height: heightText(heightCm), weight: Math.round(kg.value(healthyKg)) }) };
   }
-  return { value: DEFAULT_PROTEIN_G, custom: false, basis: i18n.t("nutrition:basis.proteinDefault", { perKg: PROTEIN_G_PER_KG }) };
+  return { value: DEFAULT_PROTEIN_G, custom: false, basis: i18n.t("nutrition:basis.proteinDefault", per) };
 }
 
 /** Plausible days of total calories burned (a day the band was barely worn reads far lower). */

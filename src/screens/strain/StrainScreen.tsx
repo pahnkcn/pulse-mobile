@@ -87,7 +87,7 @@ export function StrainScreen() {
               <KeyStatRow key={k.key} variant="row" {...statProps(k, { d, today })} />
             ))}
           </Divided>
-          <TodayVsLegend period={tr("screen.prior30")} />
+          <TodayVsLegend period={tr("screen.prior30")} arrows={!vm.isToday} />
         </Card>
       }
       insight={vm.coach ? <InsightCard body={vm.coach} action={{ label: tr("screen.exploreInsights"), href: trendHref("strain", { d, today }) }} /> : null}

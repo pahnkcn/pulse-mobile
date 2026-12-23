@@ -9,7 +9,7 @@ import { addDays } from "@/lib/time";
 import { runPipeline } from "@/pipeline";
 import { compareDomain, dailySeries, daySeries, runningStats, windowFor, yDomain } from "@/screens/chart/model";
 import { CHART_GROUPS, CHART_METRICS, chartDef, DAY_VIEW, getChartDay, getChartSeries } from "./chart";
-import { dayStartOf, dayStrainOf, loadDays } from "./common";
+import { dayStartOf, dayStrainOf, loadDays, vo2Of } from "./common";
 import type { QueryCtx } from "./ctx";
 import { getStrain } from "./strain";
 import { getTrends } from "./trends";
@@ -69,6 +69,23 @@ describe("getChartSeries", () => {
     age.days.forEach((d, i) => {
       if (age.values[i] !== null) expect(new Date(`${d}T00:00:00Z`).getUTCDay()).toBe(0);
     });
+  });
+
+  it("draws the Energy Bank a person woke with, and the VO2 max the Dashboard shows", async () => {
+    const energy = await getChartSeries("energy", ctx);
+    const rows = await loadDays(ctx, energy.days[0], TODAY);
+    expect(chartDef("energy")!.label).toBe("Energy Bank on waking");
+    energy.days.forEach((d, i) => {
+      const row = rows.get(d);
+      const bank = row?.energyBank;
+      expect(energy.values[i], d).toBe(row?.sleep?.main && bank && bank.value !== null ? bank.startLevel : null);
+    });
+    // The demo's night without the band: its bank ran on from the day before, and nobody woke up at that level.
+    expect(rows.get("2026-09-10")?.energyBank?.value).not.toBeNull();
+    expect(energy.values[energy.days.indexOf("2026-09-10")]).toBeNull();
+    const vo2 = await getChartSeries("vo2max", ctx);
+    const own = await loadDays(ctx, vo2.days[0], TODAY);
+    vo2.days.forEach((d, i) => expect(vo2.values[i], d).toBe((own.get(d) && vo2Of(own.get(d)!)?.value) ?? null));
   });
 
   it("returns finite numbers or gaps for every metric, and the explorer's axes stay finite", async () => {

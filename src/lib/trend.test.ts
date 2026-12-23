@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "./url";
-import { bandCounts, monthSegments, parseOffset, periodLabel, periodWindow, relativeChange, verdict, weeklyTotals, windowDays } from "./trend";
+import { bandCounts, monthSegments, parseOffset, periodLabel, periodWindow, relativeChange, verdict, weeklyTotals, weekWorth, windowDays } from "./trend";
 
 const days = (from: string, values: (number | null)[]) => values.map((value, i) => ({ day: addDays(from, i), value }));
 const fmt = (v: number) => String(Math.round(v));
@@ -58,6 +58,11 @@ describe("monthSegments", () => {
   });
   it("turns weekly metrics into a weekly total per month", () => {
     expect(monthSegments(days("2026-03-01", [10, 0, 0, 0, 0, 0, 0]), "weekly")[0].value).toBe(10);
+  });
+  it("leaves out the days the band was off, as weekWorth does", () => {
+    expect(monthSegments(days("2026-03-01", [40, null, 40, 40, null, 40, 40]), "weekly")[0].value).toBe(280);
+    expect(weekWorth([40, null, 40, 40, null, 40, 40])).toBe(280);
+    expect(weekWorth([null, null])).toBeNull();
   });
 });
 

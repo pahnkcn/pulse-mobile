@@ -9,7 +9,7 @@ import type { ReportRow } from "@/data/store";
 import { DEFAULT_JOURNAL_TAGS } from "@/data/seed";
 import { i18n } from "@/i18n/config";
 import { metricLabel } from "@/lib/metricLabels";
-import { FORMATS, hmm } from "./_lib";
+import { FORMATS, hmm, recoveryBand, type RecoveryBand } from "./_lib";
 import { type DayRow, exercisesBetween, finite, loadDays, none, ok, type QueryCtx, dayStrainOf } from "./common";
 import { latestReport } from "./home";
 import type { DriverItem, KeyStat, Metric, ReportVM, StackedSegment } from "./types";
@@ -83,12 +83,15 @@ export async function getReport(period: string, ctx: QueryCtx, targets: PlanTarg
   const a = r.averages;
   const pa = prevReport?.averages;
 
+  // Counted on the number each day shows, as every other page colours it: the stored counts cut at the decimal.
+  const counts: Record<RecoveryBand, number> = { green: 0, yellow: 0, red: 0 };
+  for (const row of rows.values()) if (finite(row.recovery?.value)) counts[recoveryBand(row.recovery.value)]++;
   const bands: StackedSegment[] = [
-    { key: "green", label: i18n.t("reports:band.green"), count: r.bands.green, color: "recovery-green" },
-    { key: "yellow", label: i18n.t("reports:band.yellow"), count: r.bands.yellow, color: "recovery-yellow" },
-    { key: "red", label: i18n.t("reports:band.red"), count: r.bands.red, color: "recovery-red" },
+    { key: "green", label: i18n.t("reports:band.green"), count: counts.green, color: "recovery-green" },
+    { key: "yellow", label: i18n.t("reports:band.yellow"), count: counts.yellow, color: "recovery-yellow" },
+    { key: "red", label: i18n.t("reports:band.red"), count: counts.red, color: "recovery-red" },
   ];
-  const scored = r.bands.green + r.bands.yellow + r.bands.red;
+  const scored = counts.green + counts.yellow + counts.red;
 
   let inTarget = 0;
   let withTarget = 0;
@@ -128,7 +131,7 @@ export async function getReport(period: string, ctx: QueryCtx, targets: PlanTarg
       { key: "recovery", label: i18n.t("reports:dial.recovery"), metric: avg(a.recovery), delta: r.deltas.recovery },
       { key: "strain", label: i18n.t("reports:dial.strain"), metric: avg(a.strain), delta: r.deltas.strain },
     ],
-    insight: insightOf(r, periodWord, inTarget, withTarget),
+    insight: insightOf(r, counts, periodWord, inTarget, withTarget),
     bands: scored ? ok(bands) : none("no_data"),
     averages: [
       stat("recovery", metricLabel("recovery"), a.recovery, pa?.recovery, "%", "up"),
@@ -262,14 +265,14 @@ async function tagLabels(ctx: QueryCtx): Promise<Map<string, string>> {
   return new Map<string, string>([...DEFAULT_JOURNAL_TAGS.map((t) => [t.tag, t.label] as const), ...rows.map((r) => [r.tag, r.label] as const)]);
 }
 
-function insightOf(r: Report, period: string, inTarget: number, withTarget: number): string | null {
+function insightOf(r: Report, bands: Record<RecoveryBand, number>, period: string, inTarget: number, withTarget: number): string | null {
   if (r.averages.recovery == null) return null;
-  const scored = r.bands.green + r.bands.yellow + r.bands.red;
+  const scored = bands.green + bands.yellow + bands.red;
   const week = r.kind === "week";
   const mood = i18n.t(
-    r.bands.red > r.bands.green ? (week ? "reports:insight.demandingWeek" : "reports:insight.demandingMonth") : r.bands.green * 2 >= scored ? (week ? "reports:insight.strongWeek" : "reports:insight.strongMonth") : week ? "reports:insight.balancedWeek" : "reports:insight.balancedMonth",
+    bands.red > bands.green ? (week ? "reports:insight.demandingWeek" : "reports:insight.demandingMonth") : bands.green * 2 >= scored ? (week ? "reports:insight.strongWeek" : "reports:insight.strongMonth") : week ? "reports:insight.balancedWeek" : "reports:insight.balancedMonth",
   );
-  const parts = [withTarget ? i18n.t("reports:insight.greenDaysTarget", { mood, count: r.bands.green, inTarget, withTarget }) : i18n.t("reports:insight.greenDays", { mood, count: r.bands.green })];
+  const parts = [withTarget ? i18n.t("reports:insight.greenDaysTarget", { mood, count: bands.green, inTarget, withTarget }) : i18n.t("reports:insight.greenDays", { mood, count: bands.green })];
   if (r.deltas.sleepPerf != null && Math.abs(r.deltas.sleepPerf) >= 3) {
     parts.push(i18n.t(r.deltas.sleepPerf > 0 ? "reports:insight.sleepRose" : "reports:insight.sleepDipped", { count: Math.abs(Math.round(r.deltas.sleepPerf)), period }));
   }

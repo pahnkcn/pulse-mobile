@@ -4,6 +4,7 @@
 import { wholeYears } from "@/lib/time";
 import { LEARNED_MAX_HR_KEY, resolveMaxHr } from "@/pipeline";
 import { SCORING_VERSION } from "@/pipeline/types";
+import { bpHistory } from "./bloodPressure";
 import { finite, firstDay, loadDays, type QueryCtx, todayOf } from "./common";
 import { latestReport } from "./home";
 import { tagRows } from "./journal";
@@ -90,7 +91,7 @@ export async function dailyTable(ctx: QueryCtx): Promise<Table> {
   if (!first) return { columns, rows: [] };
   const today = todayOf(ctx);
   const rows: Cell[][] = [];
-  for (const [day, r] of await loadDays(ctx, first, today)) {
+  for (const [day, r] of (await bpHistory(ctx, await loadDays(ctx, first, today))).rows) {
     const values = TREND_METRICS.map((m) => {
       const v = m.partialToday && day === today ? null : m.pick(r);
       const k = m.format === "decimal2" ? 100 : 10; // distance keeps its 10 m

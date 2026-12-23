@@ -31,7 +31,8 @@ const CORE = [
 
 /**
  * The reference app's other rows (dashboard-03..09). Keys match the Trend View each opens where there is one;
- * "(weekly)" rows total the 7 days ending on the day and compare with the same 7-day total over the prior 30 days.
+ * "(weekly)" rows total the 7 days ending on the day and compare with a usual week (typicalWeek in homeExtras.ts): the
+ * mean of the weeks ending 7 to 36 days before, each worth its worn days' mean × 7.
  */
 const SCORED = [
   { key: "recovery", group: "recovery" },

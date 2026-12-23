@@ -11,6 +11,8 @@ import { parseRange, RANGES, type TrendRange } from "@/lib/url";
 import { getMetricDetail, isDetailKey, isLevelMetric, type DetailKey, type MetricDetailVM } from "@/queries/metric";
 import { cardOf, Divided, HistoryChart, HistoryChartSkeleton, LoadError, period } from "@/screens/trends/parts";
 import { useScreen } from "@/screens/useScreen";
+import { useGoals } from "@/state/goals";
+import { useNutritionTargets } from "@/state/nutrition";
 import { CAPTION, LABEL, mapMetric } from "@/screens/_lib/view";
 import { cn } from "@/ui/cn";
 import { KeyStatRowSkeleton } from "@/ui/metrics/KeyStatRow";
@@ -48,7 +50,7 @@ function shape(vm: MetricDetailVM) {
   const deltas = Object.fromEntries(
     RANGES.map((r) => [r, vm.ranges[r].average === null || vm.ranges[r].prior === null ? null : Math.round((vm.ranges[r].average! - vm.ranges[r].prior!) * k) / k]),
   ) as Record<TrendRange, number | null>;
-  return { data: mapMetric(vm.history, (ps) => ps.map((p) => ({ date: p.day, value: p.value, provisional: p.provisional, parts: p.parts }))), deltas };
+  return { data: mapMetric(vm.history, (ps) => ps.map((p) => ({ date: p.day, value: p.value, provisional: p.provisional, estimated: p.estimated, parts: p.parts }))), deltas };
 }
 
 export default function MetricScreen() {
@@ -58,7 +60,11 @@ export default function MetricScreen() {
   const range = parseRange(r);
   const timeZone = useOptionalShellCalendar()?.timeZone;
   const valid = isDetailKey(key);
-  const { data, error, reload } = useScreen((ctx) => getMetricDetail(key as DetailKey, d, ctx), ["metric", key, d]);
+  // The goals and food targets live outside the Store, so the screen passes them, and a changed one loads again.
+  const { goals } = useGoals();
+  const { custom } = useNutritionTargets();
+  const own = { steps: goals.enabled.steps ? goals.targets.steps : null, azmWeek: goals.enabled.azm ? goals.targets.azmWeek : null, protein: custom.protein };
+  const { data, error, reload } = useScreen((ctx) => getMetricDetail(key as DetailKey, d, ctx, own), ["metric", key, d, own.steps, own.azmWeek, own.protein]);
   // A day change keeps the old view model on screen until the new one lands; another metric never shows the old one.
   const vm = data?.key === key ? data : undefined;
   const shaped = useMemo(() => (vm ? shape(vm) : undefined), [vm]);
@@ -140,8 +146,9 @@ const unitText = (unit?: string) => (unit ? (unit === "%" ? "%" : ` ${unitLabel
 /** The day's value (a reading metric's latest reading) against its 30-day average. */
 function Hero({ vm }: { vm: MetricDetailVM }) {
   const { t: tr } = useTranslation("trends");
-  // The date switcher names the day; a reading from an earlier day says which.
-  const when = vm.valueDay && vm.valueDay !== vm.day ? tr("metricScreen.latestReading", { day: formatDay(vm.valueDay, DAY.short) }) : null;
+  // The date switcher names the day; a reading from an earlier day says which, and one no cuff measured says so.
+  const earlier = vm.valueDay && vm.valueDay !== vm.day ? tr("metricScreen.latestReading", { day: formatDay(vm.valueDay, DAY.short) }) : null;
+  const when = [earlier, vm.pair?.estimated && i18n.t("health:bloodPressure.estimate")].filter(Boolean).join(" · ");
   return (
     <View className="w-full max-w-[360px] items-center gap-2 py-4">
       {!!when && <Text className={cn(LABEL, "text-center text-muted-foreground")}>{when}</Text>}

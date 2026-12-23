@@ -59,4 +59,12 @@ describe("getNap", () => {
     const nap = sessions.find((s) => !s.isMain);
     if (nap) expect((await getNap(nap.id, ctx))!.hours.value!.asleepMin).toBeGreaterThan(0);
   });
+
+  it("measures a nap's stages as the Sleep page measures a night's", async () => {
+    const day = addDays(TODAY, -1);
+    const night = (await store.allSessions()).find((s) => s.isMain && s.day === day)!;
+    const segments = (await store.segmentsFor([night.id])).map((g) => ({ ...g, sessionId: "nap" }));
+    await store.upsertSessions([{ ...night, id: "nap", isMain: false }], segments);
+    expect((await getNap("nap", ctx))!.stages!.value!.rows).toEqual((await getSleep(day, ctx)).stages!.value!.rows);
+  });
 });

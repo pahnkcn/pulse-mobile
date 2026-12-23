@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arcPath, areaPath, barWidth, equidistantPreserveStart, evenTicks, linePath, linearScale, nearestIndex, preserveStartEnd, segments, tickTextWidth, ticksIn, tooltipPlace } from "./geometry";
+import { arcPath, areaPath, barWidth, equidistantPreserveStart, evenTicks, linePath, linearScale, lonePoints, nearestIndex, preserveStartEnd, segments, tickTextWidth, ticksIn, tooltipPlace } from "./geometry";
 
 describe("scales", () => {
   it("maps a domain onto a reversed range", () => {
@@ -24,6 +24,9 @@ describe("paths", () => {
   it("breaks the line at a gap", () => {
     expect(segments(pts)).toHaveLength(2);
     expect(linePath(pts)).toBe("M0,10L10,20M30,5L40,15");
+  });
+  it("finds the points a line cannot show", () => {
+    expect(lonePoints([{ x: 0, y: 1 }, { x: 5, y: null }, ...pts, { x: 50, y: null }, { x: 60, y: 2 }])).toEqual([{ x: 0, y: 1 }, { x: 60, y: 2 }]);
   });
   it("closes each run of an area down to the base", () => {
     expect(areaPath(pts, 50)).toBe("M0,10L10,20L10,50L0,50ZM30,5L40,15L40,50L30,50Z");

@@ -296,12 +296,16 @@ export function statSentence(o: {
   tone?: Tone;
 }) {
   const value = spoken(o.valueText, o.unit);
-  if (!o.averageText || o.averageText === MISSING) return i18n.t("common:spoken.stat", { label: o.label, value });
+  const stat = i18n.t("common:spoken.stat", { label: o.label, value });
+  if (!o.averageText || o.averageText === MISSING) return stat;
+  const averageLabel = o.averageLabel ?? i18n.t("common:spoken.average30");
+  // No arrow on the screen, so no "in line with" either: the average is read as a plain number.
+  if (!o.dir) return `${stat}, ${i18n.t("common:spoken.stat", { label: averageLabel, value: o.averageText })}`;
   return i18n.t("common:spoken.statVsAverage", {
     label: o.label,
     value,
     relation: i18n.t(`common:spoken.${o.dir === "up" ? "above" : o.dir === "down" ? "below" : "inLineWith"}`),
-    averageLabel: o.averageLabel ?? i18n.t("common:spoken.average30"),
+    averageLabel,
     average: o.averageText,
     tone: o.tone === "good" ? i18n.t("common:spoken.toneGood") : o.tone === "bad" ? i18n.t("common:spoken.toneBad") : "",
   });

@@ -56,7 +56,7 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     params: { day: DAY },
   },
   get_trend: {
-    description: "Investigate changes in one metric over an inclusive date window. Returns daily observations with missing/provisional states, coverage, available-day mean and an equal-length previous-window mean. Use multiple metrics to examine conflicting signals. A metric that accrues through the day (strain, steps, calories eaten, protein, carbs, fat) has today's value excluded from completed-day comparisons and marked excludedPartialDay; never read that as no data. Hours of sleep are returned in minutes.",
+    description: "Investigate changes in one metric over an inclusive date window. Returns daily observations with missing/provisional states, coverage, available-day mean and an equal-length previous-window mean. Use multiple metrics to examine conflicting signals. A metric that accrues through the day (strain, steps, calories eaten, protein, carbs, fat) has today's value excluded from completed-day comparisons and marked excludedPartialDay; never read that as no data. Blood pressure is a cuff's or, on days marked estimated, a wearable's estimate, and the two are never averaged together or compared: beside cuff readings an estimated day has no value, and a previous window marked otherKind has only the other kind; never read those as no data either. Hours of sleep are returned in minutes.",
     params: { metric: { type: `one of: ${TREND_METRICS.map((m) => m.key).join(", ")}`, description: "Metric to compare: recovery, hrv/rhr for readiness changes; hours/consistency/sleep for sleep; strain for recent load; calories_in, protein, carbs or fat for nutrition. Use the returned unit." }, start: START, end: END },
   },
   get_activities: {

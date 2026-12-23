@@ -41,13 +41,15 @@ export function HypnogramChart({ night }: { night: HypnogramNight }) {
   // times never touch a neighbour even at 320 px.
   const hours = hourTicks(night.bed, night.wake, span > 7 * 3_600_000 ? 2 : 1, tz).filter((h) => h - night.bed > span * 0.24 && night.wake - h > span * 0.24);
   const { connector } = hypnogramSeries(night.segments);
-  const total = night.segments.reduce((a, s) => a + (s.end - s.start), 0);
   const minutes = (st: Stage) => night.segments.filter((s) => s.stage === st).reduce((a, s) => a + s.end - s.start, 0) / 60_000;
+  // As on the stages card (src/queries/sleep.ts): REM, light and deep are shares of sleep, time awake of the night.
+  const asleep = minutes("rem") + minutes("light") + minutes("deep");
+  const share = (st: Stage) => (minutes(st) / ((st === "awake" ? asleep + minutes("awake") : asleep) || 1)) * 100;
   const summary = i18n.t("ui:hypnogram.summary", {
     start: clock(night.bed, tz),
     end: clock(night.wake, tz),
     count: night.segments.length,
-    stages: STAGES.map((s) => i18n.t("ui:hypnogram.stageSummary", { stage: stageName(s), duration: durationWords(minutes(s)), pct: Math.round(((minutes(s) * 60_000) / (total || 1)) * 100) })).join("; "),
+    stages: STAGES.map((s) => i18n.t("ui:hypnogram.stageSummary", { stage: stageName(s), duration: durationWords(minutes(s)), pct: Math.round(share(s)) })).join("; "),
   });
   // The connector's last point is the wake time, the end of the last stretch: it reads as that stretch.
   const segAt = (t: number) => night.segments.find((s) => s.start <= t && t < s.end) ?? night.segments.findLast((s) => s.end === t);

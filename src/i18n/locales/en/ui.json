@@ -37,12 +37,12 @@
     "tookOff_other": ", took off {{count}} points",
     "pts": " pts",
     "baseline": "Usual {{low}} - {{high}}{{unit}}",
-    "healthspanSentence": "{{label}}: 6-month average {{value}}{{recent}}{{years}}",
+    "healthspanSentence": "{{label}}: 28-day average {{value}}{{recent}}{{years}}",
     "recentAverage": ", 30-day average {{value}}",
     "noChangeYears": ", no change in years",
     "yearsYounger": ", {{years}} years younger",
     "yearsOlder": ", {{years}} years older",
-    "avg6m": "6 Month avg.",
+    "avg28d": "28-day avg.",
     "avg30d": "30 Day avg.",
     "years": "years"
   },
@@ -226,7 +226,14 @@
     "vsPrior": "{{delta}} {{prior}}",
     "range": "Range",
     "empty": "No data in this range yet.",
-    "noBreakdown": "No breakdown for this day"
+    "noBreakdown": "No breakdown for this day",
+    "shadedTarget": "Shaded: your Strain Target",
+    "shadedNormal": "Shaded: your normal range",
+    "smoothLine": "Line: {{days}}-day average"
+  },
+  "stressChart": {
+    "summary": "Stress through the day.",
+    "summaryLatest": "Stress through the day, latest {{value}}, {{level}}, at {{time}}."
   },
   "stress": {
     "emptyFull": "No stress scored yet today. Stress is measured outside workouts, every 6 minutes.",
