@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { autoSleepGoal, continuityFactor, defaultSleepGoal, hrDip, sleepBank, sleepConsistency, sleepNeeded, sleepScore, sleepTargets, stageSums, strainNeedS, tonightNeeded, type SleepSeg } from "./sleep";
+import { autoSleepGoal, continuityFactor, defaultSleepGoal, hrDip, sleepBank, sleepNeeded, sleepScore, sleepTargets, stageSums, strainNeedS, tonightNeeded, type SleepSeg } from "./sleep";
 
 const H = 3600;
 /** Consecutive segments from [stage, hours] pairs, from t = 0. */
@@ -106,14 +106,6 @@ describe("Sleep Needed", () => {
     expect(t.effS).toBeCloseTo(3000);
     expect(t.latS).toBe(900);
     expect(tonightNeeded(sleepNeeded(7.5, null, 0), [50], [120])).toMatchObject({ effS: 3600, latS: 3600 });
-  });
-});
-
-describe("Sleep Consistency", () => {
-  it("identical days agree fully; half-overlapping ones less", () => {
-    expect(sleepConsistency([[[0, 480]], [[0, 480]], [[0, 480]]])).toBe(100);
-    expect(sleepConsistency([[[0, 480]], [[480, 960]]])).toBeCloseTo(33.333, 2);
-    expect(sleepConsistency([[[0, 480]]])).toBeNull();
   });
 });
 

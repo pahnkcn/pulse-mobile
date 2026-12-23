@@ -99,7 +99,7 @@ export async function stage2(store: Store, data: Data, opts: PipelineOptions, on
     }
     const d = dayOf(data, inputs, day, opts);
     // The Pulse engine's Sleep and Recovery (engine.ts) on the rows halo's scorers shape.
-    const engineSleep = scoreEngineSleep(f, d, inputs, opts, tz);
+    const engineSleep = scoreEngineSleep(f, d, inputs, opts);
     const sleep = engineSleepRow(scoreSleep(data, inputs, f, d, tz), engineSleep);
     const recovery = scoreEngineRecovery(f, d, engineSleep);
     const trainingLoad = { ...scoreTrainingLoad(f, d, recovery), cardio: scoreCardioLoad(f, d, recovery.value) };

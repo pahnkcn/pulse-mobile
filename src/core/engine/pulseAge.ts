@@ -23,7 +23,7 @@ const cardioMin = (d: PulseAgeDay) => (d.zone13Min == null || d.zone45Min == nul
 /** One day of the window; null where the day has no value. */
 export type PulseAgeDay = {
   sleepHours: number | null;
-  /** Sleep Consistency, 0–100. */
+  /** The Sleep Regularity Index of the night against the one before, −100 to 100. */
   sri: number | null;
   steps: number | null;
   /** Minutes in zones 2–3 and 4–5, and strength-workout minutes. */
