@@ -8,7 +8,7 @@ import { addDays, localMidnight } from "@/lib/time";
 import type { Metric } from "@/lib/reasons";
 import { balanceOf, zoneOf, type BalanceZone } from "@/nutrition/balance";
 import { BURN_DAYS, NO_CUSTOM, resolveTargets, type CustomTargets, type Targets } from "@/nutrition/targets";
-import { type DayRow, finite, loadDays, type QueryCtx, todayOf } from "./common";
+import { type DayRow, finite, loadDays, type QueryCtx, shownName, todayOf } from "./common";
 import { countedPulse, EMPTY_TOTALS, foodEntry, mealOverlaps, roundNutrient, sumFood, type FoodEntry, type FoodVia, type Totals } from "./food";
 import { MEALS, type Meal } from "./log";
 
@@ -128,7 +128,7 @@ async function latestWeight(ctx: QueryCtx, day: string): Promise<number | null> 
 
 const itemOf = (e: FoodEntry, dup: Map<string, string>): FoodItem => ({
   id: e.id,
-  title: e.data.name ?? mealLabel(e.data.meal),
+  title: shownName(e.data.name) ?? mealLabel(e.data.meal),
   name: e.data.name,
   portion: e.data.portion ?? null,
   meal: e.data.meal,

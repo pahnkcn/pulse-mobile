@@ -6,7 +6,7 @@ import { i18n } from "@/i18n/config";
 import { View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { deltaTone } from "@/lib/bands";
-import { DAY, formatDay, formatValue, unitLabel } from "@/lib/format";
+import { DAY, formatDay, formatValue, midSentence, unitLabel } from "@/lib/format";
 import { parseRange, RANGES, type TrendRange } from "@/lib/url";
 import { getMetricDetail, isDetailKey, isLevelMetric, type DetailKey, type MetricDetailVM } from "@/queries/metric";
 import { cardOf, Divided, HistoryChart, HistoryChartSkeleton, LoadError, period } from "@/screens/trends/parts";
@@ -100,8 +100,8 @@ export default function MetricScreen() {
             <EmptyState
               body={
                 vm.group === "nutrition"
-                  ? t("metricScreen.noneLogged", { label: vm.label.toLowerCase() })
-                  : t("metricScreen.noneHealthConnect", { label: vm.label.toLowerCase() })
+                  ? t("metricScreen.noneLogged", { label: midSentence(vm.label) })
+                  : t("metricScreen.noneHealthConnect", { label: midSentence(vm.label) })
               }
               action={vm.group === "nutrition" ? { label: t("metricScreen.openJournal"), href: "/journal" } : undefined}
             />

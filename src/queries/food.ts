@@ -98,6 +98,7 @@ const NOISE = new Set([
   "a", "an", "and", "the", "with", "of", "in", "on", "or", "plus", "some", "w", "x",
   "g", "gm", "gms", "gram", "grams", "kg", "ml", "l", "oz", "cup", "cups", "tbsp", "tsp", "slice", "slices", "piece", "pieces", "pc", "pcs",
   "bowl", "bowls", "plate", "plates", "glass", "glasses", "serving", "servings", "portion", "small", "medium", "large", "half",
+  "กรัม", "มล", "ลิตร", "ถ้วย", "ช้อน", "ชิ้น", "จาน", "ชาม", "แก้ว", "ขวด", "ฟอง", "ลูก", "เล็ก", "กลาง", "ใหญ่", "ครึ่ง",
 ]);
 
 /** A food name as the words that name the food: lower case, without amounts, units or fillers. */

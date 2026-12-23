@@ -3,6 +3,7 @@
 // (X, Back, swipe down, Save) leaves that screen as it was (spec §11 UX2). There is no offline queue (the phone
 // writes to its own database, so a save cannot be "offline") and Select Behaviors is not a dialog (the pencil opens
 // Settings' behaviours screen).
+import { i18n } from "@/i18n/config";
 import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TextInput, View } from "react-native";
@@ -14,6 +15,7 @@ import { actionCtx, dataChanged, queryCtx, refresh } from "@/state/app";
 import { behavior, followUpText, JOURNAL_SECTIONS, questionOf, type JournalSection } from "@/lib/behaviors";
 import { DAY, dayLabel, formatDay, MISSING } from "@/lib/format";
 import { addDays, parseDay } from "@/lib/url";
+import { MAX_TAGS, tagKey } from "@/queries/journal";
 import type { JournalTag, JournalVM } from "@/queries/types";
 import { FormAlert, Input } from "@/screens/log/fields";
 import { alpha } from "@/ui/color";
@@ -210,12 +212,12 @@ export function CheckInPage() {
     const name = label.trim();
     if (!name) return;
     if (name.length > 32) return invalid(tr("checkIn.errLength"));
-    const key = name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+    const key = tagKey(name);
     if (tags.some((t) => t.tag === key || t.label.toLowerCase() === name.toLowerCase())) return invalid(tr("checkIn.errExists"));
     setAdding(true);
     const r = await addCustomTag(actionCtx(), { label: name }).catch(() => ({ ok: false as const, error: "network" }));
     setAdding(false);
-    if (!r.ok) return invalid(r.error.startsWith("Tag already exists") ? tr("checkIn.errExists") : r.error.startsWith("Too many") ? tr("checkIn.errLimit") : tr("checkIn.errAdd"));
+    if (!r.ok) return invalid(r.error === i18n.t("errors:journal.tagExists", { tag: key }) ? tr("checkIn.errExists") : r.error === i18n.t("errors:journal.tooManyBehaviours", { count: MAX_TAGS }) ? tr("checkIn.errLimit") : tr("checkIn.errAdd"));
     setAddError(null);
     setLabel("");
     dataChanged();

@@ -8,6 +8,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { CalendarDays } from "lucide-react-native";
 import { DAY, formatDay } from "@/lib/format";
+import { shownYear } from "@/lib/locale";
 import { alpha } from "@/ui/color";
 import { cn } from "@/ui/cn";
 import { haptic } from "@/ui/haptics";
@@ -97,7 +98,7 @@ export function BirthDatePicker({ value, onChange, invalid, compact }: { value: 
   const { c } = useTheme();
   const months = monthNames();
   const youngest = useMemo(() => new Date().getFullYear() - 13, []);
-  const years = useMemo(() => Array.from({ length: youngest - OLDEST + 1 }, (_, i) => String(OLDEST + i)), [youngest]);
+  const years = useMemo(() => Array.from({ length: youngest - OLDEST + 1 }, (_, i) => OLDEST + i), [youngest]);
   const [open, setOpen] = useState(false);
   const [y, m, d] = value ? value.split("-").map(Number) : [START_YEAR, 1, 1];
   const days = Array.from({ length: daysIn(y, m - 1) }, (_, i) => String(i + 1));
@@ -134,7 +135,7 @@ export function BirthDatePicker({ value, onChange, invalid, compact }: { value: 
               <Wheel label={t("birth.day")} items={days} index={Math.min(d, days.length) - 1} onIndex={(i) => set(y, m, i + 1)} />
             </View>
             <View style={{ flex: 1.2 }}>
-              <Wheel label={t("birth.year")} items={years} index={Math.max(0, years.indexOf(String(y)))} onIndex={(i) => set(OLDEST + i, m, d)} />
+              <Wheel label={t("birth.year")} items={years.map((x) => String(shownYear(x)))} index={Math.max(0, years.indexOf(y))} onIndex={(i) => set(OLDEST + i, m, d)} />
             </View>
             {/* The web fades the wheels' top and bottom with a mask; the same two edges here, as gradients over the rows. */}
             <LinearGradient pointerEvents="none" colors={[solid, clear]} style={{ position: "absolute", top: 4, left: 0, right: 0, height: 50 }} />

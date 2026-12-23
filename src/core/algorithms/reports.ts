@@ -211,7 +211,8 @@ export interface AssessmentStat {
 }
 
 /** A line of advice as a code and its parameters: counts of things are numbers (`points`, `sessions`, `walks`, `days`). */
-export type FocusItem = { code: string; params: Record<string, number | string> };
+/** A length of time in a focus line goes out as its minutes: the caller words it in the app language. */
+export type FocusItem = { code: string; params: Record<string, number | string | { minutes: number }> };
 
 export interface Assessment {
   stats: Record<AssessKey, AssessmentStat>;
@@ -255,10 +256,10 @@ function valueOf(key: AssessKey, days: readonly AssessmentDay[]): { value: numbe
 
 // Plain-language pieces (no Intl.PluralRules on Hermes). Prose lives in the `reports` namespace: the core returns codes.
 const groupedInt = (v: number) => new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(Math.round(v));
-/** 50 → "50 min", 70 → "1 h 10 min". */
-export const minutesText = (m: number) => {
+/** 50 → "50 min", 70 → "1 h 10 min", with the units the caller gives. */
+export const minutesText = (m: number, h = "h", min = "min") => {
   const r = Math.max(0, Math.round(m));
-  return r < 60 ? `${r} min` : r % 60 ? `${Math.floor(r / 60)} h ${r % 60} min` : `${r / 60} h`;
+  return r < 60 ? `${r} ${min}` : r % 60 ? `${Math.floor(r / 60)} ${h} ${r % 60} ${min}` : `${r / 60} ${h}`;
 };
 /** 412 → "6:52". */
 const hm = (m: number) => {
@@ -280,7 +281,7 @@ function declineLine(key: AssessKey, d: number, target: number | null): FocusIte
     case "rhr":
       return item("declineRhr", { bpm: Math.round(d) });
     case "slept":
-      return item("declineSlept", { less: minutesText(d), earlier: minutesText(Math.ceil(d / 5) * 5) });
+      return item("declineSlept", { less: { minutes: d }, earlier: { minutes: Math.ceil(d / 5) * 5 } });
     case "zone13":
     case "zone45":
       return item(`decline${cap(key)}`, { min: Math.round(d) });
@@ -303,7 +304,7 @@ function gapOf(key: AssessKey, s: AssessmentStat, sleep: Assessment["sleep"], t:
       if (sleep.sleptMin === null || sleep.needMin === null || sleep.nights < assessConfig.minDays) return null;
       const short = sleep.needMin - sleep.sleptMin;
       if (short < assessConfig.sleepGapMin) return null;
-      return { salience: short / ASSESS.slept.spread, item: item("gapSlept", { slept: hm(sleep.sleptMin), need: hm(sleep.needMin), earlier: minutesText(Math.ceil(short / 5) * 5) }) };
+      return { salience: short / ASSESS.slept.spread, item: item("gapSlept", { slept: hm(sleep.sleptMin), need: hm(sleep.needMin), earlier: { minutes: Math.ceil(short / 5) * 5 } }) };
     }
     case "consistency":
       return { salience: gap(t.consistency), item: item("gapConsistency", { value: Math.round(v) }) };
@@ -329,7 +330,7 @@ function riseLine(s: AssessmentStat): FocusItem {
     sleepPerf: { points: Math.round(d) },
     hrv: { value: Math.round(d) },
     rhr: { value: Math.round(d) },
-    slept: { value: minutesText(d) },
+    slept: { value: { minutes: d } },
     consistency: { points: Math.round(d) },
     zone13: { value: Math.round(d) },
     zone45: { value: Math.round(d) },

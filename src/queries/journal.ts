@@ -6,6 +6,7 @@ import { behavior, englishBehaviorLabel } from "@/lib/behaviors";
 import type { ImpactMetric, TagImpact } from "@/core/algorithms/journalImpact";
 import type { JournalEntry } from "@/data/types";
 import type { JournalTagEdit, JournalTagRow, Store } from "@/data/store";
+import { midSentence } from "@/lib/format";
 import { addDays } from "@/lib/time";
 import type { JournalImpactRow } from "@/pipeline/types";
 import { finite, loadDays, meanSd, type QueryCtx, todayOf } from "./common";
@@ -35,11 +36,14 @@ export async function ensureDefaultTags(store: Store): Promise<number> {
   return added.length;
 }
 
-/** A custom tag's key: the label as snake_case ("Cold plunge" → "cold_plunge"); "" when it has no letter or digit. */
+/**
+ * A custom tag's key: the label as snake_case ("Cold plunge" → "cold_plunge"); "" when it has no letter or digit. The
+ * letters of scripts past Latin (Thai, Cyrillic, Greek, CJK) stay, vowel and tone marks with them.
+ */
 export const tagKey = (label: string) =>
   label
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/[^a-z0-9\u0370-\u1fff\u2c00-\ud7ff\uf900-\ufaff]+/g, "_")
     .replace(/^_|_$/g, "");
 
 /** Maximum number of available tags, including unchecked tags and defaults. */
@@ -188,7 +192,7 @@ export async function getJournal(day: string, ctx: QueryCtx): Promise<JournalVM>
     ? {
         ready: true,
         text: i18n.t(strongest.effects.recovery.delta! < 0 ? "journal:teaser.lowers" : "journal:teaser.raises", {
-          behaviour: (label.get(strongest.tag) ?? strongest.tag).toLowerCase(),
+          behaviour: midSentence(label.get(strongest.tag) ?? strongest.tag),
           pct: Math.abs(Math.round(strongest.effects.recovery.delta!)),
         }),
       }

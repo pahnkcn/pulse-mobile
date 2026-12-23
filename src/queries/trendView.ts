@@ -20,8 +20,9 @@ import {
   type TrendViewBar,
   type TrendViewRange,
 } from "@/lib/trend";
+import { getLocale } from "@/lib/locale";
 import { addDays, localMinutes } from "@/lib/time";
-import { activityKind, exercisesBetween, finite, firstDay, loadDays, meanSd, todayOf, dayStrainOf, type DayRow, type ExerciseRow, type QueryCtx, vo2Of } from "./common";
+import { ACTIVITY_NAME, shownName, activityKind, exercisesBetween, finite, firstDay, loadDays, meanSd, todayOf, dayStrainOf, type DayRow, type ExerciseRow, type QueryCtx, vo2Of } from "./common";
 
 // The Trend View `/trend/[key]` (spec §11 R29): one metric over a W / M / 6M window that steps back through time,
 // against the window before it, with a verdict, a breakdown and an explainer.
@@ -344,7 +345,8 @@ export type TrendViewVM = {
 
 export const priorLabel = (r: TrendViewRange) => i18n.t(`ui:trend.prior${({ w: "W", m: "M", "6m": "SixM" } as const)[r]}`);
 
-const typeName = (e: ExerciseRow) => e.name ?? e.type.toLowerCase().replace(/(^|_)(\w)/g, (_, s: string, c: string) => `${s ? " " : ""}${c.toUpperCase()}`);
+/** Health Connect's own type names are English; other languages show the kind's name. */
+const typeName = (e: ExerciseRow) => shownName(e.name) ?? (!getLocale().startsWith("en") ? ACTIVITY_NAME[activityKind(e.type)] : null) ?? e.type.toLowerCase().replace(/(^|_)(\w)/g, (_, s: string, c: string) => `${s ? " " : ""}${c.toUpperCase()}`);
 
 export async function getTrendView(key: TrendViewKey, end: string, range: TrendViewRange, offset: number, ctx: QueryCtx): Promise<TrendViewVM> {
   const m = def(key);

@@ -6,7 +6,7 @@ import { ScrollView, useWindowDimensions, View } from "react-native"
 import { useTranslation } from "react-i18next"
 import { useLocalSearchParams } from "expo-router"
 import { deltaTone } from "@/lib/bands"
-import { clock, dayLabel, dayPhrase, formatValue } from "@/lib/format"
+import { clock, dayLabel, dayPhrase, formatValue, midSentence } from "@/lib/format"
 import { i18n } from "@/i18n/config"
 import { dayHref } from "@/lib/url"
 import { getActivity } from "@/queries/activity"
@@ -74,7 +74,7 @@ export function ActivityScreen() {
   const noHr = vm.hr.value === null && vm.zones.value === null
   const tiles = vm.stats.filter((k) => !(noHr && k.metric.value === null))
   const strainHref = dayHref("/strain", vm.day, today)
-  const question = t("activity.question", { name: vm.name.toLowerCase(), when: dayPhrase(vm.day, today) })
+  const question = t("activity.question", { name: midSentence(vm.name), when: dayPhrase(vm.day, today) })
 
   return (
     <View className="flex-1">

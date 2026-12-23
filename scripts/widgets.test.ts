@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { DARK, LIGHT } from "../src/ui/palette";
 const require = createRequire(import.meta.url);
 const { addWidgetDeclarations } = require("../plugins/withWidgets.js");
-const { widgetStrings } = require("../plugins/widgetResources.js");
+const { widgetStrings, WIDGET_RES } = require("../plugins/widgetResources.js");
 
 describe("widget native configuration", () => {
   it("is idempotent and preserves other manifest components", () => {
@@ -25,6 +25,14 @@ describe("widget native configuration", () => {
   });
   it("keeps packaged native text in sync with English translation keys", () => {
     expect(readFileSync("modules/pulse-widgets/android/src/main/res/values/strings.xml", "utf8")).toBe(widgetStrings());
+  });
+  it("keeps the Thai native text in sync with its translation keys", () => {
+    const xml = readFileSync(`modules/pulse-widgets/android/src/main/res/${WIDGET_RES.th}/strings.xml`, "utf8").replace(/\r\n/g, "\n");
+    expect(xml).toBe(widgetStrings("th"));
+  });
+  it("has every workout notification string in Thai", () => {
+    const names = (dir: string) => [...readFileSync(`modules/pulse-workouts/android/src/main/res/${dir}/strings.xml`, "utf8").matchAll(/name="(\w+)"/g)].map((m) => m[1]);
+    expect(names("values-th")).toEqual(names("values"));
   });
   it("draws the widget in the app's light and dark tokens", () => {
     const TOKENS: Record<string, keyof typeof LIGHT> = {

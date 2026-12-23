@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { DAY, formatDay } from "./format";
+import { setLocale } from "./locale";
 import {
   alignedScale,
   barsWeight,
@@ -189,6 +191,20 @@ describe("labels and ticks", () => {
     expect(minuteText(605)).toBe("10:05");
     expect(minuteText(-90)).toBe("22:30");
     expect(minuteText(1440 + 61)).toBe("01:01");
+  });
+
+  it("writes Thai days with Thai months and the Buddhist year", () => {
+    setLocale("th-TH");
+    try {
+      expect(monthDayText("2026-09-28")).toBe("28 ก.ย.");
+      expect(shortDayText("2026-09-28")).toBe("จ. 28 ก.ย.");
+      expect(fullDayText("2026-01-05")).toBe("5 ม.ค. 2569");
+      // The same words as Intl's, which the rest of the app uses.
+      for (let m = 1; m <= 12; m++) expect(monthDayText(`2026-${String(m).padStart(2, "0")}-05`)).toBe(formatDay(`2026-${String(m).padStart(2, "0")}-05`, DAY.monthDay));
+      expect(dayTickLevels(["2025-12-31", "2026-01-01", "2026-01-02"])[4].ticks).toEqual([{ x: 1, text: "2569" }]);
+    } finally {
+      setLocale("en-US");
+    }
   });
 
   it("builds day, week, month, quarter and year levels", () => {

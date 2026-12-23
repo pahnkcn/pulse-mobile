@@ -3,13 +3,15 @@
 // pipeline's stage 2 rewrites on every run), and the VM shapes are the web's, verbatim. A phone addition rides along:
 // the Performance Assessment (`performance`, after WHOOP's), computed here from the stored days of the period and the
 // one before it, so the stored reports are unchanged.
-import { assessPeriod, periodBounds, previousPeriod, type AssessKey, type Assessment, type AssessmentDay, type FocusItem, type Report } from "@/core/algorithms/reports";
+import { assessPeriod, minutesText, periodBounds, previousPeriod, type AssessKey, type Assessment, type AssessmentDay, type FocusItem, type Report } from "@/core/algorithms/reports";
 import { PLAN_DEFAULTS, type PlanTargets } from "@/core/algorithms/weeklyPlan";
 import type { ReportRow } from "@/data/store";
 import { DEFAULT_JOURNAL_TAGS } from "@/data/seed";
 import { i18n } from "@/i18n/config";
 import { metricLabel } from "@/lib/metricLabels";
 import { FORMATS, hmm, recoveryBand, type RecoveryBand } from "./_lib";
+import { unitLabel } from "@/lib/format";
+import { tagLabel } from "./drivers";
 import { type DayRow, exercisesBetween, finite, loadDays, none, ok, type QueryCtx, dayStrainOf } from "./common";
 import { latestReport } from "./home";
 import type { DriverItem, KeyStat, Metric, ReportVM, StackedSegment } from "./types";
@@ -47,7 +49,8 @@ const BALANCE = {
 const FOCUS_NOUNS = ["points", "sessions", "strengthSessions", "walks", "days"] as const;
 function focusText(f: FocusItem, kind: "week" | "month"): string {
   const params: Record<string, string | number> = { period: i18n.t(kind === "week" ? "reports:lastWeek" : "reports:lastMonth") };
-  for (const [k, v] of Object.entries(f.params)) params[k] = (FOCUS_NOUNS as readonly string[]).includes(k) ? i18n.t(`reports:focus.noun.${k}` as "reports:focus.noun.points", { count: v as number }) : v;
+  for (const [k, v] of Object.entries(f.params))
+    params[k] = typeof v === "object" ? minutesText(v.minutes, unitLabel("h"), unitLabel("min")) : (FOCUS_NOUNS as readonly string[]).includes(k) ? i18n.t(`reports:focus.noun.${k}` as "reports:focus.noun.points", { count: v as number }) : v;
   return i18n.t(`reports:focus.${f.code}` as "reports:focus.steadyWeek", params);
 }
 
@@ -262,7 +265,7 @@ function performanceOf(a: Assessment, t: PlanTargets, kind: "week" | "month"): P
  */
 async function tagLabels(ctx: QueryCtx): Promise<Map<string, string>> {
   const rows = await ctx.store.journalTags();
-  return new Map<string, string>([...DEFAULT_JOURNAL_TAGS.map((t) => [t.tag, t.label] as const), ...rows.map((r) => [r.tag, r.label] as const)]);
+  return new Map<string, string>([...DEFAULT_JOURNAL_TAGS, ...rows].map((r) => [r.tag, tagLabel(r.tag, r.label)] as const));
 }
 
 function insightOf(r: Report, bands: Record<RecoveryBand, number>, period: string, inTarget: number, withTarget: number): string | null {

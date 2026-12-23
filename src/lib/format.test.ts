@@ -1,8 +1,15 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { setLocale } from "./locale";
-import { agoShort, DAY, FORMATS, dayLabel, dayPhrase, pillLabel, dialAriaLabel, durationWords, formatDay, formatValue, rangeLabel, statSentence, unitLabel } from "./format";
+import { agoShort, DAY, FORMATS, dayLabel, dayPhrase, pillLabel, dialAriaLabel, durationWords, formatDay, formatValue, midSentence, rangeLabel, statSentence, unitLabel } from "./format";
 
 describe("format", () => {
+  it("keeps the names' capitals inside a Thai sentence", () => {
+    expect(midSentence("Heart rate")).toBe("heart rate");
+    setLocale("th");
+    expect(midSentence("HRV ตอนนอน")).toBe("HRV ตอนนอน");
+    expect(formatDay("2026-09-28", DAY.full)).toBe("28 ก.ย. 2569");
+    setLocale("en-US");
+  });
   it("shortens sync ages for the header", () => {
     const now = Date.parse("2026-10-02T12:00:00Z");
     expect(agoShort(now - 30_000, now)).toBe("Now");

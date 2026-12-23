@@ -1,5 +1,6 @@
 import { i18n } from "@/i18n/config";
 import { formatDay } from "./format";
+import { getLocale, shownYear } from "./locale";
 import { addDays, type TrendRange } from "./url";
 
 // The Trend View's arithmetic (spec §11 R29): period windows, the relative change, 6M month segments, weekly
@@ -39,8 +40,10 @@ export function periodWindow(end: string, range: TrendViewRange, offset = 0, agg
 /** "Mar 17 - Apr 15, 26"; the first date carries its own year when the window crosses one ("Oct 18, 25 - …"). */
 export function periodLabel(from: string, to: string) {
   const md = (d: string) => formatDay(d, { month: "short", day: "numeric" });
-  const yy = (d: string) => d.slice(2, 4);
-  return `${md(from)}${yy(from) === yy(to) ? "" : `, ${yy(from)}`} - ${md(to)}, ${yy(to)}`;
+  const yy = (d: string) => String(shownYear(Number(d.slice(0, 4)))).slice(2);
+  // Thai puts no comma before a year.
+  const comma = getLocale().startsWith("th") ? "" : ",";
+  return `${md(from)}${yy(from) === yy(to) ? "" : `${comma} ${yy(from)}`} - ${md(to)}${comma} ${yy(to)}`;
 }
 
 /** Whole-percent change of `now` against `prior`; null when there is no prior or it is zero with a non-zero now. */

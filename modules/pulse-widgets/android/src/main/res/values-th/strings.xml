@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="pulse_widget_brand">Pulse</string>
+  <string name="pulse_widget_configure">เลือกค่าที่จะแสดง</string>
+  <string name="pulse_widget_choose">เลือกได้สูงสุด %1$d ค่า ถ้าลอนเชอร์รองรับ แตะวิดเจ็ตค้างไว้เพื่อเปลี่ยนทีหลังได้</string>
+  <string name="pulse_widget_choose_large">เลือกได้สูงสุด %1$d ค่า วิดเจ็ตขนาดใหญ่มีชีพจรให้เสมอ</string>
+  <string name="pulse_widget_save">บันทึกวิดเจ็ต</string>
+  <string name="pulse_widget_cancel">ยกเลิก</string>
+  <string name="pulse_widget_empty">เลือกอย่างน้อย 1 ค่า</string>
+  <string name="pulse_widget_too_many">เลือกได้ไม่เกิน %1$d ค่า</string>
+  <string name="pulse_widget_description">สรุปสุขภาพจาก Pulse ตามการซิงค์ล่าสุด แตะที่ค่าเพื่อดูรายละเอียด</string>
+  <string name="pulse_widget_small">เล็ก · 1 ค่า</string>
+  <string name="pulse_widget_medium">กลาง · 3 ค่า</string>
+  <string name="pulse_widget_large">ใหญ่ · 6 ค่าและชีพจร</string>
+  <string name="pulse_widget_demo">ข้อมูลตัวอย่าง</string>
+  <string name="pulse_widget_updated">ซิงค์แล้ว</string>
+  <string name="pulse_widget_stale">ข้อมูลเก่า · เปิด Pulse</string>
+  <string name="pulse_widget_open">เปิด Pulse แล้วซิงค์เพื่อดูข้อมูล</string>
+  <string name="pulse_widget_today">เปิด Pulse เพื่อดูข้อมูลวันนี้</string>
+  <string name="pulse_widget_reading">วัดเมื่อ</string>
+  <string name="pulse_widget_oldReading">ค่าเก่า</string>
+  <string name="pulse_widget_noReading">ไม่มีค่าชีพจร</string>
+  <string name="pulse_widget_heartWindow">30 นาทีก่อนวัด</string>
+  <string name="pulse_widget_metric_sleep">การนอน</string>
+  <string name="pulse_widget_metric_recovery">การฟื้นตัว</string>
+  <string name="pulse_widget_metric_strain">การออกแรง</string>
+  <string name="pulse_widget_metric_steps">ก้าว</string>
+  <string name="pulse_widget_metric_calories">แคลอรี</string>
+  <string name="pulse_widget_metric_hrv">HRV</string>
+  <string name="pulse_widget_metric_rhr">ชีพจรขณะพัก</string>
+  <string name="pulse_widget_metric_stress">ความเครียด</string>
+  <string name="pulse_widget_metric_heart_rate">ชีพจร</string>
+</resources>

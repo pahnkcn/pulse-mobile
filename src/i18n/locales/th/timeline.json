@@ -1,0 +1,35 @@
+{
+  "title": "ไทม์ไลน์",
+  "open": "ไทม์ไลน์",
+  "link": "ไทม์ไลน์ของวัน",
+  "intro": "ทุกอย่างที่ Pulse มีของวันนี้ เรียงตามเวลา: การนอน การออกกำลังกาย สิ่งที่คุณบันทึก และค่าที่อุปกรณ์วัดได้",
+  "empty": "วันนี้ยังไม่มีรายการบันทึก",
+  "journal": "บันทึกประจำวัน",
+  "cycleDay": "วันที่ {{day}} ของรอบเดือน",
+  "allDay": "ทั้งวัน",
+  "kind": {
+    "workout": "ออกกำลังกาย",
+    "detected": "ตรวจพบ",
+    "stress": "ความเครียดสูง",
+    "bp": "ความดันโลหิต",
+    "glucose": "น้ำตาลในเลือด",
+    "glucoseSensor": "เซ็นเซอร์วัดน้ำตาล",
+    "ecg": "ECG",
+    "irn": "แจ้งเตือนจังหวะหัวใจไม่สม่ำเสมอ"
+  },
+  "detail": {
+    "strain": "ออกแรง {{value}}",
+    "detected": "ตรวจพบ {{duration}}",
+    "notSynced": "บันทึกใน Pulse {{duration}}",
+    "stress": "ต่อเนื่อง {{duration}}",
+    "bp": "{{systolic}}/{{diastolic}} mmHg",
+    "glucose": "{{value}} mg/dL",
+    "glucoseDay": "{{count}} ค่า เฉลี่ย {{mean}} mg/dL อยู่ในช่วง 70–180 {{inRange}}%",
+    "ecg": "{{result}} เฉลี่ย {{bpm}} bpm",
+    "ecgNoBpm": "{{result}}",
+    "irn_other": "แจ้งเตือน {{count}} ช่วงเวลา"
+  },
+  "chip": {
+    "sets_other": "บันทึกแล้ว {{count}} เซต"
+  }
+}

@@ -17,7 +17,7 @@ import type { BedtimeReminder } from "@/background/smart";
 import { applyCheckIn } from "@/background/startup";
 import { backgroundSyncAvailable, isBackgroundSyncRegistered, runBackgroundTask, syncRegistration } from "@/background/task";
 import { askBackgroundPermission, permissionState } from "@/health/connect";
-import { clock, DAY, formatDay, timeOfDay } from "@/lib/format";
+import { clock, DAY, formatDay, timeOfDay, unitLabel } from "@/lib/format";
 import { displayPrefs } from "@/lib/units";
 import { localDay } from "@/lib/time";
 import { deviceTimeZone, useApp } from "@/state/app";
@@ -227,7 +227,8 @@ function TimeRow({ value, onCommit, disabled }: { value: string; onCommit: (v: s
   );
 }
 
-const LEADS = BEDTIME_LEADS.map((m) => ({ value: String(m), label: `${m} min` }));
+/** Built when shown, so the unit follows the language. */
+const leads = () => BEDTIME_LEADS.map((m) => ({ value: String(m), label: `${m} ${unitLabel("min")}` }));
 
 function NotificationsCard({ s, timeZone }: { s: Prefs; timeZone: string }) {
   const { t } = useTranslation("settings");
@@ -299,7 +300,7 @@ function NotificationsCard({ s, timeZone }: { s: Prefs; timeZone: string }) {
       <SwitchRow label={t("notif.windDown")} hint={windDownHint} value={s.settings.bedtime} onChange={(v) => void setWindDown({ bedtime: v })} disabled={denied} />
       <View className={cn("gap-2 py-3", ROW_RULE, (denied || !s.settings.bedtime) && "opacity-disabled")} pointerEvents={denied || !s.settings.bedtime ? "none" : "auto"}>
         <Text className={ROW_LABEL}>{t("notif.remindBeforeBed")}</Text>
-        <Segmented fill label={t("notif.remindBeforeBed")} value={String(s.settings.bedtimeLeadMin)} options={LEADS} onChange={(v) => void setWindDown({ bedtimeLeadMin: Number(v) })} />
+        <Segmented fill label={t("notif.remindBeforeBed")} value={String(s.settings.bedtimeLeadMin)} options={leads()} onChange={(v) => void setWindDown({ bedtimeLeadMin: Number(v) })} />
       </View>
       <Button variant="outline" className="mt-2" onPress={() => void test()} disabled={denied}>
         {t("notif.sendTest")}

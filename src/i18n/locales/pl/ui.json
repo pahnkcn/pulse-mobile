@@ -98,6 +98,7 @@
     "noStrainReason": "Bez Strain: za mało danych o tętnie",
     "spokenDistance": ", {{distance}}",
     "spokenDistancePace": ", {{distance}} w tempie {{pace}}",
+    "distancePace": "{{distance}} w tempie {{pace}}",
     "activityAria": "{{name}}{{distance}}, Strain {{strain}}, od {{start}} do {{end}}",
     "activityAriaNoStrain": "{{name}}{{distance}}, bez Strain, od {{start}} do {{end}}"
   },
@@ -330,6 +331,16 @@
   },
   "legend": {
     "todayVs": "<b>Dziś</b> vs. {{period}}"
+  },
+  "plainName": {
+    "easyRun": "Spokojny bieg",
+    "tempoRun": "Bieg tempowy",
+    "intervals": "Interwały",
+    "longRun": "Długi bieg",
+    "longRide": "Długa jazda",
+    "oats": "Owsianka z bananem i mlekiem",
+    "chickenRice": "Miska ryżu z kurczakiem",
+    "dal": "Dal, roti i sabzi"
   },
   "activityName": {
     "run": "Bieganie",

@@ -4,7 +4,7 @@
 import { cgmSummary, glucoseConfig, hourlyProfile, mealResponse, mergeMeals, type CgmSummary, type GlucosePoint, type MealResponse } from "@/core/algorithms/glucose";
 import type { GlucoseReading } from "@/data/types";
 import { addDays, localMidnight, wall } from "@/lib/time";
-import { loadDays } from "./common";
+import { loadDays, shownName } from "./common";
 import type { QueryCtx } from "./ctx";
 import { driversOf, factorDays, type DriverRow } from "./drivers";
 import type { FoodData } from "./food";
@@ -81,7 +81,7 @@ export async function getGlucose(ctx: QueryCtx): Promise<GlucoseVM> {
       if (!response) return;
       const same = food.filter((e) => e.ts >= t && e.ts - t <= 30 * 60).sort((a, b) => a.ts - b.ts).map((e) => e.data as FoodData);
       const carbs = same.reduce<number | null>((a, f) => (f.carbs != null ? (a ?? 0) + f.carbs : a), null);
-      meals.push({ ts: t, day: wall(t, tz).day, time: wall(t, tz).time.slice(0, 5), foods: same.map((f) => f.name ?? "").filter(Boolean), carbs, response });
+      meals.push({ ts: t, day: wall(t, tz).day, time: wall(t, tz).time.slice(0, 5), foods: same.map((f) => shownName(f.name) ?? "").filter(Boolean), carbs, response });
     });
     meals.reverse();
   }

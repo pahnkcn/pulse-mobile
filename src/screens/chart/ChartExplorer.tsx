@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ChevronsUpDown, Plus, X } from "lucide-react-native";
 import { DATA_COLORS, recoveryColor, STRESS_COLOR, stressLevel } from "@/lib/bands";
 import { bandColor, type Band } from "@/lib/charts";
-import { formatValue, MISSING, type FormatKey } from "@/lib/format";
+import { formatValue, midSentence, MISSING, type FormatKey } from "@/lib/format";
 import { CHART_METRICS, chartDef, DAY_VIEW, getChartDay, getChartSeries, type ChartDayVM, type ChartDef, type ChartSeriesVM, type DayView } from "@/queries/chart";
 import { useScreen } from "@/screens/useScreen";
 import { trendGoal, useGoals } from "@/state/goals";
@@ -369,7 +369,7 @@ export default function ChartExplorer() {
               </View>
             ) : empty ? (
               <View className="flex-1 justify-center px-4">
-                <EmptyState body={view ? t(`emptyDay.${view}`) : t("emptyMetric", { label: def.label.toLowerCase() })} />
+                <EmptyState body={view ? t(`emptyDay.${view}`) : t("emptyMetric", { label: midSentence(def.label) })} />
               </View>
             ) : (
               <ExplorerChart

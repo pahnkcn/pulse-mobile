@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FACES, hasColorClass, readFont } from "./fontClasses";
+import { hasThai, FACES, hasColorClass, readFont } from "./fontClasses";
 
 const base = { family: "sans", weight: "regular" } as const;
 
@@ -36,5 +36,15 @@ describe("hasColorClass", () => {
   });
   it("finds one among many", () => {
     expect(hasColorClass("text-xs font-bold text-recovery-red-text uppercase")).toBe(true);
+  });
+});
+
+describe("hasThai", () => {
+  it("looks at the text's strings and those nested in it", () => {
+    expect(hasThai("การนอน")).toBe(true);
+    expect(hasThai(["HRV", " ", "เฉลี่ย"])).toBe(true);
+    expect(hasThai(["Recovery", 90, null])).toBe(false);
+    expect(hasThai(["HRV ", { props: { children: "สูง" } }])).toBe(true);
+    expect(hasThai(undefined)).toBe(false);
   });
 });

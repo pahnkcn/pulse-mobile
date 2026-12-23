@@ -98,6 +98,7 @@
     "noStrainReason": "Нет Strain: мало данных о пульсе",
     "spokenDistance": ", {{distance}}",
     "spokenDistancePace": ", {{distance}}, темп {{pace}}",
+    "distancePace": "{{distance}} в темпе {{pace}}",
     "activityAria": "{{name}}{{distance}}, Strain {{strain}}, с {{start}} до {{end}}",
     "activityAriaNoStrain": "{{name}}{{distance}}, без Strain, с {{start}} до {{end}}"
   },
@@ -330,6 +331,16 @@
   },
   "legend": {
     "todayVs": "<b>Сегодня</b> и {{period}}"
+  },
+  "plainName": {
+    "easyRun": "Лёгкая пробежка",
+    "tempoRun": "Темповый бег",
+    "intervals": "Интервалы",
+    "longRun": "Длинная пробежка",
+    "longRide": "Длинная велопоездка",
+    "oats": "Овсянка с бананом и молоком",
+    "chickenRice": "Рис с курицей",
+    "dal": "Дал, роти и сабджи"
   },
   "activityName": {
     "run": "Бег",

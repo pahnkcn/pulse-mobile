@@ -1062,3 +1062,26 @@ returns `{ ...config, android: { ...config.android, package } }` directly rather
 symbol is lost. `src/health/exerciseDedup.ts` reads `process.env.EXPO_PUBLIC_ANDROID_PACKAGE?.trim() || app.expo.android.package`
 directly so `babel-preset-expo` inlines it while the module stays pure and Node-testable without `expo-constants`.
 `eas build` runs with `EXPO_NO_DOTENV=1` and ignores `.env.local`, so cloud builds use EAS environment variables or `app.json`.
+
+## Thai text on a Skia canvas
+
+React Native's `<Text>` falls back to the phone's Thai font by itself; Skia's `<Text>` and `font.measureText` do not. They
+draw with one font file, and Barlow has no Thai, so the chart explorer's labels would come out as empty boxes.
+`Skia.ParagraphBuilder` shapes text with the system fonts and places vowels and tone marks. The chart splits each label into
+Latin and Thai runs (`src/screens/chart/labelRuns.ts`), keeps Barlow for the Latin ones and shapes each Thai run once as a
+paragraph, reused on every frame (`src/screens/chart/thaiText.ts`).
+
+References: [Skia: Paragraph](https://shopify.github.io/react-native-skia/docs/text/paragraph/)
+
+## Thai text in React Native's `<Text>`
+
+Three things cut Thai off on Android, all found on an emulator:
+
+- **Line height.** Thai stacks vowels and tone marks above and below its letters. Under about 1.5 em Android cuts them
+  ("ล่าสุด" lost its ุ). `src/ui/Text.tsx` raises the line height of any text that holds Thai.
+- **Tracking.** Letter spacing pulls Thai apart, so the same place sets it to 0. Latin labels keep theirs.
+- **Line width.** From Android 15 a `TextView` breaks lines by the glyphs' bounds, while React Native 0.86 measures by
+  their advance. A word ending in a mark that leans out ("สัปดาห์") then wraps to a second line nobody made room for.
+  `plugins/withTextWidth.js` sets `android:useBoundsForWidth` to false in the app theme's text style.
+
+References: [TextView.setUseBoundsForWidth](https://developer.android.com/reference/android/widget/TextView#setUseBoundsForWidth(boolean))

@@ -31,7 +31,7 @@ import { KeyStatRow, KeyStatRowSkeleton } from "@/ui/metrics/KeyStatRow";
 import { ScoreDial, ScoreDialSkeleton } from "@/ui/metrics/ScoreDial";
 import { DetailShell } from "@/ui/shells/DetailShell";
 import { EmptyState } from "@/ui/shells/EmptyState";
-import { cardInfo } from "@/ui/shells/cardInfo";
+import { cardInfoFor } from "@/screens/sleep/cardInfoFor";
 import { SectionShell } from "@/ui/shells/SectionShell";
 import { Skeleton, SkeletonText } from "@/ui/Skeleton";
 import { Text } from "@/ui/Text";
@@ -213,7 +213,7 @@ export default function ReportScreen() {
       }
       insight={vm.insight && <InsightCard body={vm.insight} />}
       primary={
-        <SectionShell variant="card" title={t("page.recoveryBreakdown")} info={cardInfo("Recovery breakdown")} aside={<Text className={CAPTION}>{t("page.days")}</Text>}>
+        <SectionShell variant="card" title={t("page.recoveryBreakdown")} info={cardInfoFor("Recovery breakdown", t("page.recoveryBreakdown"))} aside={<Text className={CAPTION}>{t("page.days")}</Text>}>
           <ZoneBars
             variant="stacked"
             unit="days"
@@ -223,13 +223,13 @@ export default function ReportScreen() {
         </SectionShell>
       }
       secondary={[
-        <SectionShell key="avg" variant="card" title={t("page.averages")} info={cardInfo("Averages")} aside={<Text className={CAPTION}>{t("page.vsPeriod", { period: word })}</Text>}>
+        <SectionShell key="avg" variant="card" title={t("page.averages")} info={cardInfoFor("Averages", t("page.averages"))} aside={<Text className={CAPTION}>{t("page.vsPeriod", { period: word })}</Text>}>
           <Averages stats={vm.averages} word={word} />
         </SectionShell>,
         // Training balance and journal effects only with something to show.
         ...(vm.trainingBalance.value
           ? [
-              <SectionShell key="balance" variant="card" title={t("page.trainingBalance")} info={withNote(cardInfo("Training balance"), t("page.fatigueFitness", { value: formatValue("decimal2", vm.trainingBalance.value.acwr) }))}>
+              <SectionShell key="balance" variant="card" title={t("page.trainingBalance")} info={withNote(cardInfoFor("Training balance", t("page.trainingBalance")), t("page.fatigueFitness", { value: formatValue("decimal2", vm.trainingBalance.value.acwr) }))}>
                 <View className="gap-1">
                   <Text className={cn("font-numeric text-xl font-bold leading-6", BALANCE_TONE[vm.trainingBalance.value.status])}>{vm.trainingBalance.value.word}</Text>
                   <Text className="pt-1 text-[15px] leading-[22px] text-foreground-secondary">{vm.trainingBalance.value.line}</Text>
@@ -239,14 +239,14 @@ export default function ReportScreen() {
           : []),
         ...(vm.topImpacts.length
           ? [
-              <SectionShell key="journal" variant="card" title={t("page.journalEffects")} info={cardInfo("Top journal effects")} action={{ label: t("page.viewAll"), href: "/journal/insights" }}>
+              <SectionShell key="journal" variant="card" title={t("page.journalEffects")} info={cardInfoFor("Top journal effects", t("page.journalEffects"))} action={{ label: t("page.viewAll"), href: "/journal/insights" }}>
                 <DriverList variant="impact" unit="%" data={{ value: vm.topImpacts.slice(0, 3), reason: null, provisional: false }} />
               </SectionShell>,
             ]
           : []),
         ...(vm.bestWorst
           ? [
-              <SectionShell key="best" variant="card" title={t("page.bestWorst")} info={cardInfo("Best and worst day")}>
+              <SectionShell key="best" variant="card" title={t("page.bestWorst")} info={cardInfoFor("Best and worst day", t("page.bestWorst"))}>
                 <Divided>
                   {vm.bestWorst.map((b) => (
                     <Press
@@ -285,7 +285,7 @@ const DIAL_KEYS = ["sleep", "recovery", "strain"] as const;
 function LoadingPrimary() {
   const { t } = useTranslation("reports");
   return (
-    <SectionShell variant="card" title={t("page.recoveryBreakdown")} info={cardInfo("Recovery breakdown")} aside={<Text className={CAPTION}>{t("page.days")}</Text>}>
+    <SectionShell variant="card" title={t("page.recoveryBreakdown")} info={cardInfoFor("Recovery breakdown", t("page.recoveryBreakdown"))} aside={<Text className={CAPTION}>{t("page.days")}</Text>}>
       <ZoneBarsSkeleton variant="stacked" />
     </SectionShell>
   );
@@ -295,7 +295,7 @@ function LoadingPrimary() {
 function loadingSecondary(t: TFunction<"reports">) {
   const averages = [metricLabel("recovery"), metricLabel("strain"), metricLabel("sleep"), metricLabel("hours"), metricLabel("consistency"), metricLabel("hrv"), metricLabel("rhr")];
   return [
-  <SectionShell key="avg" variant="card" title={t("page.averages")} info={cardInfo("Averages")} aside={<SkeletonText className="w-20" />}>
+  <SectionShell key="avg" variant="card" title={t("page.averages")} info={cardInfoFor("Averages", t("page.averages"))} aside={<SkeletonText className="w-20" />}>
     <View accessibilityElementsHidden>
       <Divided>
         {averages.map((l) => (
@@ -304,7 +304,7 @@ function loadingSecondary(t: TFunction<"reports">) {
       </Divided>
     </View>
   </SectionShell>,
-  <SectionShell key="balance" variant="card" title={t("page.trainingBalance")} info={cardInfo("Training balance")}>
+  <SectionShell key="balance" variant="card" title={t("page.trainingBalance")} info={cardInfoFor("Training balance", t("page.trainingBalance"))}>
     <View accessibilityElementsHidden className="gap-1">
       <SkeletonText className="w-24" fs={20} lh={24} />
       <View className="pt-1">
@@ -313,10 +313,10 @@ function loadingSecondary(t: TFunction<"reports">) {
       </View>
     </View>
   </SectionShell>,
-  <SectionShell key="journal" variant="card" title={t("page.journalEffects")} info={cardInfo("Top journal effects")} action={{ label: t("page.viewAll"), href: "/journal/insights" }}>
+  <SectionShell key="journal" variant="card" title={t("page.journalEffects")} info={cardInfoFor("Top journal effects", t("page.journalEffects"))} action={{ label: t("page.viewAll"), href: "/journal/insights" }}>
     <DriverListSkeleton />
   </SectionShell>,
-  <SectionShell key="best" variant="card" title={t("page.bestWorst")} info={cardInfo("Best and worst day")}>
+  <SectionShell key="best" variant="card" title={t("page.bestWorst")} info={cardInfoFor("Best and worst day", t("page.bestWorst"))}>
     <View accessibilityElementsHidden>
       <Divided>
         {[t("bestDay"), t("worstDay")].map((l) => (

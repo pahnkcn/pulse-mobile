@@ -17,10 +17,25 @@ function displayLine({ units, hours }: DisplayPrefs) {
 }
 
 /** The app languages by their English name, for the model. */
-const LANGUAGE_NAMES: Record<string, string> = { en: "English", de: "German", fr: "French", es: "Spanish", "pt-BR": "Brazilian Portuguese", ru: "Russian", pl: "Polish", it: "Italian" };
+const LANGUAGE_NAMES: Record<string, string> = { en: "English", de: "German", fr: "French", es: "Spanish", "pt-BR": "Brazilian Portuguese", ru: "Russian", pl: "Polish", it: "Italian", th: "Thai" };
 
 /** Read at call time, so a language switch applies to the next question. */
-const languageLine = () => `Reply in ${LANGUAGE_NAMES[i18n.language] ?? "English"}, whatever language the question is in.`;
+const languageLine = () => `Reply in ${LANGUAGE_NAMES[i18n.language] ?? "English"}, whatever language the question is in.${namesLine()}`;
+
+/** Where the screens print each score's name. */
+const NAME_KEYS = [
+  "recovery:title", "strain:screen.title", "strain:target.label", "metrics:label.sleep", "metrics:label.consistency", "metrics:label.debt",
+  "health:title.healthspan", "health:title.paceOfAging", "health:title.trainingLoad", "health:title.stressMonitor", "health:title.healthMonitor",
+  "health:title.hrvStatus", "home:section.energyBank", "goals:plan.pulseAge", "goals:goalLabel.azm",
+  "strain:training.readiness", "strain:training.status", "strain:training.effect",
+] as const;
+
+/** Thai translates the names (docs/i18n.md) and the tools give the English ones, so the coach is told what the screens say. */
+function namesLine() {
+  if (i18n.language !== "th") return "";
+  const names = NAME_KEYS.map((k) => [i18n.t(k, { lng: "en" }), i18n.t(k)]);
+  return ` Use the app's names for its scores, never the English ones: ${names.map(([en, here]) => `${en} = ${here}`).join("; ")}.`;
+}
 
 export function coachInstructions(ctx: QueryCtx, t: Texts = defaultTexts, notes?: string | null, memories?: CoachMemoryRow[]): string {
   const today = todayOf(ctx);

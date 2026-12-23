@@ -96,6 +96,7 @@
     "noStrainReason": "Nessuno Strain: dati sulla frequenza cardiaca insufficienti",
     "spokenDistance": ", {{distance}}",
     "spokenDistancePace": ", {{distance}} a {{pace}}",
+    "distancePace": "{{distance}} a {{pace}}",
     "activityAria": "{{name}}{{distance}}, Strain {{strain}}, da {{start}} a {{end}}",
     "activityAriaNoStrain": "{{name}}{{distance}}, nessuno Strain, da {{start}} a {{end}}"
   },
@@ -323,6 +324,16 @@
   },
   "legend": {
     "todayVs": "<b>Oggi</b> vs. {{period}}"
+  },
+  "plainName": {
+    "easyRun": "Corsa facile",
+    "tempoRun": "Corsa a ritmo",
+    "intervals": "Ripetute",
+    "longRun": "Corsa lunga",
+    "longRide": "Uscita lunga in bici",
+    "oats": "Avena con banana e latte",
+    "chickenRice": "Ciotola di riso e pollo",
+    "dal": "Dal, roti e sabzi"
   },
   "activityName": {
     "run": "Corsa",

@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { i18n } from "@/i18n/config";
 import { router, useLocalSearchParams } from "expo-router";
 import { DAY, formatDay, formatValue, rangeLabel } from "@/lib/format";
+import { shownYear } from "@/lib/locale";
 import { getReportArchive, type ReportArchiveVM, type ReportListItem } from "@/queries/reports";
 import { LoadError } from "@/screens/trends/parts";
 import { useScreen } from "@/screens/useScreen";
@@ -59,7 +60,7 @@ const viewOf = (vm: ReportArchiveVM | undefined, q?: string): View_ => (vm && ((
 
 /** The groups the screen draws, once per loaded archive and view. */
 function groupsOf(vm: ReportArchiveVM, view: View_) {
-  return view === "weeks" ? groupRows(vm.weeks, (r) => formatDay(r.start, DAY.monthYear), weekRow) : groupRows(vm.months, (r) => r.start.slice(0, 4), monthRow);
+  return view === "weeks" ? groupRows(vm.weeks, (r) => formatDay(r.start, DAY.monthYear), weekRow) : groupRows(vm.months, (r) => String(shownYear(Number(r.start.slice(0, 4)))), monthRow);
 }
 
 export default function ReportsScreen() {

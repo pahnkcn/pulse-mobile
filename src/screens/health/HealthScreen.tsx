@@ -19,7 +19,7 @@ import { cn } from "@/ui/cn";
 import { Icon } from "@/ui/Icon";
 import { CAPTION, LABEL, StatusChip, ValueUnit } from "@/ui/metrics/primitives";
 import { TickScale, TickScaleSkeleton } from "@/ui/metrics/TickScale";
-import { cardInfo } from "@/ui/shells/cardInfo";
+import { cardInfoFor } from "@/screens/sleep/cardInfoFor";
 import { MetricState } from "@/ui/shells/MetricState";
 import { PageShell } from "@/ui/shells/PageShell";
 import { SectionShell } from "@/ui/shells/SectionShell";
@@ -303,12 +303,12 @@ export function HealthScreen() {
         </SectionShell>
         <HrvStatusCard row />
         {energy !== null && <EnergyCard level={energy} />}
-        <SectionShell variant="card" title={t("title.fitness")} info={cardInfo("Fitness")} href="/health/fitness">
+        <SectionShell variant="card" title={t("title.fitness")} info={cardInfoFor("Fitness", t("title.fitness"))} href="/health/fitness">
           <Fitness m={vm.fitness} />
         </SectionShell>
         {/* No band reading ever: nothing to show, so no card. */}
         {vm.heartRate && (
-          <SectionShell variant="card" title={t("title.heartRate")} info={cardInfo("Heart rate")} href="/health/monitor">
+          <SectionShell variant="card" title={t("title.heartRate")} info={cardInfoFor("Heart rate", t("title.heartRate"))} href="/health/monitor">
             <HeartRate hr={vm.heartRate} now={now} />
           </SectionShell>
         )}
@@ -367,7 +367,7 @@ function HealthLoading() {
             </View>
           </View>
         </SectionShell>
-        <SectionShell variant="card" title={t("title.fitness")} info={cardInfo("Fitness")} href="/health/fitness">
+        <SectionShell variant="card" title={t("title.fitness")} info={cardInfoFor("Fitness", t("title.fitness"))} href="/health/fitness">
           <View accessibilityElementsHidden className="flex-row items-start justify-between gap-4">
             <View className="gap-1">
               <SkeletonText lh={40} fs={36} className="w-[75px]" />
@@ -380,7 +380,7 @@ function HealthLoading() {
             </View>
           </View>
         </SectionShell>
-        <SectionShell variant="card" title={t("title.heartRate")} info={cardInfo("Heart rate")} href="/health/monitor">
+        <SectionShell variant="card" title={t("title.heartRate")} info={cardInfoFor("Heart rate", t("title.heartRate"))} href="/health/monitor">
           <View accessibilityElementsHidden className="gap-1">
             <SkeletonText lh={40} fs={36} className="w-[75px]" />
             <SkeletonText lh={16} fs={12} className="w-28" />
