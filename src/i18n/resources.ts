@@ -197,6 +197,41 @@ import ptBRSearch from "./locales/pt-BR/search.json";
 import ruSearch from "./locales/ru/search.json";
 import plSearch from "./locales/pl/search.json";
 import itSearch from "./locales/it/search.json";
+import thCommon from "./locales/th/common.json";
+import thReasons from "./locales/th/reasons.json";
+import thMetrics from "./locales/th/metrics.json";
+import thHome from "./locales/th/home.json";
+import thSleep from "./locales/th/sleep.json";
+import thRecovery from "./locales/th/recovery.json";
+import thStrain from "./locales/th/strain.json";
+import thHealth from "./locales/th/health.json";
+import thJournal from "./locales/th/journal.json";
+import thTrends from "./locales/th/trends.json";
+import thNutrition from "./locales/th/nutrition.json";
+import thGoals from "./locales/th/goals.json";
+import thReports from "./locales/th/reports.json";
+import thCoach from "./locales/th/coach.json";
+import thSettings from "./locales/th/settings.json";
+import thOnboarding from "./locales/th/onboarding.json";
+import thMore from "./locales/th/more.json";
+import thHowItWorks from "./locales/th/howItWorks.json";
+import thNotifications from "./locales/th/notifications.json";
+import thErrors from "./locales/th/errors.json";
+import thUi from "./locales/th/ui.json";
+import thCoachTools from "./locales/th/coachTools.json";
+import thWidgets from "./locales/th/widgets.json";
+import thWorkouts from "./locales/th/workouts.json";
+import thSearch from "./locales/th/search.json";
+import thLabs from "./locales/th/labs.json";
+import thMetabolic from "./locales/th/metabolic.json";
+import thBloodPressure from "./locales/th/bloodPressure.json";
+import thGlucose from "./locales/th/glucose.json";
+import thCycle from "./locales/th/cycle.json";
+import thStrength from "./locales/th/strength.json";
+import thTimeline from "./locales/th/timeline.json";
+import thGoogleHealth from "./locales/th/googleHealth.json";
+import thDrivers from "./locales/th/drivers.json";
+import thWatchSignals from "./locales/th/watchSignals.json";
 
 export const resources = {
   "en": { search: enSearch, widgets: enWidgets, workouts: enWorkouts, common: enCommon, reasons: enReasons, metrics: enMetrics, home: enHome, sleep: enSleep, recovery: enRecovery, strain: enStrain, health: enHealth, journal: enJournal, trends: enTrends, nutrition: enNutrition, goals: enGoals, reports: enReports, coach: enCoach, settings: enSettings, onboarding: enOnboarding, more: enMore, howItWorks: enHowItWorks, notifications: enNotifications, errors: enErrors, ui: enUi, coachTools: enCoachTools, labs: enLabs, metabolic: enMetabolic, bloodPressure: enBloodPressure, glucose: enGlucose, cycle: enCycle, strength: enStrength, timeline: enTimeline, googleHealth: enGoogleHealth, drivers: enDrivers, watchSignals: enWatchSignals },
@@ -207,4 +242,5 @@ export const resources = {
   "ru": { search: ruSearch, common: ruCommon, reasons: ruReasons, metrics: ruMetrics, home: ruHome, sleep: ruSleep, recovery: ruRecovery, strain: ruStrain, health: ruHealth, journal: ruJournal, trends: ruTrends, nutrition: ruNutrition, goals: ruGoals, reports: ruReports, coach: ruCoach, settings: ruSettings, onboarding: ruOnboarding, more: ruMore, howItWorks: ruHowItWorks, notifications: ruNotifications, errors: ruErrors, ui: ruUi, coachTools: ruCoachTools },
   "pl": { search: plSearch, common: plCommon, reasons: plReasons, metrics: plMetrics, home: plHome, sleep: plSleep, recovery: plRecovery, strain: plStrain, health: plHealth, journal: plJournal, trends: plTrends, nutrition: plNutrition, goals: plGoals, reports: plReports, coach: plCoach, settings: plSettings, onboarding: plOnboarding, more: plMore, howItWorks: plHowItWorks, notifications: plNotifications, errors: plErrors, ui: plUi, coachTools: plCoachTools },
   "it": { search: itSearch, common: itCommon, reasons: itReasons, metrics: itMetrics, home: itHome, sleep: itSleep, recovery: itRecovery, strain: itStrain, health: itHealth, journal: itJournal, trends: itTrends, nutrition: itNutrition, goals: itGoals, reports: itReports, coach: itCoach, settings: itSettings, onboarding: itOnboarding, more: itMore, howItWorks: itHowItWorks, notifications: itNotifications, errors: itErrors, ui: itUi, coachTools: itCoachTools },
+  "th": { common: thCommon, reasons: thReasons, metrics: thMetrics, home: thHome, sleep: thSleep, recovery: thRecovery, strain: thStrain, health: thHealth, journal: thJournal, trends: thTrends, nutrition: thNutrition, goals: thGoals, reports: thReports, coach: thCoach, settings: thSettings, onboarding: thOnboarding, more: thMore, howItWorks: thHowItWorks, notifications: thNotifications, errors: thErrors, ui: thUi, coachTools: thCoachTools, widgets: thWidgets, workouts: thWorkouts, search: thSearch, labs: thLabs, metabolic: thMetabolic, bloodPressure: thBloodPressure, glucose: thGlucose, cycle: thCycle, strength: thStrength, timeline: thTimeline, googleHealth: thGoogleHealth, drivers: thDrivers, watchSignals: thWatchSignals },
 };

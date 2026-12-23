@@ -6,6 +6,7 @@ import { Animated, Linking, ScrollView, TextInput, useWindowDimensions, View } f
 import { Switch } from "@/screens/settings/controls";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, type Href } from "expo-router";
+import { i18n } from "@/i18n/config";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronUp, Heart, Search, X } from "lucide-react-native";
 import Svg, { Circle, Path } from "react-native-svg";
@@ -179,7 +180,8 @@ function Picker({ type, recent, onPick }: { type: WorkoutType; recent: WorkoutTy
   const { c } = useTheme();
   const [q, setQ] = useState("");
   const all = [...WORKOUT_TYPES].sort((a, b) => activityName(a).localeCompare(activityName(b)));
-  const match = (k: WorkoutType) => activityName(k).toLowerCase().includes(q.trim().toLowerCase());
+  // The English name matches too, whatever the language.
+  const match = (k: WorkoutType) => [activityName(k), i18n.t(`workouts:recorder.types.${k}`, { lng: "en" })].some((n) => n.toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <ScrollView className="flex-1 bg-background" keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
       <View className="mx-4 mt-3 h-11 flex-row items-center rounded-xl bg-card px-3">

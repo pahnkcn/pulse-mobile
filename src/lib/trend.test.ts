@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "./url";
+import { setLocale } from "./locale";
 import { bandCounts, monthSegments, parseOffset, periodLabel, periodWindow, relativeChange, verdict, weeklyTotals, weekWorth, windowDays } from "./trend";
 
 const days = (from: string, values: (number | null)[]) => values.map((value, i) => ({ day: addDays(from, i), value }));
@@ -19,6 +20,11 @@ describe("periodLabel", () => {
   it("prints the reference app's range", () => {
     expect(periodLabel("2026-03-17", "2026-04-15")).toBe("Mar 17 - Apr 15, 26");
     expect(periodLabel("2025-10-16", "2026-04-15")).toBe("Oct 16, 25 - Apr 15, 26");
+  });
+  it("prints Buddhist years in Thai", () => {
+    setLocale("th-TH");
+    expect(periodLabel("2025-10-16", "2026-04-15")).toBe("16 ต.ค. 68 - 15 เม.ย. 69");
+    setLocale("en-US");
   });
 });
 

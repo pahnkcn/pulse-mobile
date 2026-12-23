@@ -45,6 +45,13 @@ function shrinkOf(classes: string[], nowrap: boolean) {
   return nowrap ? 0 : 1;
 }
 
+/** Whether a <Text>'s words, or those of a <Text> nested in it, hold Thai letters. */
+export function hasThai(children: unknown): boolean {
+  if (typeof children === "string") return /[\u0e00-\u0e7f]/.test(children);
+  if (Array.isArray(children)) return children.some(hasThai);
+  return !!children && typeof children === "object" && "props" in children && hasThai((children.props as { children?: unknown } | null)?.children);
+}
+
 // A class that sets the text colour: text-<token> (with an optional /opacity and variant prefixes), text-[#hex].
 const COLOR_CLASS = new RegExp(
   `^(?:[a-z-]+:)*text-(?:${[...Object.keys(LIGHT), "transparent", "current"].join("|")})(?:/[\\d.\\[\\]]+)?$|^(?:[a-z-]+:)*text-\\[(?:#|rgb|hsl|color:|var\\()`,

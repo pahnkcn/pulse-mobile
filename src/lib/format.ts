@@ -1,13 +1,11 @@
 import { i18n } from "@/i18n/config";
 import type { DeltaDir, Tone } from "./bands";
-import { decimalMark, getLocale, onLocaleChange } from "./locale";
+import { decimalMark, getLocale, onLocaleChange, yearShown } from "./locale";
 import { displayPrefs, feetInches, quantity } from "./units";
 
 // Number, date and spoken-label formatting (spec §3.3, §6). Formatters are referenced by key so a
 // server component can hand them to a client component (functions do not cross that boundary).
 
-/** The product name for the Healthspan age. Swap to "Pulse Age" here if preferred (spec §11). */
-export const AGE_LABEL = "Pulse Age";
 export const MISSING = "--";
 const MINUS = "−";
 
@@ -77,7 +75,7 @@ export function formatDay(day: string, opts: Intl.DateTimeFormatOptions) {
   const key = JSON.stringify(opts);
   let f = dates.get(key);
   if (!f) dates.set(key, (f = new Intl.DateTimeFormat(getLocale(), { ...opts, timeZone: "UTC" })));
-  return f.format(new Date(`${day.length === 7 ? `${day}-01` : day}T00:00:00Z`));
+  return yearShown(f.format(new Date(`${day.length === 7 ? `${day}-01` : day}T00:00:00Z`)), day);
 }
 
 /** The app's date shapes (spec §6) as Intl options for formatDay. */
@@ -214,6 +212,9 @@ export function agoShort(ms: number, now: number) {
   return h < 48 ? i18n.t("common:agoShort.hours", { count: h }) : i18n.t("common:agoShort.days", { count: Math.floor(h / 24) });
 }
 
+/** A label inside a sentence: lowercase, but as it is in Thai, where the only capitals are in names it keeps ("HRV", "Pulse"). */
+export const midSentence = (label: string) => (getLocale().startsWith("th") ? label : label.toLowerCase());
+
 // --- Spoken labels (aria) ---
 
 const UNIT_KEY = {
@@ -272,7 +273,7 @@ export type DialAria = {
 /** "Recovery 72 percent, green", "Strain 42 percent so far, target 40 to 60 percent", "Recovery unavailable: calibrating, 4 nights left". */
 export function dialAriaLabel(a: DialAria) {
   if (a.value === null || a.value === undefined) {
-    const why = (a.reasonText ?? i18n.t("common:spoken.noData")).replace(/^(\w)/, (c) => c.toLowerCase()).replace(": ", ", ");
+    const why = (a.reasonText ?? i18n.t("common:spoken.noData")).replace(/^(\w)/, midSentence).replace(": ", ", ");
     return i18n.t("common:spoken.unavailable", { label: a.label, why });
   }
   const v = spoken(a.valueText ?? String(a.value), a.unit);

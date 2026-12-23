@@ -12,9 +12,9 @@ Read AGENTS.md first. Its rules still hold (Expo docs before Expo APIs, `git` on
 
 | Question | Decision |
 |---|---|
-| Languages | English (source), German `de`, French `fr`, Spanish `es`, Brazilian Portuguese `pt-BR`, Russian `ru`, Polish `pl` |
+| Languages | English (source), German `de`, French `fr`, Spanish `es`, Brazilian Portuguese `pt-BR`, Russian `ru`, Polish `pl`; later Italian `it` and Thai `th` |
 | Translations | AI-drafted per this plan, then reviewed by native speakers from the community. A language is labelled "Beta" in the picker until a reviewer signs it off |
-| Score and feature names | Stay in English in every language (see the glossary) |
+| Score and feature names | Stay in English in every language (see the glossary), except Thai, which translates them (`docs/i18n.md`) |
 | Library | `i18next` + `react-i18next`, as `~/delta/delta-frontend` does (`packages/delta-i18n`) |
 | Branch | `feat/i18n`, taken from `fix/reddit-bugs` |
 
@@ -162,7 +162,7 @@ the engine must return codes, not copy (see "Strings outside React").
 - Keep: the custom `hmm` minutes format, the real minus sign, NBSP joins. Use `Intl` for grouping and decimals so a
   German phone shows `1.234,5`. The 12/24-hour clock stays the person's Clock setting, not the language's default.
 - Units (`bpm`, `ms`, `km`, `kcal`, `%`) stay as they are in every language (glossary). `min` and `h` are localised: de
-  "Min." and "Std.", ru "мин" and "ч", the other languages keep "min" and "h". Data carries the unit id; `unitLabel` (`src/lib/format.ts`)
+  "Min." and "Std.", ru "мин" and "ч", th "นาที" and "ชม.", the other languages keep "min" and "h". Data carries the unit id; `unitLabel` (`src/lib/format.ts`)
   maps it to the text at every place a unit is shown.
 
 ### Strings outside React
@@ -193,7 +193,7 @@ Two rules make that safe:
 `src/background/task.ts` runs headless (no React tree). Call `initI18n(await resolveLanguage())` at the top of
 `runBackgroundTask` before anything builds a notification; notification texts come from the `notifications` namespace.
 
-## The glossary (stays English in every language)
+## The glossary (stays English in every language but Thai)
 
 Pulse, Pulse Age, Health Connect, Fitbit, Google Health, Recovery, Strain, Strain Target, Sleep Performance, Sleep Debt,
 Sleep Need, Sleep Consistency, Training Load, Stress Monitor, Health Monitor, Energy Bank, Healthspan, Pace of Aging,
@@ -321,7 +321,7 @@ export const dashboardLabel = (k: DashboardKey) => i18n.t(`metrics:${k}.label`)
    `new Intl.PluralRules(lng).resolvedOptions().pluralCategories` (Node has full Intl, so this runs in vitest).
 4. **No empty strings, no English left over** in a non-English file, except glossary terms: a value identical to the
    English one is allowed only when it is entirely glossary terms, units or numbers.
-5. **Glossary kept.** Where an English value contains a glossary term, the translation contains it too.
+5. **Glossary kept.** Where an English value contains a glossary term, the translation contains it too. Thai keeps only the products and abbreviations, and must hold none of the English score names.
 
 ## Pitfalls
 

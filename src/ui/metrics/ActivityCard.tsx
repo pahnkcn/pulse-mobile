@@ -44,7 +44,7 @@ export function distanceText(km: number | null | undefined, paceS?: number | nul
   const d = quantity("km");
   const p = quantity("/km");
   const distance = `${formatValue("decimal2", d.value(km))} ${d.unit}`;
-  return paceS == null ? distance : `${distance} at ${formatValue("pace", p.value(paceS))} ${p.unit}`;
+  return paceS == null ? distance : i18n.t("ui:timeline.distancePace", { distance, pace: `${formatValue("pace", p.value(paceS))} ${p.unit}` });
 }
 
 // Rows are 10 px inside a 16 px card with a 6 px inset; the chip is 8 px inside the row (concentric, spec §2.4).

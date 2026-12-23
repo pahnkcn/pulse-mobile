@@ -14,6 +14,7 @@ import {
   niceScale,
   rangeWindow,
   shortDayText,
+  withYear,
   windowStats,
   type ExplorerRange,
   type TickLevel,
@@ -188,7 +189,9 @@ export function lengthText(minutes: number): string {
   const m = Math.max(1, Math.round(minutes));
   const h = Math.floor(m / 60);
   const r = m % 60;
-  return !h ? `${r} min` : r ? `${h} h ${r} min` : `${h} h`;
+  const hours = `${h} ${unitLabel("h")}`;
+  const mins = `${r} ${unitLabel("min")}`;
+  return !h ? mins : r ? `${hours} ${mins}` : hours;
 }
 
 /** Per point: the workout it falls in, with its length ("Run · 42 min"); null outside every workout. */
@@ -296,7 +299,7 @@ export const dayClock = (x: number) => (Math.round(x) === 1440 ? "24:00" : minut
 export function pointLabels(mode: "daily" | "day", xs: readonly number[], days: readonly string[] | null, today: string): string[] {
   if (mode === "day" || !days) return xs.map(dayClock);
   const year = today.slice(0, 4);
-  return days.map((d) => (d.slice(0, 4) === year ? shortDayText(d) : `${shortDayText(d)}, ${d.slice(0, 4)}`));
+  return days.map((d) => (d.slice(0, 4) === year ? shortDayText(d) : withYear(shortDayText(d), d)));
 }
 
 /** The visible window in words: "Sep 3 – Oct 7" (years when they differ from today's), or "06:00 – 14:30" (a day's end "24:00"). */

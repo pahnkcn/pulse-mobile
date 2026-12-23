@@ -7,7 +7,7 @@ import { ChevronLeft, ChevronRight, Info, Target } from "lucide-react-native";
 import { push } from "@/ui/navigate";
 import { chartDef } from "@/queries/chart";
 import { chartHref } from "@/screens/chart/href";
-import { formatValue } from "@/lib/format";
+import { formatValue, unitLabel } from "@/lib/format";
 import { CARD_BUTTON } from "@/ui/Card";
 import { cn } from "@/ui/cn";
 import { haptic } from "@/ui/haptics";
@@ -123,7 +123,7 @@ function Headline({ vm }: { vm: TrendViewVM }) {
     <View className="flex-row items-start gap-x-3">
       <View className="min-w-0 flex-1">
         <Text className={cn(LABEL, "text-muted-foreground")}>{vm.caption}</Text>
-        <ValueUnit value={formatValue(vm.format, vm.value)} unit={vm.format === "duration" ? "hr" : vm.unit} className="font-numeric text-[34px] font-bold leading-10" fit />
+        <ValueUnit value={formatValue(vm.format, vm.value)} unit={vm.format === "duration" ? unitLabel("h") : vm.unit} className="font-numeric text-[34px] font-bold leading-10" fit />
         {vm.change !== null && (
           <StatusChip tone={vm.tone === "good" ? "optimal" : vm.tone === "bad" ? "warning" : "neutral"} delta={vm.change > 0 ? "up" : vm.change < 0 ? "down" : "flat"} className="mt-1">
             {Math.abs(vm.change)}% {priorLabel(vm.range)}

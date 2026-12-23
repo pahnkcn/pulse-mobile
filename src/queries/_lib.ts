@@ -3,7 +3,7 @@
 // (the UI's own port of those libs is written separately). Keep each function identical to the web's. The bands, marks
 // and good directions are not copied: src/lib/bands.ts holds them for the queries and the screens alike.
 import type { ChipTone, GoodDirection } from "@/lib/bands";
-import { decimalMark, getLocale, onLocaleChange } from "@/lib/locale";
+import { decimalMark, getLocale, onLocaleChange, yearShown } from "@/lib/locale";
 import { i18n } from "@/i18n/config";
 import { type LabelKey, labelRecord, withLabel } from "@/lib/metricLabels";
 import { acwrBand, type AcwrBand } from "@/core/scoring/readiness";
@@ -60,7 +60,7 @@ export function formatDay(day: string, opts: Intl.DateTimeFormatOptions) {
   const key = JSON.stringify(opts);
   let f = dates.get(key);
   if (!f) dates.set(key, (f = new Intl.DateTimeFormat(getLocale(), { ...opts, timeZone: "UTC" })));
-  return f.format(new Date(`${day.length === 7 ? `${day}-01` : day}T00:00:00Z`));
+  return yearShown(f.format(new Date(`${day.length === 7 ? `${day}-01` : day}T00:00:00Z`)), day);
 }
 
 /** The app's date shapes as Intl options for formatDay. */

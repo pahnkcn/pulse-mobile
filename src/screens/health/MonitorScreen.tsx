@@ -19,7 +19,7 @@ import type { HeartRateVM, MonitorVM } from "@/queries/types";
 import { refreshLiveHr, useLiveHr } from "@/state/liveHr";
 import { IntradayHrChart, IntradayHrChartSkeleton } from "@/ui/charts/IntradayHrChart";
 import { ZoneBars } from "@/ui/charts/ZoneBars";
-import { cardInfo } from "@/ui/shells/cardInfo";
+import { cardInfoFor } from "@/screens/sleep/cardInfoFor";
 import { Card } from "@/ui/Card";
 import { cn } from "@/ui/cn";
 import { Icon } from "@/ui/Icon";
@@ -153,7 +153,7 @@ function HeartRateSections({ vm }: { vm: HeartRateVM }) {
       <SectionShell variant="card" title={t("title.throughDay")} info={{ title: t("heartRate.chartInfoTitle"), body: t("heartRate.chartInfoBody") }}>
         <IntradayHrChart data={series} zoned />
       </SectionShell>
-      <SectionShell variant="card" title={t("title.timeInZones")} info={cardInfo("Time in zones")}>
+      <SectionShell variant="card" title={t("title.timeInZones")} info={cardInfoFor("Time in zones", t("title.timeInZones"))}>
         <ZoneBars variant="rows" data={zoneBars(vm.zones)} note={vm.zoneNote} emptyCopy={vm.isToday ? t("heartRate.zonesEmptyToday") : t("heartRate.zonesEmptyDay")} />
       </SectionShell>
     </View>

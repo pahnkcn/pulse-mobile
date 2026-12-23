@@ -8,7 +8,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Plus, X } from "lucide-react-native";
 import { saveSets, type SetInput } from "@/actions/strength";
-import { customId, EQUIPMENT, EXERCISES, exerciseName, exerciseOf, isCustom, muscleName, type Equipment } from "@/lib/exercises";
+import { customId, EQUIPMENT, EXERCISES, exerciseName, exerciseSearchNames, exerciseOf, isCustom, muscleName, type Equipment } from "@/lib/exercises";
 import { getSetLogger } from "@/queries/strength";
 import { NOTE } from "@/screens/labs/parts";
 import { Chips, Field, FormAlert, Input } from "@/screens/log/fields";
@@ -66,7 +66,7 @@ export function SetLoggerScreen() {
   const matches = useMemo(() => {
     const q = fold(query.trim());
     if (!q) return EXERCISES.filter((e) => e.equipment === equipment).map((e) => e.key);
-    return EXERCISES.filter((e) => fold(exerciseName(e.key)).includes(q) || [...e.primary, ...e.secondary].some((m) => fold(muscleName(m)).includes(q)))
+    return EXERCISES.filter((e) => exerciseSearchNames(e.key).some((n) => fold(n).includes(q)) || [...e.primary, ...e.secondary].some((m) => fold(muscleName(m)).includes(q)))
       .slice(0, 24)
       .map((e) => e.key);
   }, [query, equipment]);

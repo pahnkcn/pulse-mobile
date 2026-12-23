@@ -12,7 +12,7 @@ import { askPermissions, openHealthConnectSettings, permissionState, READ_TYPES,
 import { runDataCheck } from "@/health/dataCheck";
 import { i18n } from "@/i18n/config";
 import { LOW_PERCENT, OPEN_EVERY_MS, refreshAirBattery, useAirBattery, useAirLastCharged } from "@/health/airBattery";
-import { ago, clock, dayLabel, FORMATS } from "@/lib/format";
+import { ago, clock, dayLabel, FORMATS, midSentence } from "@/lib/format";
 import { localDay } from "@/lib/time";
 import { appState, appStore, exploreSample, refresh, reimport, stepLabel, useApp } from "@/state/app";
 import { BandIcon } from "@/ui/brand";
@@ -249,7 +249,7 @@ export function DataSource({ now }: { now: number }) {
       {hc && !syncing && skipped.length > 0 && (
         <Callout
           title={t("source.skippedTitle")}
-          body={t("source.skippedBody", { types: skipped.map((ty) => typeLabel(ty).toLowerCase()).join(", ") })}
+          body={t("source.skippedBody", { types: skipped.map((ty) => midSentence(typeLabel(ty))).join(", ") })}
         />
       )}
       {needsPermissions && (

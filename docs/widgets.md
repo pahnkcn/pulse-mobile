@@ -24,7 +24,7 @@ Native host-render regression previews on API 36: [dark, normal fonts](images/wi
 
 ## Implementation and builds
 
-`src/widgets/model.ts` projects Home into a small bridge payload. `publish.ts` serializes publications, checks source/profile validity, and isolates failures from health sync. `modules/pulse-widgets` is an autolinked local Expo Android module with RemoteViews providers and a native configuration activity. `plugins/withWidgets.js` adds manifest declarations during CNG. Generated `android/` stays ignored. English Android strings derive from `src/i18n/locales/en/widgets.json` via `plugins/widgetResources.js`; the parity test prevents drift.
+`src/widgets/model.ts` projects Home into a small bridge payload. `publish.ts` serializes publications, checks source/profile validity, and isolates failures from health sync. `modules/pulse-widgets` is an autolinked local Expo Android module with RemoteViews providers and a native configuration activity. `plugins/withWidgets.js` adds manifest declarations during CNG. Generated `android/` stays ignored. English and Thai Android strings (`values`, `values-th`) derive from `src/i18n/locales/{en,th}/widgets.json` via `plugins/widgetResources.js`; the parity tests prevent drift. The home screen shows them in the language of the phone, not the one picked in the app.
 
 ```sh
 pnpm install --frozen-lockfile

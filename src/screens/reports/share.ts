@@ -2,7 +2,8 @@
 // headline averages against the period before, sleep against need, activity, the biggest changes and the focus
 // points. After noop's shareable trends report (ui/TrendsReport.kt), as text. Pure, so it is tested without React.
 import { i18n } from "@/i18n/config";
-import { DAY, formatDay, formatValue, hmm, rangeLabel, type FormatKey } from "@/lib/format";
+import { DAY, formatDay, formatValue, hmm, midSentence, rangeLabel, type FormatKey } from "@/lib/format";
+import { withYear } from "@/lib/chartmath";
 import type { KeyStat } from "@/queries/types";
 import type { ReportPageVM } from "@/queries/reports";
 
@@ -49,7 +50,7 @@ const suffixOf = (key: string) => (key in SUFFIX_KEY ? ` ${i18n.t(`reports:share
 
 /** The report's period as a title line: "Sep 21 - Sep 27, 2026" or "September 2026". */
 export const periodText = (vm: Pick<ReportPageVM, "kind" | "start" | "end">) =>
-  vm.kind === "week" ? `${rangeLabel(vm.start, vm.end)}, ${vm.end.slice(0, 4)}` : formatDay(vm.start, DAY.monthYear);
+  vm.kind === "week" ? withYear(rangeLabel(vm.start, vm.end), vm.end) : formatDay(vm.start, DAY.monthYear);
 
 /** The whole report as text, sections separated by a blank line. */
 export function reportShareText(vm: ReportPageVM): string {
@@ -71,7 +72,7 @@ export function reportShareText(vm: ReportPageVM): string {
         p.sleep.map((s) => {
           if (s.key === "nightsMet") return nights?.metric.value == null ? null : `${s.label} ${nights.metric.value} ${s.unit ?? ""}`.trimEnd();
           const line = statLine(s, suffixOf(s.key));
-          return line && s.key === "slept" && s.caption ? `${line} · ${s.caption.toLowerCase()}` : line;
+          return line && s.key === "slept" && s.caption ? `${line} · ${midSentence(s.caption)}` : line;
         }),
       ),
     ),

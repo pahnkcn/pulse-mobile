@@ -3,7 +3,7 @@
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { i18n } from "@/i18n/config";
-import { AGE_LABEL, formatValue, MISSING, rangeLabel } from "@/lib/format";
+import { formatValue, MISSING, rangeLabel } from "@/lib/format";
 import { getHealthspan } from "@/queries/health";
 import type { HealthspanVM } from "@/queries/types";
 import { TrendChart, TrendChartSkeleton } from "@/ui/charts/TrendChart";
@@ -12,7 +12,7 @@ import { ContributorRowSkeleton } from "@/ui/metrics/ContributorRow";
 import { InsightCard, InsightCardSkeleton } from "@/ui/metrics/InsightCard";
 import { CAPTION } from "@/ui/metrics/primitives";
 import { TickScale, TickScaleSkeleton } from "@/ui/metrics/TickScale";
-import { cardInfo } from "@/ui/shells/cardInfo";
+import { cardInfoFor } from "@/screens/sleep/cardInfoFor";
 import { DetailShell } from "@/ui/shells/DetailShell";
 import { ShareButton } from "@/ui/share/ShareButton";
 import { SectionShell } from "@/ui/shells/SectionShell";
@@ -128,9 +128,9 @@ export function HealthspanScreen() {
       insight={vm.insight ? <InsightCard title={vm.insight.title} body={vm.insight.body} /> : undefined}
       primary={
         hasHistory ? (
-          <SectionShell variant="card" title={t("title.ageHistory")} info={cardInfo("Pulse Age history")}>
+          <SectionShell variant="card" title={t("title.ageHistory")} info={cardInfoFor("Pulse Age history", t("title.ageHistory"))}>
             <TrendChart
-              label={AGE_LABEL}
+              label={i18n.t("trends:metric.pulseAge")}
               data={{ value: vm.history.map((p) => ({ date: p.day, value: p.value })), reason: null, provisional: false }}
               format="decimal1"
               colorBy="single"
@@ -172,7 +172,7 @@ function Contributors({ title, n }: { title: string; n: number }) {
 }
 
 const loadingPrimary = () => (
-  <SectionShell variant="card" title={i18n.t("health:title.ageHistory")} info={cardInfo("Pulse Age history")}>
+  <SectionShell variant="card" title={i18n.t("health:title.ageHistory")} info={cardInfoFor("Pulse Age history", i18n.t("health:title.ageHistory"))}>
     <TrendChartSkeleton />
   </SectionShell>
 );

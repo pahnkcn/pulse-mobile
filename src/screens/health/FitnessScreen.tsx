@@ -11,7 +11,7 @@ import { cn } from "@/ui/cn";
 import { CAPTION, LABEL, StatusChip, ValueUnit } from "@/ui/metrics/primitives";
 import { ReasonPlaceholder } from "@/ui/metrics/ReasonPlaceholder";
 import { TickScale, TickScaleSkeleton } from "@/ui/metrics/TickScale";
-import { cardInfo } from "@/ui/shells/cardInfo";
+import { cardInfoFor } from "@/screens/sleep/cardInfoFor";
 import { DetailShell } from "@/ui/shells/DetailShell";
 import { EmptyState } from "@/ui/shells/EmptyState";
 import type { InfoContent } from "@/ui/shells/InfoButton";
@@ -71,7 +71,7 @@ export function FitnessScreen() {
       hero={<Hero vo2={vm.vo2} />}
       summary={
         v && (
-          <SectionShell variant="card" title={t("title.percentile")} info={cardInfo("Percentile")}>
+          <SectionShell variant="card" title={t("title.percentile")} info={cardInfoFor("Percentile", t("title.percentile"))}>
             <TickScale
               variant="marker"
               label={t("fitness.percentileLabel")}
@@ -100,7 +100,7 @@ export function FitnessScreen() {
       primary={
         // No VO2 max reading: the hero says so; an empty chart would say it twice.
         trend ? (
-          <SectionShell variant="card" title={t("title.vo2Trend")} info={cardInfo("VO2 max trend")}>
+          <SectionShell variant="card" title={t("title.vo2Trend")} info={cardInfoFor("VO2 max trend", t("title.vo2Trend"))}>
             <TrendChart label={i18n.t("metrics:label.vo2max")} data={{ value: vm.trend.points.map((p) => ({ date: p.day, value: p.value })), reason: null, provisional: false }} unit="ml/kg/min" format="decimal1" colorBy="single" level direction="up" defaultRange="6m" />
           </SectionShell>
         ) : undefined
@@ -147,7 +147,7 @@ export function FitnessScreen() {
 }
 
 const loadingPrimary = () => (
-  <SectionShell variant="card" title={i18n.t("health:title.vo2Trend")} info={cardInfo("VO2 max trend")}>
+  <SectionShell variant="card" title={i18n.t("health:title.vo2Trend")} info={cardInfoFor("VO2 max trend", i18n.t("health:title.vo2Trend"))}>
     <TrendChartSkeleton />
   </SectionShell>
 );
@@ -196,7 +196,7 @@ function FitnessLoading() {
         </View>
       }
       summary={
-        <SectionShell variant="card" title={t("title.percentile")} info={cardInfo("Percentile")}>
+        <SectionShell variant="card" title={t("title.percentile")} info={cardInfoFor("Percentile", t("title.percentile"))}>
           <View accessibilityElementsHidden>
             <TickScaleSkeleton variant="marker" />
             <View className="mt-2 flex-row">

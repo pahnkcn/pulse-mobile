@@ -1,7 +1,7 @@
 // Tool results as kit cards (spec §7.21 Messages), ported from pulse src/app/(app)/coach/Evidence.tsx and Coach.tsx's
 // DayCard: get_day as three MiniRings with contributors, the other tools as compact KeyStatRow cards, each followed by
 // an "Open" link to the screen it read. Dates show as the person reads them ("Nov 23"), never as the tool's ISO day.
-import { DAY, formatDay } from "@/lib/format";
+import { DAY, formatDay, midSentence } from "@/lib/format";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -142,7 +142,7 @@ export function Evidence({ name, output }: { name: string; output: unknown }) {
           {debt && <KeyStatRow variant="row" label={t("evidence.sleepDebt")} metric={metric(debt)} unit="min" format="int" direction="down" />}
           {plan && (
             <Text className={cn(NOTE, "mt-2 text-foreground-secondary")}>
-              {t("evidence.plan", { wake: time(plan.wakeAt), plans: plan.plans.map((v) => t("evidence.planItem", { label: v.label.toLowerCase(), time: time(v.bedtimeAt) })).join("; ") })}
+              {t("evidence.plan", { wake: time(plan.wakeAt), plans: plan.plans.map((v) => t("evidence.planItem", { label: midSentence(v.label), time: time(v.bedtimeAt) })).join("; ") })}
             </Text>
           )}
         </EvidenceCard>

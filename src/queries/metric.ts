@@ -28,6 +28,7 @@ import {
 import { bpHistory } from "./bloodPressure";
 import {
   ACTIVITY_NAME,
+  shownName,
   activityKind,
   against,
   dayStartOf,
@@ -461,7 +462,7 @@ const BUILD: Record<Exclude<SectionKind, "outliers">, (s: SectionCtx, key: Detai
   workouts: (s) => {
     const items = s.exs
       .filter((e) => e.day === s.day)
-      .map((e) => ({ id: e.id, name: e.name ?? ACTIVITY_NAME[activityKind(e.type)], start: ms(e.startTs), end: ms(e.endTs), calories: e.calories }));
+      .map((e) => ({ id: e.id, name: shownName(e.name) ?? ACTIVITY_NAME[activityKind(e.type)], start: ms(e.startTs), end: ms(e.endTs), calories: e.calories }));
     const a = s.rows.get(s.day)?.extra.active_calories;
     return { kind: "workouts", active: finite(a) ? a : null, items };
   },

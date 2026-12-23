@@ -284,6 +284,18 @@ export const ACTIVITY_NAME = {
   get workout() { return i18n.t("ui:activityName.workout") },
 } satisfies Record<ActivityKind, string>;
 
+const PLAIN_NAMES = ["easyRun", "tempoRun", "intervals", "longRun", "longRide", "oats", "chickenRice", "dal"] as const;
+const PLAIN_KINDS: Record<string, ActivityKind> = { Run: "run", Ride: "ride", Bike: "ride", Walk: "walk", Strength: "strength", Weights: "strength", Workout: "workout" };
+
+/** A stored name in the app's language when it is one of the plain English ones the sample data and other apps write ("Easy run", "Walk"). Any other name is the person's own and stays. */
+export function shownName(name: string | null | undefined): string | null {
+  const own = name?.trim();
+  if (!own || i18n.language === "en") return own || null;
+  if (Object.hasOwn(PLAIN_KINDS, own)) return ACTIVITY_NAME[PLAIN_KINDS[own]];
+  const key = PLAIN_NAMES.find((k) => i18n.t(`ui:plainName.${k}`, { lng: "en" }) === own);
+  return key ? i18n.t(`ui:plainName.${key}`) : own;
+}
+
 export type ExerciseRow = Exercise;
 
 const byStart = (a: ExerciseRow, b: ExerciseRow) => a.startTs - b.startTs || a.id.localeCompare(b.id);
@@ -305,7 +317,7 @@ export function activityItem(e: ExerciseRow, row: DayRow | undefined): Extract<T
   const a = row?.activities.find((x) => x.id === e.id);
   const st = activityStrainOf(a);
   const strain = st != null ? ok(st) : none<number>(a && a.hrCount > 0 ? "insufficient_hr_data" : "band_not_worn");
-  return { kind: "activity", id: e.id, day: e.day, name: e.name?.trim() || ACTIVITY_NAME[kind], activityKind: kind, strain, start: ms(e.startTs), end: ms(e.endTs), ...distanceOf(e) };
+  return { kind: "activity", id: e.id, day: e.day, name: shownName(e.name) ?? ACTIVITY_NAME[kind], activityKind: kind, strain, start: ms(e.startTs), end: ms(e.endTs), ...distanceOf(e) };
 }
 
 /** Distance in km where the workout recorded one, and pace (seconds per km) for runs and walks. */

@@ -36,6 +36,7 @@ import type { Palette } from "@/ui/palette";
 import { useTheme } from "@/ui/theme";
 import { measure, type ChartFonts } from "./fonts";
 import { lengthText, STAGE_NAME, type Domain, type Series } from "./model";
+import { drawLabel, labelWidth, thaiInk } from "./thaiText";
 
 // Our chart language (src/ui/charts): the dashed grid, muted axis text, the chart cursor, card-coloured rings, a popover
 // readout; workouts in Strain's blue and the night in Sleep's, as SpanFills draws them.
@@ -205,7 +206,9 @@ export function ExplorerChart(p: ExplorerChartProps) {
   const laneFont = fonts.sans(700, 11);
   const timeFont = fonts.num(600, 11);
   const laneNames = React.useMemo(() => STAGE_ORDER.map((s) => STAGE_NAME[s].toUpperCase()), []);
-  const laneW = React.useMemo(() => Math.max(...laneNames.map((t) => measure(laneFont, t))), [laneNames, laneFont]);
+  const laneInk = React.useMemo(() => laneNames.map((t, i) => thaiInk([t], 11, 700, c[`stage-${STAGE_ORDER[i]}`])), [laneNames, c]);
+  const laneWs = React.useMemo(() => laneNames.map((t, i) => labelWidth(t, laneFont, laneInk[i])), [laneNames, laneFont, laneInk]);
+  const laneW = Math.max(...laneWs);
 
   // --- Layout: the night's lanes need room for their names; a day names its stretches in a lane over the plot ---
   const LEFT = p.stages.length ? Math.max(BASE_LEFT, Math.ceil(laneW) + 14) : BASE_LEFT;
@@ -438,26 +441,38 @@ export function ExplorerChart(p: ExplorerChartProps) {
     () => spans.map((s) => (workoutsFirst && s.kind === "workout" ? i18n.t("trends:note.workoutLength", { label: s.label, length: lengthText(s.to - s.from) }) : s.label)),
     [spans, workoutsFirst],
   );
-  const spanTextW = React.useMemo(() => spanText.map((t) => measure(workoutsFirst ? fonts.sans(700, 11) : nameFont, t)), [spanText, workoutsFirst, fonts, nameFont]);
+  const spanInk = React.useMemo(
+    () => spanText.map((t, i) => thaiInk([t], 11, workoutsFirst ? 700 : 600, spans[i].kind === "workout" ? k.workout : workoutsFirst ? k.sub : k.sleep)),
+    [spanText, spans, workoutsFirst, k],
+  );
+  const spanTextW = React.useMemo(() => spanText.map((t, i) => labelWidth(t, workoutsFirst ? fonts.sans(700, 11) : nameFont, spanInk[i])), [spanText, spanInk, workoutsFirst, fonts, nameFont]);
   const spanFont = workoutsFirst ? fonts.sans(700, 11) : nameFont;
+  const tickInk = React.useMemo(() => thaiInk(levels.flatMap((l) => l.ticks.map((tick) => tick.text)), 12, 500, k.axis), [levels, k]);
+  // Thai month names are wider than "Sep": a little more room between the ticks.
+  const tickGap = tickInk ? TICK_GAP + 10 : TICK_GAP;
   const bed = p.bed;
   const wake = p.wake;
-  const night = React.useMemo(
-    () => ({
+  const night = React.useMemo(() => {
+    const bedName = i18n.t("trends:bed");
+    const wakeName = i18n.t("trends:wake");
+    const ink = thaiInk([bedName, wakeName], 11, 600, k.sub);
+    return {
       bedTime: bed === null ? "" : minuteText(bed),
       wakeTime: wake === null ? "" : minuteText(wake),
-      bedName: i18n.t("trends:bed"),
-      wakeName: i18n.t("trends:wake"),
-      bedW: measure(nameFont, `${i18n.t("trends:bed")} `),
-      wakeW: measure(nameFont, `${i18n.t("trends:wake")} `),
+      bedName,
+      wakeName,
+      ink,
+      bedW: labelWidth(`${bedName} `, nameFont, ink),
+      wakeW: labelWidth(`${wakeName} `, nameFont, ink),
       bedTimeW: bed === null ? 0 : measure(timeFont, minuteText(bed)),
       wakeTimeW: wake === null ? 0 : measure(timeFont, minuteText(wake)),
-    }),
-    [bed, wake, nameFont, timeFont],
-  );
+    };
+  }, [bed, wake, nameFont, timeFont, k]);
   const latest = p.latest;
-  const latestW = React.useMemo(() => (latest ? measure(pillFont, latest.text) : 0), [latest, pillFont]);
-  const goalW = React.useMemo(() => (goal ? measure(pillFont, goal.label) : 0), [goal, pillFont]);
+  const latestInk = React.useMemo(() => thaiInk(latest ? [latest.text] : [], 11, 700, k.ink), [latest, k]);
+  const latestW = React.useMemo(() => (latest ? labelWidth(latest.text, pillFont, latestInk) : 0), [latest, latestInk, pillFont]);
+  const goalInk = React.useMemo(() => thaiInk(goal ? [goal.label] : [], 11, 700, k.sub), [goal, k]);
+  const goalW = React.useMemo(() => (goal ? labelWidth(goal.label, pillFont, goalInk) : 0), [goal, goalInk, pillFont]);
 
   const under = useDerivedValue(() =>
     createPicture(
@@ -519,14 +534,14 @@ export function ExplorerChart(p: ExplorerChartProps) {
           }
         }
         // Bottom axis: the finest tick level that leaves room for its labels
-        const lv = pickLevel(levels, sp, plotW, TICK_GAP);
+        const lv = pickLevel(levels, sp, plotW, tickGap);
         if (lv >= 0) {
           const ticks = levels[lv].ticks;
           for (let i = firstTickAtOrAfter(ticks, s); i < ticks.length && ticks[i].x <= s + sp; i++) {
             const x = px(ticks[i].x);
-            const w = axisFont.getTextWidth(ticks[i].text);
+            const w = labelWidth(ticks[i].text, axisFont, tickInk);
             const left = Math.min(width - w - 2, Math.max(LEFT - w / 2, x - w / 2));
-            canvas.drawText(ticks[i].text, left, height - 9, paints.text, axisFont);
+            drawLabel(canvas, ticks[i].text, left, height - 9, paints.text, axisFont, tickInk);
           }
         }
         // The stretches' names in the lane over the plot, left to right; one that would touch the last is left out.
@@ -539,7 +554,7 @@ export function ExplorerChart(p: ExplorerChartProps) {
             const w = spanTextW[i];
             const x = Math.min(plotRight - w, Math.max(LEFT, (a + b) / 2 - w / 2));
             if (x < edge + 8) continue;
-            canvas.drawText(spanText[i], x, TOP + 12, spans[i].kind === "workout" ? paints.workoutName : paints.sleepName, spanFont);
+            drawLabel(canvas, spanText[i], x, TOP + 12, spans[i].kind === "workout" ? paints.workoutName : paints.sleepName, spanFont, spanInk[i]);
             edge = x + w;
           }
         }
@@ -553,7 +568,7 @@ export function ExplorerChart(p: ExplorerChartProps) {
               canvas.drawLine(x, top, x, laneBottom, paints.goal);
               const w = night.bedW + night.bedTimeW;
               const tx = Math.min(plotRight - w, Math.max(LEFT, x - 2));
-              canvas.drawText(night.bedName, tx, TOP + 12, paints.pillText, nameFont);
+              drawLabel(canvas, night.bedName, tx, TOP + 12, paints.pillText, nameFont, night.ink);
               canvas.drawText(night.bedTime, tx + night.bedW, TOP + 12, paints.ink, timeFont);
               bedRight = tx + w;
             }
@@ -565,7 +580,7 @@ export function ExplorerChart(p: ExplorerChartProps) {
               const w = night.wakeW + night.wakeTimeW;
               const tx = Math.max(LEFT, Math.min(plotRight - w, x - w + 2));
               if (tx > bedRight + 8) {
-                canvas.drawText(night.wakeName, tx, TOP + 12, paints.pillText, nameFont);
+                drawLabel(canvas, night.wakeName, tx, TOP + 12, paints.pillText, nameFont, night.ink);
                 canvas.drawText(night.wakeTime, tx + night.wakeW, TOP + 12, paints.ink, timeFont);
               }
             }
@@ -584,7 +599,7 @@ export function ExplorerChart(p: ExplorerChartProps) {
             canvas.drawLine(LEFT, y, plotRight, y, paints.goal);
             const w = goalW + 12;
             canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(plotRight - w - 2, y - 9, w, 18), 9, 9), paints.pill);
-            canvas.drawText(goal.label, plotRight - w + 4, y + 11 * 0.35, paints.pillText, pillFont);
+            drawLabel(canvas, goal.label, plotRight - w + 4, y + 11 * 0.35, paints.pillText, pillFont, goalInk);
             goalBox = { x: plotRight - w - 2, y: y - 9, w };
           }
         }
@@ -603,7 +618,7 @@ export function ExplorerChart(p: ExplorerChartProps) {
               const hitsGoal = goalBox && bx < goalBox.x + goalBox.w && bx + w > goalBox.x && by < goalBox.y + 18 && by + 18 > goalBox.y;
               if (!hitsGoal) {
                 canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(bx, by, w, 18), 9, 9), paints.pill);
-                canvas.drawText(latest.text, bx + 7, by + 9 + 11 * 0.35, paints.ink, pillFont);
+                drawLabel(canvas, latest.text, bx + 7, by + 9 + 11 * 0.35, paints.ink, pillFont, latestInk);
               }
             }
           }
@@ -614,8 +629,7 @@ export function ExplorerChart(p: ExplorerChartProps) {
           for (let k2 = 0; k2 < 4; k2++) {
             const y = laneTop + k2 * (LANE_H + LANE_GAP);
             canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(LEFT, y, plotW, LANE_H), LANE_H / 2, LANE_H / 2), paints.lane);
-            const name = laneNames[k2];
-            canvas.drawText(name, LEFT - 8 - laneFont.getTextWidth(name), y + LANE_H / 2 + 11 * 0.35, paints.stage[STAGE_ORDER[k2]], laneFont);
+            drawLabel(canvas, laneNames[k2], LEFT - 8 - laneWs[k2], y + LANE_H / 2 + 11 * 0.35, paints.stage[STAGE_ORDER[k2]], laneFont, laneInk[k2]);
           }
           for (const g of stages) {
             const a = Math.max(LEFT, px(g.from));
@@ -783,16 +797,24 @@ export function ExplorerChart(p: ExplorerChartProps) {
   const noteFont = fonts.sans(500, 12);
   const seriesFont = fonts.sans(600, 12);
   const names = p.names;
+  // The readout's Thai: the value's unit in each colour a value can take. Null when no line has any (every other language).
+  const thai = React.useMemo(() => {
+    const colors = [...new Set([fg, ...r.colors.filter((x): x is string => !!x)])];
+    const sub = thaiInk([...r.dates, ...r.notes, names?.primary ?? "", names?.compare ?? ""], 12, 600, k.sub);
+    const values = Object.fromEntries(colors.map((color) => [color, thaiInk(r.values, 17, 700, color)]));
+    const compares = thaiInk(r.compares, 13, 700, p.compareColor);
+    return sub || compares || values[fg] ? { sub, values, compares } : null;
+  }, [r.dates, r.notes, r.values, r.compares, r.colors, names, fg, k, p.compareColor]);
   // Each series' name sits before its value: the values start this far in (name and a gap).
   const nameW = React.useMemo(
-    () => ({ primary: names?.primary ? measure(seriesFont, names.primary) + 6 : 0, compare: names?.compare ? measure(seriesFont, names.compare) + 6 : 0 }),
-    [names, seriesFont],
+    () => ({ primary: names?.primary ? labelWidth(names.primary, seriesFont, thai?.sub ?? null) + 6 : 0, compare: names?.compare ? labelWidth(names.compare, seriesFont, thai?.sub ?? null) + 6 : 0 }),
+    [names, seriesFont, thai],
   );
   // Each line measured once per text array (the notes change when a gesture settles; the rest with the data).
-  const datesW = React.useMemo(() => r.dates.map((t) => measure(dateFont, t)), [r.dates, dateFont]);
-  const valuesW = React.useMemo(() => r.values.map((t) => measure(valueFont, t)), [r.values, valueFont]);
-  const comparesW = React.useMemo(() => r.compares.map((t) => measure(compareFont, t)), [r.compares, compareFont]);
-  const notesW = React.useMemo(() => r.notes.map((t) => measure(noteFont, t)), [r.notes, noteFont]);
+  const datesW = React.useMemo(() => r.dates.map((t) => labelWidth(t, dateFont, thai?.sub ?? null)), [r.dates, dateFont, thai]);
+  const valuesW = React.useMemo(() => r.values.map((t) => labelWidth(t, valueFont, thai?.values[fg] ?? null)), [r.values, valueFont, thai, fg]);
+  const comparesW = React.useMemo(() => r.compares.map((t) => labelWidth(t, compareFont, thai?.compares ?? null)), [r.compares, compareFont, thai]);
+  const notesW = React.useMemo(() => r.notes.map((t) => labelWidth(t, noteFont, thai?.sub ?? null)), [r.notes, noteFont, thai]);
   const box = React.useMemo(() => {
     const notes = r.notes.some(Boolean);
     const widths = datesW.map((w, i) => Math.max(w, nameW.primary + (valuesW[i] ?? 0), hasCompare ? nameW.compare + (comparesW[i] ?? 0) : 0, notesW[i] ?? 0) + 20);
@@ -815,6 +837,31 @@ export function ExplorerChart(p: ExplorerChartProps) {
   const valueY = boxTop + 10 + 16 + 17;
   const compareY = boxTop + 10 + 16 + 22 + 12;
   const noteY = compareY + (hasCompare ? 18 : 0);
+  // With Thai in it the readout's text is one picture, since a Skia <Text> can't shape it.
+  const thaiReadout = useDerivedValue(() =>
+    createPicture(
+      (canvas) => {
+        if (!thai || idx.value < 0) return;
+        const ink = (color: string) => {
+          const q = Skia.Paint();
+          q.setAntiAlias(true);
+          q.setColor(Skia.Color(color));
+          return q;
+        };
+        const sub = ink(k.sub);
+        const x = textX.value;
+        drawLabel(canvas, dateText.value, x, boxTop + 10 + 12, sub, dateFont, thai.sub);
+        if (names?.primary) drawLabel(canvas, names.primary, x, valueY, sub, seriesFont, thai.sub);
+        drawLabel(canvas, valueText.value, valueX.value, valueY, ink(dotColor.value), valueFont, thai.values[dotColor.value] ?? thai.values[fg]);
+        if (hasCompare) {
+          if (names?.compare) drawLabel(canvas, names.compare, x, compareY, sub, seriesFont, thai.sub);
+          drawLabel(canvas, compareText.value, compareX.value, compareY, ink(p.compareColor), compareFont, thai.compares);
+        }
+        drawLabel(canvas, noteText.value, x, noteY, sub, noteFont, thai.sub);
+      },
+      { width, height },
+    ),
+  );
 
   return (
     <View style={{ width, height }}>
@@ -906,12 +953,18 @@ export function ExplorerChart(p: ExplorerChartProps) {
               )}
               <RoundedRect x={boxX} y={boxTop} width={boxW} height={box.height} r={12} color={k.readout} />
               <RoundedRect x={boxX} y={boxTop} width={boxW} height={box.height} r={12} color={k.readoutEdge} style="stroke" strokeWidth={1} />
-              <SkText x={textX} y={boxTop + 10 + 12} text={dateText} font={dateFont} color={k.sub} />
-              {names?.primary ? <SkText x={textX} y={valueY} text={names.primary} font={seriesFont} color={k.sub} /> : null}
-              <SkText x={valueX} y={valueY} text={valueText} font={valueFont} color={dotColor} />
-              {hasCompare && names?.compare ? <SkText x={textX} y={compareY} text={names.compare} font={seriesFont} color={k.sub} /> : null}
-              {hasCompare && <SkText x={compareX} y={compareY} text={compareText} font={compareFont} color={p.compareColor} />}
-              <SkText x={textX} y={noteY} text={noteText} font={noteFont} color={k.sub} />
+              {thai ? (
+                <Picture picture={thaiReadout} />
+              ) : (
+                <Group>
+                  <SkText x={textX} y={boxTop + 10 + 12} text={dateText} font={dateFont} color={k.sub} />
+                  {names?.primary ? <SkText x={textX} y={valueY} text={names.primary} font={seriesFont} color={k.sub} /> : null}
+                  <SkText x={valueX} y={valueY} text={valueText} font={valueFont} color={dotColor} />
+                  {hasCompare && names?.compare ? <SkText x={textX} y={compareY} text={names.compare} font={seriesFont} color={k.sub} /> : null}
+                  {hasCompare && <SkText x={compareX} y={compareY} text={compareText} font={compareFont} color={p.compareColor} />}
+                  <SkText x={textX} y={noteY} text={noteText} font={noteFont} color={k.sub} />
+                </Group>
+              )}
             </Group>
           </Canvas>
         </View>

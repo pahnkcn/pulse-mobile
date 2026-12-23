@@ -1,7 +1,10 @@
 // Native launcher/configuration copy is generated from the same i18n source as React. Tests prevent drift.
-const copy = require("../src/i18n/locales/en/widgets.json");
+const COPY = { en: require("../src/i18n/locales/en/widgets.json"), th: require("../src/i18n/locales/th/widgets.json") };
+/** The res folder of each language the native text is in. The launcher and the configuration screen follow the phone's language (or the one set for Pulse in Android's settings), not the picker in the app. */
+const WIDGET_RES = { en: "values", th: "values-th" };
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/'/g, "\\'").replace(/"/g, '\\"');
-function widgetStrings() {
+function widgetStrings(language = "en") {
+  const copy = COPY[language];
   const values = {
     pulse_widget_brand: "Pulse", pulse_widget_configure: copy.configure, pulse_widget_choose: copy.choose,
     pulse_widget_choose_large: copy.chooseLarge, pulse_widget_save: copy.save, pulse_widget_cancel: copy.cancel, pulse_widget_empty: copy.emptySelection,
@@ -12,4 +15,4 @@ function widgetStrings() {
   };
   return `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n${Object.entries(values).map(([k, v]) => `  <string name="${k}">${esc(v)}</string>`).join("\n")}\n</resources>\n`;
 }
-module.exports = { widgetStrings };
+module.exports = { widgetStrings, WIDGET_RES };

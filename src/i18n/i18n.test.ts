@@ -12,6 +12,9 @@ const GLOSSARY = [
   "Healthspan", "Pace of Aging", "Coach", "HRV", "RHR", "VO2 max", "SpO2",
   "Day Strain", "Sleep Planner", "HRV Status", "Training Readiness", "Training Effect", "Training Status", "Active Zone Minutes",
 ];
+/** Thai translates the score and feature names (docs/i18n.md) and keeps the products and the abbreviations. */
+const THAI_KEEPS = ["Pulse", "Health Connect", "Fitbit", "Google Health", "HRV", "VO2 max", "SpO2"];
+const THAI_DROPS = [...GLOSSARY.filter((g) => !THAI_KEEPS.includes(g)), "Zone"];
 const UNIT_WORDS = new Set(["bpm", "ms", "rpm", "km", "mi", "kcal", "min", "kg", "lb"]);
 /** Cognates and names (Fitness, Total, REM) are the same in two languages; a sentence of four words is not. */
 const SENTENCE = 4;
@@ -76,10 +79,14 @@ describe.each(others)("%s", (lng) => {
       for (const [key, v] of tr) {
         expect(v.trim(), key).not.toBe("");
         if (v === enValue(key)) expect(words(v).length, `${key} is still English`).toBeLessThan(SENTENCE);
-        for (const g of GLOSSARY) if (!GLOSSARY_EXEMPT(key) && enValue(key).replace(/Recovery time/gi, "").includes(g)) expect(v, `${key} lost "${g}"`).toContain(g);
+        for (const g of lng === "th" ? THAI_KEEPS : GLOSSARY) if (!GLOSSARY_EXEMPT(key) && enValue(key).replace(lng === "th" ? /Pulse Age/g : /Recovery time/gi, "").includes(g)) expect(v, `${key} lost "${g}"`).toContain(g);
       }
     });
   }
+});
+
+it("Thai prints no English score names", () => {
+  for (const ns of NAMESPACES) for (const [key, v] of load("th", ns)!) for (const g of THAI_DROPS) expect(v, `${ns}:${key}`).not.toMatch(new RegExp(`\\b${g}\\b`));
 });
 
 describe("matchLanguage", () => {
@@ -89,6 +96,7 @@ describe("matchLanguage", () => {
     [["pt-BR"], "pt-BR"],
     [["ja-JP", "pl-PL"], "pl"],
     [["it-IT"], "it"],
+    [["th-TH", "en-US"], "th"],
     [["ja-JP"], "en"],
     [[], "en"],
   ])("%j → %s", (tags, want) => expect(matchLanguage(tags)).toBe(want));

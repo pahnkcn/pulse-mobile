@@ -1,7 +1,7 @@
 import { createContext, useContext, type ComponentProps } from "react";
 import { Platform, Text as RNText, StyleSheet, useWindowDimensions, type TextStyle } from "react-native";
 import { cssInterop } from "nativewind";
-import { FACES, hasColorClass, readFont, type Face } from "./fontClasses";
+import { FACES, hasColorClass, hasThai, readFont, type Face } from "./fontClasses";
 
 // The web app sets type with classes (font-numeric font-bold) and the browser picks the right font file. React Native
 // cannot: a custom font is chosen by its exact family name ("Barlow_700Bold"), and fontWeight is ignored or, on
@@ -11,6 +11,18 @@ import { FACES, hasColorClass, readFont, type Face } from "./fontClasses";
 
 /** Ascent plus descent, in em, of both families (Barlow 1.0 + 0.2, Figtree 0.95 + 0.25): the font's own line height. */
 const NATURAL = 1.2;
+
+/** Thai stacks vowels and tone marks above and below its letters: under this line height, in em, Android cuts them off. */
+const THAI_LINE = 1.5;
+
+/**
+ * What Thai needs from a Latin type style: room for its marks, and no tracking, which pulls its letters apart and makes
+ * Android measure the text too narrow, so the last word wraps out of sight.
+ */
+const thaiType = (s?: TextStyle): TextStyle => ({
+  letterSpacing: 0,
+  ...(s?.fontSize && s.lineHeight ? { lineHeight: Math.max(s.lineHeight, Math.round(s.fontSize * THAI_LINE)) } : null),
+});
 
 /** Type scales down on phones narrower than the iPhone 17 (402 pt), linearly to 92 % at 360 pt and below; 402 and up are unchanged. */
 export function typeScale(width: number) {
@@ -26,7 +38,9 @@ export function typeScale(width: number) {
  */
 function ScaledText({ style, drop, ...props }: ComponentProps<typeof RNText> & { drop: boolean }) {
   const k = typeScale(useWindowDimensions().width);
-  const s = StyleSheet.flatten(style) as TextStyle | undefined;
+  const own = StyleSheet.flatten(style) as TextStyle | undefined;
+  const thai = hasThai(props.children) ? thaiType(own) : null;
+  const s = thai ? { ...own, ...thai } : own;
   const scaled: TextStyle | null =
     k < 1 && s
       ? {
@@ -38,9 +52,9 @@ function ScaledText({ style, drop, ...props }: ComponentProps<typeof RNText> & {
   const size = (scaled?.fontSize ?? s?.fontSize) as number | undefined;
   const line = (scaled?.lineHeight ?? s?.lineHeight) as number | undefined;
   const shift = drop && Platform.OS === "ios" && size && line && line < NATURAL * size ? (NATURAL * size - line) / 2 : 0;
-  if (!scaled && !shift) return <RNText {...props} style={style} />;
+  if (!scaled && !shift) return <RNText {...props} style={thai ? s : style} />;
   const transform = shift ? [...(Array.isArray(s?.transform) ? s.transform : []), { translateY: shift }] : undefined;
-  return <RNText {...props} style={[style, scaled, transform ? { transform } : null]} />;
+  return <RNText {...props} style={[s, scaled, transform ? { transform } : null]} />;
 }
 cssInterop(ScaledText, { className: "style" });
 

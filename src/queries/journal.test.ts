@@ -6,7 +6,7 @@ import type { Store } from "@/data/store";
 import { addDays } from "@/lib/time";
 import { emptyScoreRow } from "@/pipeline/stage1";
 import type { QueryCtx } from "./ctx";
-import { ensureDefaultTags, getJournal, getJournalInsights } from "./journal";
+import { ensureDefaultTags, getJournal, getJournalInsights, tagKey } from "./journal";
 
 const TODAY = "2026-10-03";
 let store: Store;
@@ -106,5 +106,18 @@ describe("getJournalInsights", () => {
 
   it("is empty before any impact is stored", async () => {
     expect(await getJournalInsights("sleep", ctx())).toEqual({ metric: "sleep", unit: "%", items: [], needsMore: [] });
+  });
+});
+
+describe("tagKey", () => {
+  it("is snake_case for Latin labels, as stored keys already are", () => {
+    expect(tagKey("Cold plunge")).toBe("cold_plunge");
+    expect(tagKey("Yoga 🧘")).toBe("yoga");
+    expect(tagKey("🎉")).toBe("");
+  });
+  it("keeps Thai letters with their vowel and tone marks", () => {
+    expect(tagKey("แช่น้ำเย็น")).toBe("แช่น้ำเย็น");
+    expect(tagKey("กินชาไข่มุก (หวานน้อย)")).toBe("กินชาไข่มุก_หวานน้อย");
+    expect(tagKey("แช่น้ำเย็น")).not.toBe(tagKey("แช่น้ำแข็ง"));
   });
 });

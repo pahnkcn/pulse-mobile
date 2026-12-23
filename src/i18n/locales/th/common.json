@@ -1,0 +1,95 @@
+{
+  "actions": {
+    "save": "บันทึก",
+    "cancel": "ยกเลิก",
+    "back": "กลับ",
+    "tryAgain": "ลองอีกครั้ง",
+    "checkIn": "เช็กอิน",
+    "close": "ปิด",
+    "later": "ไว้ทีหลัง",
+    "update": "อัปเดต"
+  },
+  "loading": "กำลังโหลด…",
+  "today": "วันนี้",
+  "yesterday": "เมื่อวาน",
+  "phrase": {
+    "today": "วันนี้",
+    "yesterday": "เมื่อวาน",
+    "on": "เมื่อ{{date}}"
+  },
+  "duration": {
+    "minutes_other": "{{count}} นาที",
+    "hours_other": "{{count}} ชั่วโมง",
+    "hoursMinutes": "{{hours}} {{minutes}}"
+  },
+  "ago": {
+    "justNow": "เมื่อครู่นี้",
+    "minutes_other": "{{count}} นาทีที่แล้ว",
+    "hours_other": "{{count}} ชั่วโมงที่แล้ว",
+    "days_other": "{{count}} วันที่แล้ว"
+  },
+  "agoShort": {
+    "now": "ตอนนี้",
+    "minutes": "{{count}} นาที",
+    "hours": "{{count}} ชม.",
+    "days": "{{count}} วัน"
+  },
+  "unit": {
+    "min": "นาที",
+    "h": "ชม."
+  },
+  "unitWords": {
+    "percent": "เปอร์เซ็นต์",
+    "ms": "มิลลิวินาที",
+    "bpm": "ครั้งต่อนาที",
+    "rpm": "ครั้งต่อนาที",
+    "celsius": "องศาเซลเซียส",
+    "fahrenheit": "องศาฟาเรนไฮต์",
+    "kcal": "แคลอรี",
+    "mlKgMin": "มิลลิลิตรต่อกิโลกรัมต่อนาที",
+    "times": "เท่า",
+    "min": "นาที",
+    "h": "ชั่วโมง",
+    "km": "กิโลเมตร",
+    "perKm": "ต่อกิโลเมตร",
+    "mi": "ไมล์",
+    "perMi": "ต่อไมล์",
+    "kg": "กิโลกรัม",
+    "lb": "ปอนด์",
+    "m": "เมตร",
+    "ft": "ฟุต",
+    "cm": "เซนติเมตร",
+    "in": "นิ้ว",
+    "ml": "มิลลิลิตร",
+    "flOz": "ออนซ์"
+  },
+  "spoken": {
+    "minus": "ลบ",
+    "noData": "ไม่มีข้อมูล",
+    "unavailable": "{{label}} ยังไม่มีค่า: {{why}}",
+    "provisional": " ค่าชั่วคราว",
+    "soFar": " จนถึงตอนนี้",
+    "target": " เป้าหมาย {{from}} ถึง {{to}} เปอร์เซ็นต์",
+    "band": " {{band}}",
+    "dialStrain": "{{label}}{{provisional}} {{value}}{{soFar}}{{target}}",
+    "dialValue": "{{label}}{{provisional}} {{value}}{{band}}",
+    "stat": "{{label}} {{value}}",
+    "statVsAverage": "{{label}} {{value}} {{relation}}{{averageLabel}}ของคุณที่ {{average}}{{tone}}",
+    "above": "สูงกว่า",
+    "below": "ต่ำกว่า",
+    "inLineWith": "ใกล้เคียงกับ",
+    "average30": "ค่าเฉลี่ย 30 วัน",
+    "toneGood": " อยู่ในเกณฑ์ดี",
+    "toneBad": " แย่กว่าปกติ"
+  },
+  "band": {
+    "green": "สีเขียว",
+    "yellow": "สีเหลือง",
+    "red": "สีแดง"
+  },
+  "stressLevel": {
+    "low": "ต่ำ",
+    "medium": "ปานกลาง",
+    "high": "สูง"
+  }
+}

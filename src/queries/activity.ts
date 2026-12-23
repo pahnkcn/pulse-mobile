@@ -5,6 +5,7 @@ import type { Metric } from "@/lib/reasons";
 import { addDays } from "@/lib/time";
 import {
   ACTIVITY_NAME,
+  shownName,
   activityKind,
   distanceOf,
   exercisesBetween,
@@ -81,7 +82,7 @@ export async function getActivity(id: string, ctx: QueryCtx): Promise<ActivityVM
   return {
     id,
     day: e.day,
-    name: e.name?.trim() || ACTIVITY_NAME[kind],
+    name: shownName(e.name) ?? ACTIVITY_NAME[kind],
     kind,
     start: ms(e.startTs),
     end: ms(e.endTs),

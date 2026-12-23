@@ -91,6 +91,7 @@
         }
       ],
       "./plugins/withHighRefreshRate.js",
+      "./plugins/withTextWidth.js",
       "./plugins/withAppShortcuts.js",
       "./plugins/withWidgets.js",
       "./plugins/withSentryUpload.js",
@@ -119,7 +120,7 @@
           "microphonePermission": false
         }
       ],
-      ["expo-localization", { "supportedLocales": { "android": ["en", "de", "fr", "es", "pt-BR", "ru", "pl", "it"] } }]
+      ["expo-localization", { "supportedLocales": { "android": ["en", "de", "fr", "es", "pt-BR", "ru", "pl", "it", "th"] } }]
     ],
     "experiments": {
       "typedRoutes": true,

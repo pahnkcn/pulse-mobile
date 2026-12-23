@@ -9,7 +9,8 @@ import { useIsFocused } from "expo-router";
 import { useTranslation } from "react-i18next";
 import Animated, { cancelAnimation, Easing, Keyframe, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming, type SharedValue } from "react-native-reanimated";
 import { scheduleOnUI } from "react-native-worklets";
-import { AGE_LABEL, formatValue } from "@/lib/format";
+import { i18n } from "@/i18n/config";
+import { formatValue } from "@/lib/format";
 import { reasonCopy, type ReasonCode } from "@/lib/reasons";
 import { parseColor } from "@/ui/color";
 import { VALUES, type TokenName } from "@/ui/palette";
@@ -547,7 +548,7 @@ export function AgeOrb({ age, deltaYears, provisional = false, size: sizeProp, r
         </Animated.View>
         <Animated.View entering={entering(300)} style={{ marginTop: small ? 2 : 6 }}>
           <Text className="text-center font-bold uppercase" style={{ fontSize: caption, lineHeight: small ? caption : caption * 1.25, letterSpacing: 0.1 * caption, color: c["orb-text-muted"] }}>
-            {AGE_LABEL}
+            {i18n.t("trends:metric.pulseAge")}
           </Text>
         </Animated.View>
         {!small && d && (

@@ -2,6 +2,7 @@
 // viewport zoom and pan, nice and aligned axes, range windows, window statistics and the axis tick levels. Every
 // function that runs inside a gesture or a derived value is a worklet (the "worklet" directive is a plain string
 // outside Reanimated's Babel plugin, so vitest runs these unchanged). No React Native imports.
+import { getLocale, shownYear } from "./locale";
 
 // --- Hit-testing ---
 
@@ -229,20 +230,29 @@ export function windowStats(xs: readonly number[], ys: readonly (number | null)[
 
 // --- Calendar text without Intl (cheap enough to label every day of several years) ---
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const EN = { months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], weekdays: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] };
+const TH = { months: ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."], weekdays: ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."] };
+const thai = () => getLocale().startsWith("th");
+const names = () => (thai() ? TH : EN);
 
 /** Weekday 0 (Sunday) – 6 of a YYYY-MM-DD day, in UTC so the runtime zone never shifts it. */
 export const weekdayOf = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay();
 
-/** "Sep 28". */
-export const monthDayText = (day: string) => `${MONTHS[Number(day.slice(5, 7)) - 1]} ${Number(day.slice(8, 10))}`;
+/** "Sep 28", in Thai "28 ก.ย.". */
+export const monthDayText = (day: string) => {
+  const month = names().months[Number(day.slice(5, 7)) - 1];
+  const dom = Number(day.slice(8, 10));
+  return thai() ? `${dom} ${month}` : `${month} ${dom}`;
+};
 
-/** "Mon, Sep 28". */
-export const shortDayText = (day: string) => `${WEEKDAYS[weekdayOf(day)]}, ${monthDayText(day)}`;
+/** A date with the year after it: "Sep 28, 2026", in Thai "28 ก.ย. 2569". */
+export const withYear = (text: string, day: string) => `${text}${thai() ? "" : ","} ${shownYear(Number(day.slice(0, 4)))}`;
+
+/** "Mon, Sep 28", in Thai "จ. 28 ก.ย.". */
+export const shortDayText = (day: string) => `${names().weekdays[weekdayOf(day)]}${thai() ? "" : ","} ${monthDayText(day)}`;
 
 /** "Sep 28, 2026". */
-export const fullDayText = (day: string) => `${monthDayText(day)}, ${day.slice(0, 4)}`;
+export const fullDayText = (day: string) => withYear(monthDayText(day), day);
 
 /** "06:05" for minutes from local midnight (wrapping past either midnight). */
 export function minuteText(m: number): string {
@@ -268,14 +278,15 @@ export function dayTickLevels(days: readonly string[]): TickLevel[] {
   const monthly: Tick[] = [];
   const quarterly: Tick[] = [];
   const yearly: Tick[] = [];
+  const { months, weekdays } = names();
   days.forEach((d, i) => {
     const dom = Number(d.slice(8, 10));
     const month = Number(d.slice(5, 7));
     const wd = weekdayOf(d);
-    daily.push({ x: i, text: `${WEEKDAYS[wd]} ${dom}` });
+    daily.push({ x: i, text: `${weekdays[wd]} ${dom}` });
     if (wd === 1) weekly.push({ x: i, text: monthDayText(d) });
     if (dom === 1) {
-      const text = month === 1 ? d.slice(0, 4) : MONTHS[month - 1];
+      const text = month === 1 ? String(shownYear(Number(d.slice(0, 4)))) : months[month - 1];
       monthly.push({ x: i, text });
       if ((month - 1) % 3 === 0) quarterly.push({ x: i, text });
       if (month === 1) yearly.push({ x: i, text });

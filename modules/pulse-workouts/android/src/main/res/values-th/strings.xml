@@ -1,0 +1,11 @@
+<resources>
+  <string name="pulse_workout_channel">การบันทึกการออกกำลังกาย</string>
+  <string name="pulse_workout_title">การออกกำลังกายใน Pulse</string>
+  <string name="pulse_workout_recording">กำลังบันทึก</string>
+  <string name="pulse_workout_paused">พักอยู่</string>
+  <string name="pulse_workout_waiting">กำลังรอชีพจร</string>
+  <string name="pulse_workout_pause">พัก</string>
+  <string name="pulse_workout_resume">ทำต่อ</string>
+  <string name="pulse_workout_finish">จบ</string>
+  <string name="pulse_workout_zone">โซน %d</string>
+</resources>

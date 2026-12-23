@@ -127,4 +127,7 @@ export function exerciseName(id: string): string {
   if (isCustom(id)) return id.slice(CUSTOM_PREFIX.length);
   return BY_KEY.has(id) ? (i18n.t(`strength:exercise.${id}` as never) as unknown as string) : id;
 }
+/** The names a search matches: the one shown, and the English one, which people also use for gym exercises ("squat"). */
+export const exerciseSearchNames = (id: string): string[] =>
+  BY_KEY.has(id) ? [exerciseName(id), i18n.t(`strength:exercise.${id}` as never, { lng: "en" } as never) as unknown as string] : [exerciseName(id)];
 export const muscleName = (m: Muscle) => i18n.t(`strength:muscle.${m}` as never) as unknown as string;

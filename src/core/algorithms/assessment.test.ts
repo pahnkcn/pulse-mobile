@@ -53,7 +53,7 @@ describe("assessPeriod", () => {
     const a = assessPeriod(week(CUR, { ...sleepy, steps: 5500 }), week(PREV, sleepy), "week");
     expect(a.focus).toEqual([
       { code: "declineSteps", params: { steps: "3,500" } },
-      { code: "gapSlept", params: { slept: "6:40", need: "7:40", earlier: "1 h" } },
+      { code: "gapSlept", params: { slept: "6:40", need: "7:40", earlier: { minutes: 60 } } },
     ]);
     expect(a.sleep).toMatchObject({ nightsMet: 0, nights: 7 });
   });
