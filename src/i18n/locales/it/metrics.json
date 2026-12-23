@@ -60,7 +60,7 @@
     "fitness": "La tua forma aerobica stimata e il tuo carico di allenamento, in base alle misurazioni disponibili da Health Connect.",
     "heartRate": "Battiti al minuto registrati durante la giornata. I vuoti significano che non c’era nessuna lettura.",
     "heartRateVariability": "Variazione del tempo tra i battiti durante il sonno, in millisecondi. Confrontala con il tuo intervallo abituale.",
-    "restingHeartRate": "La tua frequenza cardiaca a riposo. La Recovery usa la tua frequenza cardiaca media durante il sonno.",
+    "restingHeartRate": "La tua frequenza cardiaca a riposo. Recovery e Health Monitor usano questo stesso numero.",
     "respiratoryRate": "Respiri al minuto durante il sonno, misurati dal tuo Fitbit.",
     "bloodOxygen": "Saturazione di ossigeno stimata durante il sonno, misurata dal tuo Fitbit. Confronta le variazioni con le tue letture abituali.",
     "skinTemperature": "Differenza di temperatura notturna rispetto alla tua base personale, non la temperatura corporea assoluta.",

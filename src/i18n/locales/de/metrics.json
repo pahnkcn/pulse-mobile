@@ -60,7 +60,7 @@
     "fitness": "Deine geschätzte aerobe Fitness und Trainingsbelastung, basierend auf den Messwerten, die Health Connect liefert.",
     "heartRate": "Herzschläge pro Minute, über den Tag aufgezeichnet. Lücken bedeuten, dass kein Messwert verfügbar war.",
     "heartRateVariability": "Schwankung der Zeit zwischen Herzschlägen im Schlaf, in Millisekunden. Vergleiche sie mit deinem eigenen üblichen Bereich.",
-    "restingHeartRate": "Deine Herzfrequenz in Ruhe. Recovery nutzt deine durchschnittliche Herzfrequenz im Schlaf.",
+    "restingHeartRate": "Deine Herzfrequenz in Ruhe. Recovery und Health Monitor bewerten genau diesen Wert.",
     "respiratoryRate": "Atemzüge pro Minute im Schlaf, gemessen von deinem Fitbit.",
     "bloodOxygen": "Geschätzte Sauerstoffsättigung im Schlaf, gemessen von deinem Fitbit. Vergleiche Veränderungen mit deinen üblichen Werten.",
     "skinTemperature": "Nächtliche Temperaturabweichung von deiner persönlichen Basis, nicht deine absolute Körpertemperatur.",
