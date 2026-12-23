@@ -58,11 +58,22 @@ describe("Recovery's baselines", () => {
     expect(rows[14].provisional).toBe(false);
   });
 
-  it("read as stale after more than 14 nights without a value, and the score as Provisional again", async () => {
-    const rows = await recoveries(37, () => 58, (i) => (i >= 20 && i < 35 ? null : around(50)(i)));
+  it("read as stale after more than 14 nights without a value, then learn anew, Provisional until they hold 14 again", async () => {
+    const rows = await recoveries(46, () => 58, (i) => (i < 20 ? around(50)(i) : i < 35 ? null : around(40)(i)));
     expect(rows[20]).toMatchObject({ value: null, reason: "no_hrv_last_night" });
     expect(rows[35]).toMatchObject({ stale: ["hrv"], provisional: true });
-    expect(rows[36]).toMatchObject({ stale: [], provisional: false });
+    expect(rows[36]).toMatchObject({ stale: [], provisional: true });
+    expect(rows[40].baselines.hrv!.mean).toBeLessThan(45); // five nights back: past half way from 50 to 40
+    expect(rows[44].provisional).toBe(true);
+    expect(rows[45].provisional).toBe(false);
+  });
+
+  it("learn a resting HR that is always under 30 or over 120", async () => {
+    for (const bpm of [28, 125]) {
+      const rows = await recoveries(16, () => bpm);
+      expect(rows[1].value).toBeTypeOf("number");
+      expect(rows[15].provisional).toBe(false);
+    }
   });
 
   it("learn an HRV that is always low, down to Health Connect's lowest, 1 ms", async () => {

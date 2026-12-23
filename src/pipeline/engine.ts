@@ -9,7 +9,7 @@ import { arms, effect, MIN_DAYS } from "@/core/engine/journal";
 import { type SleepPlan, sleepPlan } from "@/core/algorithms/sleepPlanner";
 import { sriDisplay, sriOf } from "@/core/algorithms/sleepRegularity";
 import { healthMonitorConfig } from "@/core/algorithms/healthMonitor";
-import { isTrusted, recoveryHRVLnCfg, respCfg, restingHRCfg, sigma, update } from "@/core/scoring/baselines";
+import { isTrusted, minNightsSeed, recoveryHRVLnCfg, respCfg, restingHRCfg, sigma, update } from "@/core/scoring/baselines";
 import type { ChargeDriver, ChargeDriverVerdict } from "@/core/scoring/drivers";
 import { band, lnHrv } from "@/core/scoring/recovery";
 import type { BaselineState, MetricCfg } from "@/core/scoring/types";
@@ -272,10 +272,11 @@ export function engineTonight(f: Fold, s: EngineSleep, strainToday: number | nul
 }
 
 /**
- * Recovery's HRV baseline: halo's, down to ln(1 ms), the lowest Health Connect allows, in place of 8 ms. A person whose
- * nights all stay under the floor would never get a baseline, and so never a Recovery.
+ * Recovery's HRV and resting HR baselines: halo's, over all Health Connect allows (HRV from 1 ms, resting HR to 300 bpm), in
+ * place of 8 ms and 30 to 120 bpm. A person whose nights all fall outside would never get a baseline, and so never a Recovery.
  */
 const HRV_LN_CFG: MetricCfg = { ...recoveryHRVLnCfg, minVal: 0 };
+const RHR_CFG: MetricCfg = { ...restingHRCfg, minVal: 1, maxVal: 300 };
 
 /** Folds day D into the engine's state, after every scorer has read it. */
 export function foldEngineDay(f: Fold, d: Day, s: EngineSleep, strain: number | null) {
@@ -283,10 +284,13 @@ export function foldEngineDay(f: Fold, d: Day, s: EngineSleep, strain: number | 
   const a = d.s1.engine;
   // The hard-outlier gate stays off: with it, a lasting change of level past 5 spreads (a new watch, a new medicine) is
   // rejected every night and never learned. Winsorising at 3 spreads already bounds what one odd night can do.
-  const learn = (b: BaselineState | null, x: number | null, cfg: MetricCfg) => update(b, x, cfg, false);
+  // A stale baseline goes back to 4 nights: whoever returns from a long break may have changed, and the old level at full
+  // weight would judge them for weeks. It adapts fast again and is Provisional until it holds 14.
+  const learn = (b: BaselineState | null, x: number | null, cfg: MetricCfg) =>
+    update(b?.status === "stale" ? { ...b, nValid: minNightsSeed } : b, x, cfg, false);
   e.base = {
     lnHrv: learn(e.base.lnHrv, lnHrv(d.dm?.hrvMs), HRV_LN_CFG),
-    rhr: learn(e.base.rhr, d.rhr, restingHRCfg),
+    rhr: learn(e.base.rhr, d.rhr, RHR_CFG),
     resp: learn(e.base.resp, d.dm?.respBpm ?? null, respCfg),
     temp: learn(e.base.temp, tempDelta(d), healthMonitorConfig.skinTempDevCfg),
   };

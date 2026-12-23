@@ -109,7 +109,8 @@ import type { LoadStatus } from "@/core/engine/strain";
  * 41: Recovery on robust baselines and a smooth curve (docs/adr/0003): HRV as ln(RMSSD), each vital against a winsorised
  * running baseline whose spread has a floor (core/scoring/baselines.ts), in place of a 60-day mean and a line cut off at
  * ±1 SD that pinned a third of the nights at 0 or 100. A low respiratory rate adds nothing. Provisional until HRV's and
- * resting HR's baselines hold 14 nights (was 60 days), and a baseline without a night for over 14 days reads as stale.
+ * resting HR's baselines hold 14 nights (was 60 days). A baseline's spread counts as wider while it holds few nights, and
+ * one without a night for over 14 days reads as stale and goes back to 4.
  */
 export const SCORING_VERSION = 41;
 

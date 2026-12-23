@@ -230,9 +230,9 @@ describe("parity with the web app", () => {
     // Version 38: likewise, as the need reads the new Day Strain (1.3 points at most). Version 37's value was "2e9143cc3ee931db".
     // Version 40: six nights with no temperature baseline lose a deviation of about 34 °C (day 100 goes from 71.5 to 100), and
     // the baselines after them narrow, so a warm night costs more (day 119, ill, 17.6 → 5.3). Version 39's value was "1a831db5e4f3d565".
-    // Version 41: ln HRV and robust baselines on a logistic curve (docs/adr/0003). Over the seed the mean stays at 60 and the SD goes
-    // from 25 to 19, 30 days change band, and Provisional ends on day 14 (was 60). Version 40's value was "5e2194ddf43e7c01".
-    "daily_scores.recovery": "02adf34cc2020bd7",
+    // Version 41: ln HRV and robust baselines on a logistic curve (docs/adr/0003). Over the seed the mean goes from 60 to 61 and the
+    // SD from 24 to 18, 30 days change band, and Provisional ends on day 14 (was 60). Version 40's value was "5e2194ddf43e7c01".
+    "daily_scores.recovery": "599105e318ca52d2",
     // Version 16: Sleep Performance is WHOOP's 2025 four parts (hours against the night's full need, WHOOP-style 4-day
     // consistency, efficiency against 95 %, 100 − Sleep Stress) with restorative sleep left out; rows gain `parts`,
     // `needMin`, `stressPct` and the night's `latencyMin`, `consistency` is the 4-day measure (SRI stays in `sri`), and debt
@@ -271,7 +271,7 @@ describe("parity with the web app", () => {
     // Version 38: its base folds the new Day Strain (today's 60.5–98.1 → 48.8–86.6). Version 37's value was "5a1c117e28105c08".
     // Version 40: 45 days follow Recovery (today's 48.8–86.6 is unchanged). Version 39's value was "2ba453ff32bbd05d".
     // Version 41: follows Recovery. Version 40's value was "18f1f59fc6beda10".
-    "daily_scores.strain_target": "0941153b029aac81",
+    "daily_scores.strain_target": "5514cdaa5c0de938",
     // Version 15: the planner's strain term reads the recalibrated Effort against its 28-day mean (2026-10-01's need 506 →
     // 502 minutes). Version 14's value was "bf57a92ddfecd8e0".
     // Version 16: need = baseline + WHOOP's patented strain sigmoid + half the debt (at most an hour) − naps, in 6.5–11 h,
@@ -370,7 +370,7 @@ describe("parity with the web app", () => {
     // Version 39: the sleep-consistency averages follow the SRI. Version 38's value was "facfc0bf15200663".
     // Version 40: Recovery averages follow. Version 39's value was "f841c5793896ef41".
     // Version 41: Recovery averages follow. Version 40's value was "6eb8eaa705058ad1".
-    reports: "c7711fae3ae4a72e",
+    reports: "a23f1844537219b1",
   };
   const canon = (v: unknown): unknown =>
     typeof v === "number"

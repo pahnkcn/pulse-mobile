@@ -7,8 +7,11 @@ import { sigma } from "@/core/scoring/baselines";
 import type { BaselineState } from "@/core/scoring/types";
 import { clamp } from "./math";
 
-/** A reading against its baseline, in SDs. The baseline's spread has a floor, so a quiet week can't turn 1 bpm into 1 SD. */
-export const zOf = (x: number, b: BaselineState): number => (x - b.baseline) / sigma(b);
+/**
+ * A reading against its baseline, in SDs. The baseline's spread has a floor, so a quiet week can't turn 1 bpm into 1 SD, and
+ * counts 1 + 1/n times as wide over n nights: twice after the first, which says little about a person's usual.
+ */
+export const zOf = (x: number, b: BaselineState): number => (x - b.baseline) / (sigma(b) * (1 + 1 / b.nValid));
 
 /** 0–100 from a z-score: 50 at the baseline, 88 one SD better, 12 one SD worse. It flattens out and never pins. */
 export const squash = (z: number): number => 100 / (1 + Math.exp(-2 * z));
