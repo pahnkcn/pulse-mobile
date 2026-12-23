@@ -1085,3 +1085,14 @@ Three things cut Thai off on Android, all found on an emulator:
   `plugins/withTextWidth.js` sets `android:useBoundsForWidth` to false in the app theme's text style.
 
 References: [TextView.setUseBoundsForWidth](https://developer.android.com/reference/android/widget/TextView#setUseBoundsForWidth(boolean))
+
+## Intl locales on Hermes
+
+Node's `Intl` accepts a language with any region and keeps the language: `th-US` prints Thai. Hermes on Android does not. It
+looks for the exact pair in Android's list and, when it is missing, formats in the phone's first language, so on an English
+phone `new Intl.DateTimeFormat("th-US")` prints "Jan 16". Such pairs are common: Xiaomi phones report their own region
+(`ro.miui.region`, `MI` for example) through `getLocales()`, and Android lets a person pair a language with another country.
+`localeFor` (`src/i18n/language.ts`) asks `Intl.DateTimeFormat.supportedLocalesOf` first and leaves the region out when the
+pair is unknown. Checked with the app's own Hermes library on an Android 17 emulator.
+
+References: [Hermes: Intl](https://github.com/facebook/hermes/blob/main/doc/IntlAPIs.md)
