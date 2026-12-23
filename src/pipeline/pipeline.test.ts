@@ -205,7 +205,8 @@ describe("parity with the web app", () => {
     // 40: one max HR as of the day, resting HR on one scale, and no skin-temperature deviation without a baseline. The
     // profile here sets its max HR and Fitbit's resting HR is there on every worn night, so only the last moved a column
     // (the lines below say what). Version 39's value was "a8f7af4505b2c6c5".
-    "daily_scores.scoring_version": "0d1e2513d7836db3",
+    // 41: Recovery on robust baselines and a smooth curve (docs/adr/0003); the lines below say what each moved. Version 40's value was "0d1e2513d7836db3".
+    "daily_scores.scoring_version": "e098e7b9ab445581",
     // Version 15: Activity Strain is the session's Banister TRIMP plus its muscular load through 5.05 · ln(1 + 0.09 · T)
     // (a seeded 45-minute strength session goes from 8.2 to 9.9 on 0–21), each activity stores its `cardioTrimp` and
     // `muscularTrimp`, and its zone seconds count Zone 1 from 40 % of the reserve. Version 14's value was "cb2d75373aaf4d20".
@@ -229,7 +230,9 @@ describe("parity with the web app", () => {
     // Version 38: likewise, as the need reads the new Day Strain (1.3 points at most). Version 37's value was "2e9143cc3ee931db".
     // Version 40: six nights with no temperature baseline lose a deviation of about 34 °C (day 100 goes from 71.5 to 100), and
     // the baselines after them narrow, so a warm night costs more (day 119, ill, 17.6 → 5.3). Version 39's value was "1a831db5e4f3d565".
-    "daily_scores.recovery": "5e2194ddf43e7c01",
+    // Version 41: ln HRV and robust baselines on a logistic curve (docs/adr/0003). Over the seed the mean stays at 60 and the SD goes
+    // from 25 to 19, 30 days change band, and Provisional ends on day 14 (was 60). Version 40's value was "5e2194ddf43e7c01".
+    "daily_scores.recovery": "02adf34cc2020bd7",
     // Version 16: Sleep Performance is WHOOP's 2025 four parts (hours against the night's full need, WHOOP-style 4-day
     // consistency, efficiency against 95 %, 100 − Sleep Stress) with restorative sleep left out; rows gain `parts`,
     // `needMin`, `stressPct` and the night's `latencyMin`, `consistency` is the 4-day measure (SRI stays in `sri`), and debt
@@ -252,7 +255,8 @@ describe("parity with the web app", () => {
     // bands 17 days read building fast where none did. Version 17's value was "2f0b3f43cfc8014c".
     // Version 29: follows the Recovery and HRV it reads. Version 28's value was "2ef71bc826258214".
     // Version 40: one day's status follows its Recovery (day 48, productive → fatigued). Version 39's value was "cb6a9f40c045d6ab".
-    "daily_scores.training_load": "10b8928d1cd2147a",
+    // Version 41: three days' status follow Recovery. Version 40's value was "10b8928d1cd2147a".
+    "daily_scores.training_load": "40500ca42647dd98",
     // Follows the ACWR above (the target reads the day before's): 2026-09-11 to 09-14 are no longer "lifted" for a
     // ramping-down load. The web's value was "bfcfd859e9c7dd75". Version 15: the target's base is the 28-day mean of the
     // recalibrated Strain (today's range 6.8–8.8 → 9.2–11.4). Version 14's value was "75e4cf7d163079e5".
@@ -266,7 +270,8 @@ describe("parity with the web app", () => {
     // Version 33: follows the new Sleep Performance and Recovery. Version 32's value was "1c4d8fff1ac51dd9".
     // Version 38: its base folds the new Day Strain (today's 60.5–98.1 → 48.8–86.6). Version 37's value was "5a1c117e28105c08".
     // Version 40: 45 days follow Recovery (today's 48.8–86.6 is unchanged). Version 39's value was "2ba453ff32bbd05d".
-    "daily_scores.strain_target": "18f1f59fc6beda10",
+    // Version 41: follows Recovery. Version 40's value was "18f1f59fc6beda10".
+    "daily_scores.strain_target": "0941153b029aac81",
     // Version 15: the planner's strain term reads the recalibrated Effort against its 28-day mean (2026-10-01's need 506 →
     // 502 minutes). Version 14's value was "bf57a92ddfecd8e0".
     // Version 16: need = baseline + WHOOP's patented strain sigmoid + half the debt (at most an hour) − naps, in 6.5–11 h,
@@ -294,7 +299,8 @@ describe("parity with the web app", () => {
     // 31: Health Monitor persists causal daily blood pressure spot reading (`bloodPressure`). Version 30's value was "4d132dadfd15bf77".
     // 36: HRV is one-sided, a night above the band is in range (issue #112). Version 35's value was "c17d856a2509354f".
     // Version 40: skin temperature's normal band no longer folds readings of 34 °C (its widest 34.3 → 0.5 °C). Version 39's value was "ac896bfe8ebe427f".
-    "daily_scores.health_monitor": "05e14a73eb8e6e14",
+    // Version 41: only `stale` moved, one day whose skin-temperature baseline had no night for over 14 days. Version 40's value was "05e14a73eb8e6e14".
+    "daily_scores.health_monitor": "5f44594395bacf37",
     // Mobile rebuilds Pulse Age on WHOOP's Healthspan method (src/core/algorithms/healthspan.ts): 6.0 years per ln HR
     // (WHOOP's 10 × an overlap factor of 0.6) with no 9/n rescaling (a missing term counts 0), WHOOP's references and
     // curves (sleep from 7 h, Arem and Ahmadi zone curves, strength flat after 40 min, lean mass as body fat %), zone time
@@ -363,7 +369,8 @@ describe("parity with the web app", () => {
     // Version 38: strain, sleep and Recovery averages follow the new Day Strain. Version 37's value was "0ed0219dfbb7b139".
     // Version 39: the sleep-consistency averages follow the SRI. Version 38's value was "facfc0bf15200663".
     // Version 40: Recovery averages follow. Version 39's value was "f841c5793896ef41".
-    reports: "6eb8eaa705058ad1",
+    // Version 41: Recovery averages follow. Version 40's value was "6eb8eaa705058ad1".
+    reports: "c7711fae3ae4a72e",
   };
   const canon = (v: unknown): unknown =>
     typeof v === "number"
@@ -590,13 +597,13 @@ describe("numbers checked by hand", () => {
     expect(above).toBeGreaterThan(0);
   });
 
-  it("the first night has no baseline; Recovery shows from the second, provisional until 60 days span its data (fix 17)", () => {
+  it("the first night has no baseline; Recovery shows from the second, provisional until its baselines hold 14 nights (docs/adr/0003)", () => {
     expect(col(dayAt(0), "recovery")).toMatchObject({ value: null, reason: "calibrating", nightsLeft: 1 });
     const first = col(dayAt(1), "recovery");
     expect(first.value).toBeTypeOf("number");
     expect(first.provisional).toBe(true);
-    expect(col(dayAt(59), "recovery").provisional).toBe(true);
-    expect(col(dayAt(70), "recovery").provisional).toBe(false);
+    expect(col(dayAt(13), "recovery").provisional).toBe(true);
+    expect(col(dayAt(14), "recovery").provisional).toBe(false);
   });
 
   it("skin temperature only ever lowers Recovery; nights without it have no temperature term", () => {

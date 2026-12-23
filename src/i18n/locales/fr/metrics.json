@@ -65,7 +65,7 @@
     "bloodOxygen": "Saturation en oxygène estimée pendant le sommeil, mesurée par ton Fitbit. Compare les variations à tes mesures habituelles.",
     "skinTemperature": "Écart de température de la nuit par rapport à ta base personnelle, pas ta température corporelle absolue.",
     "sleepPerformance": "Dans quelle mesure ton sommeil a couvert le besoin de la nuit : temps de sommeil, sommeil profond et paradoxal, baisse de fréquence cardiaque, efficacité et rareté des réveils.",
-    "recovery": "Ta forme pour la journée, d’après le HRV de la nuit dernière, la fréquence cardiaque au repos et la Sleep Performance par rapport à tes 60 derniers jours.",
+    "recovery": "Ta forme pour la journée, d’après le HRV de la nuit dernière, la fréquence cardiaque au repos et la Sleep Performance par rapport à ta propre référence.",
     "strain": "La charge de ta journée en pourcentage, de 0 à 100 la plupart des jours. Les séances et l’activité quotidienne y contribuent.",
     "calories": "Énergie dépensée estimée pour le jour ou l’activité affichés.",
     "steps": "Pas comptés au fil de la journée. Le total du jour augmente à mesure que l’activité se synchronise.",

@@ -294,11 +294,11 @@
   },
   "infoCards": {
     "recoveryTitle": "Cómo funciona Recovery",
-    "recoveryIntro": "Recovery muestra qué tan listo está tu cuerpo para asumir Strain, de 1 a 100%. Pulse lo puntúa cada mañana a partir de la variabilidad de la frecuencia cardíaca (40%), la frecuencia cardíaca en reposo (30%) y la Sleep Performance (30%) de anoche; las dos primeras frente a tus últimos 60 días. Respirar más rápido de lo habitual o tener la temperatura elevada lo reduce.",
+    "recoveryIntro": "Recovery muestra qué tan listo está tu cuerpo para asumir Strain, de 1 a 100%. Pulse lo puntúa cada mañana a partir de la variabilidad de la frecuencia cardíaca (40%), la frecuencia cardíaca en reposo (30%) y la Sleep Performance (30%) de anoche; las dos primeras frente a tu propia referencia. Respirar más rápido de lo habitual o tener la temperatura elevada lo reduce.",
     "recoveryGreen": "Verde, 67-100%: tu cuerpo está listo para el Strain.",
     "recoveryYellow": "Amarillo, 34-66%: te mantienes; encaja un Strain moderado.",
     "recoveryRed": "Rojo, 1-33%: tu cuerpo necesita descanso.",
-    "recoveryNote": "Recovery aparece desde tu segunda noche y es preliminar hasta que tus datos abarquen 60 días. Una noche sin HRV, frecuencia cardíaca o sueño procesado no recibe puntuación en lugar de una estimación.",
+    "recoveryNote": "Recovery aparece desde tu segunda noche y es preliminar durante tus primeras 14 noches. Una noche sin HRV, frecuencia cardíaca o sueño procesado no recibe puntuación en lugar de una estimación.",
     "strainTitle": "Cómo funciona Strain",
     "strainIntro": "Strain es la carga de tu día en porcentaje: de 0 a 100 en la mayoría de los días y más de 100 en un día muy exigente. Se acumula con el tiempo que pasas en zonas de frecuencia cardíaca más altas y los pasos que das despierto, y cada punto cuesta más que el anterior. Estar sentado con tu pulso habitual no suma nada.",
     "strainLight": "Ligero: hasta 40%",

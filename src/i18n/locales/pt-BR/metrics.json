@@ -65,7 +65,7 @@
     "bloodOxygen": "Saturação de oxigênio estimada durante o sono, medida pelo seu Fitbit. Compare as mudanças com as suas leituras habituais.",
     "skinTemperature": "Diferença de temperatura noturna em relação à sua linha de base pessoal, não a sua temperatura corporal absoluta.",
     "sleepPerformance": "Quanto o seu sono atendeu à necessidade de hoje: tempo dormindo, sono profundo e REM, queda da frequência cardíaca, eficiência e quão poucas vezes você acordou.",
-    "recovery": "Sua prontidão para o dia, a partir do HRV, da frequência cardíaca em repouso e da Sleep Performance da noite passada em relação aos seus últimos 60 dias.",
+    "recovery": "Sua prontidão para o dia, a partir do HRV, da frequência cardíaca em repouso e da Sleep Performance da noite passada em relação à sua própria referência.",
     "strain": "A carga do seu dia em porcentagem, de 0 a 100 na maioria dos dias. Treinos e atividade do dia a dia contribuem.",
     "calories": "Energia estimada gasta no dia ou na atividade mostrada.",
     "steps": "Passos contados ao longo do dia. A contagem de hoje cresce conforme novas atividades sincronizam.",

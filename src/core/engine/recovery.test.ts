@@ -1,46 +1,65 @@
 import { describe, expect, it } from "vitest";
-import { compDown, compUp, recovery, rrAdjust, tempAdjust } from "./recovery";
+import type { BaselineState } from "@/core/scoring/types";
+import { recovery, respAdjust, squash, tempAdjust, zOf } from "./recovery";
 
-const b = (avg: number, sd: number) => ({ avg, sd, count: 30 });
+/** A settled baseline whose σ is `sd` (the stored spread is σ / 1.253). */
+const b = (baseline: number, sd: number): BaselineState => ({ baseline, spread: sd / 1.253, nValid: 30, nightsSinceUpdate: 0, status: "trusted" });
+const base = { lnHrv: b(Math.log(50), 0.2), rhr: b(58, 3), resp: b(15, 0.7), temp: b(0, 0.4) };
 
 describe("components", () => {
-  it("map z in [−1, 1] onto 0–100, below −1 gives 0, SD 0 gives 50", () => {
-    expect(compUp(50, b(50, 10))).toBe(50);
-    expect(compUp(60, b(50, 10))).toBe(100);
-    expect(compUp(80, b(50, 10))).toBe(100);
-    expect(compUp(45, b(50, 10))).toBe(25);
-    expect(compUp(39, b(50, 10))).toBe(0);
-    expect(compUp(70, b(50, 0))).toBe(50);
-    expect(compDown(55, b(60, 5))).toBe(100);
-    expect(compDown(62, b(60, 4))).toBe(25);
-    expect(compDown(62, b(60, 0))).toBe(50);
+  it("place z on a curve that is steepest at the baseline and never reaches 0 or 100", () => {
+    expect(squash(0)).toBe(50);
+    expect(squash(1)).toBeCloseTo(88.08, 2);
+    expect(squash(-1)).toBeCloseTo(11.92, 2);
+    expect(squash(2.5)).toBeLessThan(100);
+    expect(squash(-2.5)).toBeGreaterThan(0);
   });
-  it("respiratory rate adjusts ±10; temperature only lowers, at most 30", () => {
-    expect(rrAdjust(16, b(15, 1))).toBe(-10);
-    expect(rrAdjust(14, b(15, 1))).toBe(10);
-    expect(tempAdjust(-0.5, b(0, 0.2))).toBe(0);
-    expect(tempAdjust(1, b(0, 0.1))).toBeCloseTo(30 * Math.atan(-1));
-    expect(tempAdjust(100, b(0, 0.1))).toBe(-30);
+
+  it("a raised respiratory rate or skin temperature only lowers the score; a low one is neutral", () => {
+    expect([-2, 0, 1, 2, 3, 5].map(respAdjust).map(Math.abs)).toEqual([0, 0, 0, 5, 10, 10]);
+    expect(Math.abs(tempAdjust(-1))).toBe(0);
+    expect(tempAdjust(1)).toBeCloseTo(-2.99, 2);
+    expect(tempAdjust(3)).toBeCloseTo(-8.74, 2);
+    expect(tempAdjust(100)).toBe(-30);
   });
 });
 
 describe("recovery", () => {
-  it("golden: HRV z +0.5, RHR at baseline, sleep 80, respiration up 0.5 SD", () => {
-    // 0.4 · 75 + 0.3 · 50 + 0.3 · 80 + (25 − 50) · 0.2 = 30 + 15 + 24 − 5 = 64
-    const r = recovery({ hrv: 55, hrvBase: b(50, 10), rhr: 60, rhrBase: b(60, 4), sleepScore: 80, resp: 15.5, respBase: b(15, 1) });
-    expect(r.value).toBeCloseTo(64);
+  it("golden: HRV half an SD up, resting HR at baseline, sleep 80, respiration two SDs up", () => {
+    // 0.4 · 73.11 + 0.3 · 50 + 0.3 · 80 − 5 = 63.24
+    const r = recovery({ lnHrv: Math.log(50) + 0.1, rhr: 58, sleepScore: 80, resp: 16.4, base });
+    expect(r.value).toBeCloseTo(63.24, 1);
   });
-  it("clamps to [1, 100]", () => {
-    expect(recovery({ hrv: 0, hrvBase: b(50, 1), rhr: 99, rhrBase: b(60, 1), sleepScore: 0, temp: 9, tempBase: b(0, 0.1) }).value).toBe(1);
-    expect(recovery({ hrv: 90, hrvBase: b(50, 1), rhr: 40, rhrBase: b(60, 1), sleepScore: 100, resp: 10, respBase: b(15, 1) }).value).toBe(100);
+
+  it("a 1 bpm change in resting HR moves it by a few points, not by fifteen", () => {
+    const at = (rhr: number) => recovery({ lnHrv: Math.log(50), rhr, sleepScore: 75, base }).value!;
+    expect(at(57) - at(58)).toBeGreaterThan(0);
+    expect(at(57) - at(58)).toBeLessThan(6);
   });
-  it("lists what it lacks; the adjustments never gate", () => {
-    expect(recovery({ hrv: null, hrvBase: null, rhr: 60, rhrBase: b(60, 4), sleepScore: null })).toEqual({ value: null, missing: ["hrv", "hrvBaseline", "sleepScore"] });
-    expect(recovery({ hrv: 50, hrvBase: b(50, 5), rhr: 60, rhrBase: b(60, 4), sleepScore: 70, resp: null, respBase: null }).value).toBeCloseTo(56);
+
+  it("tells a very good morning from a good one", () => {
+    const at = (z: number) => recovery({ lnHrv: Math.log(50) + 0.2 * z, rhr: 58, sleepScore: 75, base }).value!;
+    expect(at(2)).toBeGreaterThan(at(1));
+    expect(at(-2)).toBeLessThan(at(-1));
   });
+
   it("more HRV never lowers Recovery; a higher resting HR never raises it", () => {
-    const at = (hrv: number, rhr: number) => recovery({ hrv, hrvBase: b(50, 8), rhr, rhrBase: b(58, 3), sleepScore: 75 }).value!;
+    const at = (hrv: number, rhr: number) => recovery({ lnHrv: Math.log(hrv), rhr, sleepScore: 75, base }).value!;
     for (let h = 20; h < 90; h += 2) expect(at(h + 2, 58)).toBeGreaterThanOrEqual(at(h, 58));
     for (let r = 50; r < 70; r++) expect(at(50, r + 1)).toBeLessThanOrEqual(at(50, r));
+  });
+
+  it("lists what it lacks; a baseline without a night counts as lacking and the adjustments never gate", () => {
+    const none = { lnHrv: null, rhr: { ...b(75, 2), nValid: 0 }, resp: null, temp: null };
+    expect(recovery({ lnHrv: null, rhr: 60, sleepScore: null, base: none })).toEqual({ value: null, missing: ["hrv", "hrvBaseline", "rhrBaseline", "sleepScore"] });
+    expect(recovery({ lnHrv: Math.log(50), rhr: 58, sleepScore: 70, resp: null, base: { ...base, resp: null } }).value).toBeCloseTo(56);
+  });
+
+  it("clamps to [1, 100]", () => {
+    expect(recovery({ lnHrv: 2, rhr: 99, sleepScore: 0, temp: 9, base }).value).toBe(1);
+  });
+
+  it("z is measured on the baseline's floored spread", () => {
+    expect(zOf(61, b(58, 3))).toBeCloseTo(1);
   });
 });

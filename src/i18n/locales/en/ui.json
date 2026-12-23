@@ -287,11 +287,11 @@
   },
   "infoCards": {
     "recoveryTitle": "How Recovery works",
-    "recoveryIntro": "Recovery shows how ready your body is to take on strain, from 1 to 100%. Pulse scores it each morning from last night’s heart rate variability (40%), resting heart rate (30%) and Sleep Performance (30%), the first two against your last 60 days. Breathing faster than usual, or running warm, lowers it.",
+    "recoveryIntro": "Recovery shows how ready your body is to take on strain, from 1 to 100%. Pulse scores it each morning from last night’s heart rate variability (40%), resting heart rate (30%) and Sleep Performance (30%), the first two against your own baseline. Breathing faster than usual, or running warm, lowers it.",
     "recoveryGreen": "Green, 67-100%: your body is primed for strain.",
     "recoveryYellow": "Yellow, 34-66%: you are maintaining; moderate strain fits.",
     "recoveryRed": "Red, 1-33%: your body needs rest.",
-    "recoveryNote": "Recovery shows from your second night and stays provisional until your data spans 60 days. A night without HRV, heart rate or processed sleep gets no score rather than a guess.",
+    "recoveryNote": "Recovery shows from your second night and stays provisional for your first 14 nights. A night without HRV, heart rate or processed sleep gets no score rather than a guess.",
     "strainTitle": "How Strain works",
     "strainIntro": "Strain is the load of your day as a percent: 0 to 100 on most days, above 100 on a very big day. It builds from the time you spend in higher heart-rate zones and the steps you take while awake, and each point is harder to earn than the last. Sitting at your usual pulse adds nothing.",
     "strainLight": "Light: up to 40%",

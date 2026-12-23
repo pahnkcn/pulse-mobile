@@ -294,11 +294,11 @@
   },
   "infoCards": {
     "recoveryTitle": "Comment fonctionne Recovery",
-    "recoveryIntro": "Recovery indique à quel point ton corps est prêt à encaisser du Strain, de 1 à 100%. Pulse la calcule chaque matin à partir de la variabilité de la fréquence cardiaque de cette nuit (40%), de la fréquence cardiaque au repos (30%) et de la Sleep Performance (30%), les deux premières par rapport à tes 60 derniers jours. Une respiration plus rapide que d’habitude, ou une température élevée, la fait baisser.",
+    "recoveryIntro": "Recovery indique à quel point ton corps est prêt à encaisser du Strain, de 1 à 100%. Pulse la calcule chaque matin à partir de la variabilité de la fréquence cardiaque de cette nuit (40%), de la fréquence cardiaque au repos (30%) et de la Sleep Performance (30%), les deux premières par rapport à ta propre référence. Une respiration plus rapide que d’habitude, ou une température élevée, la fait baisser.",
     "recoveryGreen": "Vert, 67-100% : ton corps est prêt pour le Strain.",
     "recoveryYellow": "Jaune, 34-66% : tu maintiens ; un Strain modéré convient.",
     "recoveryRed": "Rouge, 1-33% : ton corps a besoin de repos.",
-    "recoveryNote": "Recovery s’affiche dès ta deuxième nuit et reste provisoire tant que tes données ne couvrent pas 60 jours. Une nuit sans HRV, fréquence cardiaque ou sommeil traité n’a pas de score plutôt qu’une estimation au hasard.",
+    "recoveryNote": "Recovery s’affiche dès ta deuxième nuit et reste provisoire pendant tes 14 premières nuits. Une nuit sans HRV, fréquence cardiaque ou sommeil traité n’a pas de score plutôt qu’une estimation au hasard.",
     "strainTitle": "Comment fonctionne Strain",
     "strainIntro": "Strain est la charge de ta journée en pourcentage : de 0 à 100 la plupart des jours, au-delà de 100 lors d’une très grosse journée. Il se construit à partir du temps passé dans les zones de fréquence cardiaque élevées et des pas faits éveillé, et chaque point est plus dur à gagner que le précédent. Rester assis à ton pouls habituel n’ajoute rien.",
     "strainLight": "Léger : jusqu’à 40%",

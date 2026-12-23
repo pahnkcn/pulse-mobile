@@ -390,7 +390,7 @@ export { recoveryBand, stressLevel };
 
 /** Recovery tags: stale baselines and a late-gained term. */
 export const recoveryTags = (r: RecoveryRow): MetricTag[] => [
-  // Skin temperature isn't part of Recovery since version 17, so its stale baseline doesn't mark the score.
+  // A stale skin-temperature baseline marks its own row, not the score, which it moves by a few points at most.
   ...(r.stale.some((k) => k !== "skinTemp") ? ["stale_baseline" as const] : []),
   ...(r.updated ? ["updated" as const] : []),
 ];

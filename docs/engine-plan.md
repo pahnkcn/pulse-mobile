@@ -22,9 +22,10 @@ flowchart LR
   IMP --> DB[(SQLite)]
   DB --> LAB[Label samples: sleep stage, workout, awake]
   LAB --> BASE[60-day pooled baselines]
+  IMP --> ROB[Recovery's robust baselines, docs/adr/0003]
   LAB --> SLEEP[Sleep Score, Bank, Consistency, Needed]
   SLEEP --> REC[Recovery]
-  BASE --> REC
+  ROB --> REC
   LAB --> STRAIN[Strain, workout units, Cardio Load, Target]
   LAB --> STRESS[Stress, 6-minute slots]
   STRESS --> EB[Energy Bank]
@@ -78,14 +79,14 @@ compared Sleep Needed with WHOOP (issue #71).
 | 7 | Missing sleep goal reads 7.5 h | Keep 7.5 h as the default, but read the goal from the profile (Settings › Goals) when set. Onboarding saves the study's age default (automatic). The automatic estimate ranks stored Recovery with the Sleep Score taken as 100 (value + 30 × (1 − sleepPerf)); a new goal replays the history |
 | 8 | Recovery clamps to [1, 100] | Keep: not a bug |
 | 9 | Pulse Age combines factors drawn from separate population studies | Use fixed overlap weights. Missing factors contribute zero years. Show a value from five measured factors. |
-| 10 | Temperature = default baseline (97.9/98.1/95.7 F) + deviation; a baseline change shifts history | Use Health Connect's skin temperature delta against our own 60-day baseline; no default baseline |
+| 10 | Temperature = default baseline (97.9/98.1/95.7 F) + deviation; a baseline change shifts history | Use Health Connect's skin temperature delta against our own baseline (Recovery's robust one since `docs/adr/0003`); no default baseline |
 | 11 | Energy data ignored by TDEE | Not ported (TDEE left out) |
 | 12 | Sleep segment sort is not a strict ordering | Sort by start, then end, then stage |
 | 13 | Two sessions with the same start can both be primary | The longer one is primary; ties go to the earlier end |
 | 14 | Sleep Bank weights aligned from the oldest night | Align from the newest, so last night always weighs 1 |
 | 15 | Stress and Energy Bank slots on a UTC-midnight grid | Local-midnight grid in the profile's time zone |
 | 16 | TRIMP summed in dictionary order (Float32) | Sum in time order, in doubles |
-| 17 | Calibration badges never change the score | Show the score from the first day it can be computed, marked `provisional` (honest states) until the calibration span is met: Recovery 60 days with 5 data days, Stress 30 days |
+| 17 | Calibration badges never change the score | Show the score from the first day it can be computed, marked `provisional` (honest states) until the calibration span is met: Stress 30 days with 5 data days, Recovery once its HRV and resting heart rate baselines hold 14 nights each (was 60 days, until `docs/adr/0003`) |
 | 18 | Float32 arithmetic | Doubles throughout |
 | 19 | Sleep Needed's strain term is relative (2 % per SD of the last 30 days), so a hard day adds almost nothing when it is ordinary for that person, and its debt repays a quarter | WHOOP's published structure: 1.7 h / (1 + e^((17 − S) / 3.5)) on the day's absolute strain (0–21), half the bank (at most an hour), and the need held to 6.5–11 h (issue #71) |
 
@@ -171,6 +172,11 @@ Done 2026-12-23 (SCORING_VERSION 40): the inputs the formulas share. One max hea
 up by the average gap between the day's value and the estimate over the last 60 nights, so it stays level with its baseline
 however often Fitbit's value comes (`src/pipeline/restingHr.ts`). A night whose skin temperature has no baseline has no
 deviation.
+
+Done 2026-12-23 (SCORING_VERSION 41): Recovery leaves the study on four points
+(`docs/adr/0003-recovery-on-robust-baselines.md`). HRV is judged as ln(RMSSD), each vital against a winsorised running
+baseline whose spread has a floor (`src/core/scoring/baselines.ts`, kept in the engine's fold), a vital's part follows a
+logistic curve, and a low respiratory rate adds nothing. The weights and the bands stay.
 
 ### Phase 5: Stress and Energy Bank
 

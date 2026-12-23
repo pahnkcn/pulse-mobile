@@ -65,7 +65,7 @@
     "bloodOxygen": "Szacowana saturacja tlenem podczas snu, mierzona przez Twój Fitbit. Porównuj zmiany ze swoimi zwykłymi odczytami.",
     "skinTemperature": "Nocna różnica temperatury względem Twojej osobistej bazy, nie bezwzględna temperatura ciała.",
     "sleepPerformance": "Jak Twój sen sprostał dzisiejszej potrzebie: czas snu, sen głęboki i REM, spadek tętna, wydajność i jak rzadko następowały przebudzenia.",
-    "recovery": "Twoja gotowość na dzień, na podstawie wczorajszej nocy: HRV, tętna spoczynkowego i Sleep Performance względem ostatnich 60 dni.",
+    "recovery": "Twoja gotowość na dzień, na podstawie wczorajszej nocy: HRV, tętna spoczynkowego i Sleep Performance względem Twojej własnej bazy.",
     "strain": "Obciążenie Twojego dnia w procentach, od 0 do 100 w większość dni. Wpływ mają i treningi, i codzienna aktywność.",
     "calories": "Szacowana spalona energia za pokazany dzień lub aktywność.",
     "steps": "Kroki liczone przez cały dzień. Dzisiejsza liczba rośnie, gdy synchronizuje się nowa aktywność.",

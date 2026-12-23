@@ -65,7 +65,7 @@
     "bloodOxygen": "Geschätzte Sauerstoffsättigung im Schlaf, gemessen von deinem Fitbit. Vergleiche Veränderungen mit deinen üblichen Werten.",
     "skinTemperature": "Nächtliche Temperaturabweichung von deiner persönlichen Basis, nicht deine absolute Körpertemperatur.",
     "sleepPerformance": "Wie dein Schlaf den Bedarf von heute Nacht gedeckt hat: Schlafzeit, Tief- und REM-Schlaf, Herzfrequenzabsenkung, Effizienz und wie selten du aufgewacht bist.",
-    "recovery": "Deine Bereitschaft für den Tag, aus der HRV, der Ruheherzfrequenz und der Sleep Performance der letzten Nacht im Vergleich zu deinen letzten 60 Tagen.",
+    "recovery": "Deine Bereitschaft für den Tag, aus der HRV, der Ruheherzfrequenz und der Sleep Performance der letzten Nacht im Vergleich zu deiner eigenen Baseline.",
     "strain": "Die Belastung deines Tages in Prozent, an den meisten Tagen 0 bis 100. Workouts und Alltagsaktivität tragen beide bei.",
     "calories": "Geschätzte verbrannte Energie für den gezeigten Tag oder die gezeigte Aktivität.",
     "steps": "Über den Tag gezählte Schritte. Der heutige Wert wächst, sobald neue Aktivität synchronisiert wird.",
