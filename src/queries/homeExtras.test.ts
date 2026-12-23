@@ -11,6 +11,7 @@ import { loadDays } from "./common";
 import type { QueryCtx } from "./ctx";
 import { getHome } from "./home";
 import { getHomeDashboard } from "./homeExtras";
+import { getStrain } from "./strain";
 import { trendMetric } from "./trends";
 import { getTrendView, zoneSum } from "./trendView";
 
@@ -92,6 +93,9 @@ describe("My Dashboard", () => {
       const { value } = await getTrendView("strength", YESTERDAY, range, 0, phone);
       expect(Math.abs(value! - 180), range).toBeLessThan(15);
     }
+    // Strain's row is one day: Wednesday's hour, then Thursday's rest.
+    const strain = async (day: string) => (await getStrain(day, phone)).summary.find((s) => s.key === "strength")!.metric.value;
+    expect([await strain(addDays(TODAY, -2)), await strain(YESTERDAY)]).toEqual([60, 0]);
     // The phone's own tiles: today's steps are still being counted.
     expect((await getHome(TODAY, phone)).phone!.map((s) => s.direction)).toEqual(["none"]);
     expect((await getHome(YESTERDAY, phone)).phone!.map((s) => s.direction)).toEqual(["up"]);

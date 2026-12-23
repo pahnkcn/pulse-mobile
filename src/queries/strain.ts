@@ -34,6 +34,7 @@ import {
   workoutMinutes,
 } from "./common";
 import type { Stage1Activity } from "@/pipeline/types";
+import { recorded } from "./trendView";
 import type { HrChart, KeyStat, Metric, SplitPoint, StrainVM, ZoneRow } from "./types";
 
 /** The activity roll-ups the Strain summary shows after Steps (spec §11 EX1). */
@@ -77,11 +78,11 @@ export async function getStrain(day: string, ctx: QueryCtx): Promise<StrainVM> {
     const why = (row?.s1?.hrCount ?? 0) > 0 ? "no_data" : "band_not_worn";
     return { ...stat(key, m.label, (d) => rows.get(d)?.extra[key] ?? null, m.unit, why, m.direction), format: m.format, href: metricHref(key) };
   };
-  const worn = (d: string) => (rows.get(d)?.s1?.hrCount ?? 0) > 0;
+  const rested = (r: DayRow | undefined) => (r && recorded(r) ? 0 : null);
   const summary: KeyStat[] = [
     { ...stat("zones13", i18n.t("strain:stat.zones13"), (d) => zoneMin(rows.get(d), 0, 3), "min"), href: trendHref("zones13") },
     { ...stat("zones45", i18n.t("strain:stat.zones45"), (d) => zoneMin(rows.get(d), 3, 5), "min"), href: trendHref("zones45") },
-    { ...stat("strength", i18n.t("strain:stat.strength"), (d) => (worn(d) ? (strengthMin.get(d) ?? 0) : null), "min"), href: "/activities?kind=strength" },
+    { ...stat("strength", i18n.t("strain:stat.strength"), (d) => strengthMin.get(d) ?? rested(rows.get(d)), "min"), href: "/activities?kind=strength" },
     { ...stat("steps", i18n.t("strain:stat.steps"), (d) => rows.get(d)?.metrics?.steps ?? null, undefined), href: metricHref("steps") },
     ...STRAIN_EXTRAS.map(extra),
   ];
