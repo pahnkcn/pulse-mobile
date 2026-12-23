@@ -9,8 +9,11 @@ const TZ = "UTC";
 const TODAY = "2026-10-07";
 const PROFILE: Profile = { birthDate: "1990-06-01", sex: "male", maxHr: null, heightCm: 180, timeZone: TZ };
 
-/** `days` nights of 8 h; resting HR from `rhrAt(i)`, HRV 50 ms ± 8 % but for the nights `noHrv` names. */
-async function recoveries(days: number, rhrAt: (i: number) => number, noHrv: (i: number) => boolean = () => false) {
+/** A level ± 8 %. */
+const around = (level: number) => (i: number) => level * (1 + 0.08 * Math.sin(i * 2.1));
+
+/** `days` nights of 8 h; resting HR from `rhrAt(i)`, HRV from `hrvAt(i)`, ms, null for a night without. */
+async function recoveries(days: number, rhrAt: (i: number) => number, hrvAt: (i: number) => number | null = around(50)) {
   const store = new MemoryStore();
   await store.setProfile(PROFILE);
   const first = addDays(TODAY, 1 - days);
@@ -28,7 +31,7 @@ async function recoveries(days: number, rhrAt: (i: number) => number, noHrv: (i:
       ],
     );
     await store.putHr(Array.from({ length: 480 }, (_, m) => ({ ts: bed + m * 60, bpm: 55 })));
-    metrics.push({ ...emptyMetrics(day), hrvMs: noHrv(i) ? null : 50 * (1 + 0.08 * Math.sin(i * 2.1)), rhrBpm: rhrAt(i), respBpm: 15 });
+    metrics.push({ ...emptyMetrics(day), hrvMs: hrvAt(i), rhrBpm: rhrAt(i), respBpm: 15 });
   }
   await store.upsertMetrics(metrics);
   await runPipeline(store, PROFILE, { today: TODAY });
@@ -56,10 +59,18 @@ describe("Recovery's baselines", () => {
   });
 
   it("read as stale after more than 14 nights without a value, and the score as Provisional again", async () => {
-    const rows = await recoveries(37, () => 58, (i) => i >= 20 && i < 35);
+    const rows = await recoveries(37, () => 58, (i) => (i >= 20 && i < 35 ? null : around(50)(i)));
     expect(rows[20]).toMatchObject({ value: null, reason: "no_hrv_last_night" });
     expect(rows[35]).toMatchObject({ stale: ["hrv"], provisional: true });
     expect(rows[36]).toMatchObject({ stale: [], provisional: false });
+  });
+
+  it("learn an HRV that is always low, down to Health Connect's lowest, 1 ms", async () => {
+    const low = await recoveries(30, () => 58, around(6));
+    expect(low.slice(1).every((r) => typeof r.value === "number")).toBe(true);
+    expect(low[29].baselines.hrv!.mean).toBeCloseTo(6, 0);
+    expect(low[29].provisional).toBe(false);
+    expect((await recoveries(3, () => 58, () => 1))[2].value).toBeTypeOf("number");
   });
 
   it("are shown in ms and bpm: HRV's centre is e to its ln centre, its σ the same share of it", async () => {

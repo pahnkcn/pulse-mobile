@@ -18,4 +18,7 @@ deviation better, 12 one worse; and a low respiratory rate adds nothing. The wei
 
 - Fewer green and red mornings: on the demo 38, 51 and 11 % green, yellow and red, from 43, 40 and 17.
 - Recovery is Provisional for 14 nights instead of 60 days.
+- HRV's baseline takes nights down to 1 ms, the lowest Health Connect allows, where halo's stops at 8 ms: a person who
+  always reads lower would otherwise never get a Recovery. The price is that a misread night of a few ms also counts; it
+  hardly moves the centre, but widens the spread for some weeks.
 - The respiratory penalty (from one deviation up, 5 points each, at most 10) is a design choice, not a published threshold.

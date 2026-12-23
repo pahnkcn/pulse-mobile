@@ -271,6 +271,12 @@ export function engineTonight(f: Fold, s: EngineSleep, strainToday: number | nul
   return tonightNeeded(need, e.effs, e.lats);
 }
 
+/**
+ * Recovery's HRV baseline: halo's, down to ln(1 ms), the lowest Health Connect allows, in place of 8 ms. A person whose
+ * nights all stay under the floor would never get a baseline, and so never a Recovery.
+ */
+const HRV_LN_CFG: MetricCfg = { ...recoveryHRVLnCfg, minVal: 0 };
+
 /** Folds day D into the engine's state, after every scorer has read it. */
 export function foldEngineDay(f: Fold, d: Day, s: EngineSleep, strain: number | null) {
   const e = f.engine;
@@ -279,7 +285,7 @@ export function foldEngineDay(f: Fold, d: Day, s: EngineSleep, strain: number | 
   // rejected every night and never learned. Winsorising at 3 spreads already bounds what one odd night can do.
   const learn = (b: BaselineState | null, x: number | null, cfg: MetricCfg) => update(b, x, cfg, false);
   e.base = {
-    lnHrv: learn(e.base.lnHrv, lnHrv(d.dm?.hrvMs), recoveryHRVLnCfg),
+    lnHrv: learn(e.base.lnHrv, lnHrv(d.dm?.hrvMs), HRV_LN_CFG),
     rhr: learn(e.base.rhr, d.rhr, restingHRCfg),
     resp: learn(e.base.resp, d.dm?.respBpm ?? null, respCfg),
     temp: learn(e.base.temp, tempDelta(d), healthMonitorConfig.skinTempDevCfg),
