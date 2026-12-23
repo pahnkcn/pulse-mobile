@@ -32,7 +32,7 @@ const SHAPES: Shape[] = [
   ["fitness", "fitness", "/health/fitness", [[0,2],[1,0],[0,5],[4,0],[1,0]]],
   ["training-balance", "trainingBalance", "/health/fitness", [[0,2],[1,0],[0,4],[1,0]]],
   ["journal-impact", "journalImpact", "/journal/insights", [[0,2],[1,0],[0,3],[4,0],[1,0]]],
-  ["sleep-consistency", "sleepConsistency", "/sleep", [[0,1],[2,0],[0,3],[1,0]]],
+  ["sleep-consistency", "sleepConsistency", "/sleep", [[0,1],[2,0],[1,3],[1,0]]],
   ["training-load", "trainingLoad", "/health/fitness", [[1,0],[1,3],[0,2],[3,0],[1,0]]],
   ["hr-recovery", "hrRecovery", null, [[0,2],[1,0],[0,3],[3,0],[1,0]]],
   ["hrv-status", "hrvStatus", "/health", [[1,0],[1,0],[0,3],[1,0]]],

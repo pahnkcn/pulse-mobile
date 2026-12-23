@@ -202,7 +202,8 @@ describe("parity with the web app", () => {
     // 36: Health Monitor's HRV is one-sided (issue #112). Version 35's value was "a9b1f080eecea71e".
     // 38: Day Strain counts work above the sitting pulse (docs/adr/0001) and Training Effect holds a reading up to a minute;
     // the lines below say what each moved. Version 37's value was "35b5f90fccadfebf".
-    "daily_scores.scoring_version": "db3ece13631b6d6f",
+    // 39: Sleep Consistency is the Sleep Regularity Index; sleep, healthspan and the reports moved. Version 38's value was "db3ece13631b6d6f".
+    "daily_scores.scoring_version": "a8f7af4505b2c6c5",
     // Version 15: Activity Strain is the session's Banister TRIMP plus its muscular load through 5.05 · ln(1 + 0.09 · T)
     // (a seeded 45-minute strength session goes from 8.2 to 9.9 on 0–21), each activity stores its `cardioTrimp` and
     // `muscularTrimp`, and its zone seconds count Zone 1 from 40 % of the reserve. Version 14's value was "cb2d75373aaf4d20".
@@ -234,7 +235,8 @@ describe("parity with the web app", () => {
     // 86.4 → 77.3 (7 h 13 min asleep against a 521 min need). Version 32's value was "f145dca5e4ad925d".
     // Version 38: the need reads the new Day Strain (today's Sleep Performance 77.3 → 78.6). Version 37's value was
     // "9c998fced2d796b8".
-    "daily_scores.sleep": "0660cf732863bab1",
+    // Version 39: only `consistency` moved, now the 7-night SRI (mean 94.6 → 90.3). Version 38's value was "0660cf732863bab1".
+    "daily_scores.sleep": "f03e69c823796f1c",
     // A worn day too short of heart rate for an Effort is missing, not 0 (src/pipeline/scores.ts scoreTrainingLoad): the
     // band-back day 2026-09-10 (32 samples) no longer pulls the acute load down, so from that day on the ACWR differs
     // (0.82 there, was 0.73) and the run of days restarts one day later. The web's value was "c6a22d117dfa06bc".
@@ -312,7 +314,9 @@ describe("parity with the web app", () => {
     // Version 29: its resting HR is the day's (dayRestingHr). Version 28's value was "441bbc0fac119709".
     // Version 34: overlap-adjusted contributions, neutral gaps, revised RHR/VO2 curves and the week's what-if targets.
     // Version 35: one cardio term (zones 2–3 once, zones 4–5 twice) in place of two zone terms. Version 34's value was "26d3b8b3730062d8".
-    "daily_scores.healthspan": "31b7b4465c200a6e",
+    // Version 39: sleep consistency is each night's SRI against the one before (its mean −1.74 → −1.44 years), and a day off
+    // the wrist no longer counts as a day with data through it. Version 38's value was "31b7b4465c200a6e".
+    "daily_scores.healthspan": "11771e3933deea57",
     // Version 19: the VO2 max categories use Garmin's percentile cut-offs, 40 / 60 / 80 / 95 (were 20 / 40 / 60 / 80), so
     // today's 45.3 at the 61st percentile reads Good, not Excellent; percentiles are unchanged. Version 18's value was
     // "cfad8d1954c878ed".
@@ -350,7 +354,8 @@ describe("parity with the web app", () => {
     // Version 29: HRV, resting HR and Recovery averages follow Fitbit's vitals. Version 28's value was "1d3f0b8d953960c6".
     // Version 33: sleep and Recovery averages follow the new need. Version 32's value was "f8047bb194a9f3e4".
     // Version 38: strain, sleep and Recovery averages follow the new Day Strain. Version 37's value was "0ed0219dfbb7b139".
-    reports: "facfc0bf15200663",
+    // Version 39: the sleep-consistency averages follow the SRI. Version 38's value was "facfc0bf15200663".
+    reports: "f841c5793896ef41",
   };
   const canon = (v: unknown): unknown =>
     typeof v === "number"

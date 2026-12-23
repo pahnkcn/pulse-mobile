@@ -1,5 +1,6 @@
-// The sleep family: Sleep Score, Sleep Bank, Sleep Consistency and Sleep Needed. Reference study, sleep.md; Sleep Needed
-// follows WHOOP's published structure instead (fix 19, issue #71).
+// The sleep family: Sleep Score, Sleep Bank and Sleep Needed. Reference study, sleep.md; Sleep Needed follows WHOOP's
+// published structure instead (fix 19, issue #71). Sleep Consistency is the Sleep Regularity Index
+// (src/core/algorithms/sleepRegularity.ts), not the study's bin agreement.
 import type { Stage } from "@/data/types";
 import { clamp, mean } from "./math";
 
@@ -183,27 +184,6 @@ export function tonightNeeded(need: SleepNeed, efficiencies: readonly number[], 
   const effS = avgEff === 0 ? 0 : Math.min(need.needS / (avgEff / 100) - need.needS, 3600);
   const latS = latenciesMin.length ? Math.min(mean(latenciesMin)!, 60) * 60 : 0;
   return { ...need, effS, latS, inBedS: need.needS + effS + latS };
-}
-
-/**
- * Sleep Consistency, 0–100: how much the asleep minutes of up to 7 recent days agree, bin by bin over 1440 clock minutes
- * (sleep.md § Sleep Consistency). Each day lists the clock-minute ranges [m0, m1) it was asleep (its own night and the
- * night before, clipped to its local midnight-to-midnight). Null with fewer than 2 days.
- */
-export function sleepConsistency(days: readonly (readonly [number, number][])[]): number | null {
-  const N = days.length;
-  if (N < 2) return null;
-  const k = new Array<number>(1440).fill(0);
-  for (const ranges of days) {
-    const mark = new Array<boolean>(1440).fill(false);
-    for (const [m0, m1] of ranges) for (let m = Math.max(0, m0); m < Math.min(1440, m1); m++) if (!mark[m]) {
-      mark[m] = true;
-      k[m]++;
-    }
-  }
-  let agr = 0;
-  for (const km of k) agr += km * (km - 1) + (N - km) * (N - km - 1);
-  return (agr / ((N - 1) * N) / 1440) * 100;
 }
 
 /**

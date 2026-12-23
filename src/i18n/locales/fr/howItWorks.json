@@ -382,11 +382,12 @@
     "summary": "À quel point tes heures de sommeil se répètent d’un jour à l’autre.",
     "s0Title": "Ce qui entre en jeu",
     "s0R0Term": "Sessions de sommeil",
-    "s0R0Detail": "Sommeils principaux et siestes, minute par minute, sur les 7 derniers jours au plus.",
+    "s0R0Detail": "Sommeils principaux et siestes, minute par minute, sur les 7 dernières nuits.",
     "s1Title": "Comment c’est pondéré",
-    "s1P0": "Pulse pose les minutes de sommeil de chaque jour sur les 1 440 minutes de l’horloge et vérifie, minute par minute, combien de paires de jours concordent : les deux endormis ou les deux éveillés. La part qui concorde est le score, de 0 à 100 : 100 signifie les mêmes heures de sommeil chaque jour.",
+    "s1P0": "Pulse compare chaque minute à la même minute 24 heures plus tard : endormi les deux fois, éveillé les deux fois, ou différent. Le résultat est le Sleep Regularity Index : 100 signifie les mêmes heures de sommeil chaque jour, 0 signifie aucune régularité. Une valeur sous 0 s’affiche 0.",
     "s1P1": "C’est l’une des entrées de Pulse Age.",
     "s2Title": "Ce que signifient les niveaux",
+    "s2P0": "Dans une étude portant sur environ 61 000 adultes, la moitié dépassait 81 et le cinquième le moins régulier était sous 72 (Windred 2024).",
     "s2R0Term": "80-100%",
     "s2R0Detail": "Optimal",
     "s2R1Term": "70-79%",
@@ -394,7 +395,7 @@
     "s2R2Term": "0-69%",
     "s2R2Detail": "Insuffisant",
     "s3Title": "Limites",
-    "s3P0": "Elle a besoin d’au moins 2 jours avec sommeil dans la fenêtre ; sinon il n’y a pas de valeur. Elle récompense l’horaire, pas la durée : deux nuits décalées de deux heures la font baisser même avec le même sommeil total. Les sessions de sommeil de Fitbit omettent les brefs réveils, donc elle lit un peu plus haut qu’une mesure en laboratoire."
+    "s3P0": "Elle a besoin de deux nuits de suite ; sinon il n’y a pas de valeur. Elle récompense l’horaire, pas la durée : deux nuits décalées de deux heures la font baisser même avec le même sommeil total. Le temps passé éveillé pendant la nuit compte comme du sommeil, donc elle est un peu plus élevée qu’une mesure en laboratoire."
   },
   "trainingLoad": {
     "name": "Training Load",

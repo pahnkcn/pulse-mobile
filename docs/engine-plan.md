@@ -135,7 +135,9 @@ Order matters: Recovery takes the Sleep Score.
 
 1. `sleep.md`: Sleep Score (six components, exponents and weights, targets by age and sex, missing components dropped
    and renormalized), HR dip against the awake-HR baseline, Sleep Bank (fix 14), Sleep Consistency (1440-bin agreement
-   over up to 7 nights, local midnight), Sleep Needed and the tonight planner.
+   over up to 7 nights, local midnight), Sleep Needed and the tonight planner. Since 2026-12-23 (SCORING_VERSION 39) Sleep
+   Consistency is the Sleep Regularity Index instead (`docs/algorithms/sleep-regularity.md`): the agreement never saw the
+   minutes asleep before midnight.
 2. `recovery-stress-energy.md` § Recovery: `0.4·HRV + 0.3·RHR + 0.3·Sleep`, then the respiratory-rate and temperature
    adjustments (SpO2 drops out), clamp [1, 100]. HRV = mean of the night's samples tagged `remAndDeepSleep` or
    `otherSleep` in the main sleep; RHR = mean heart rate in the same contexts; baselines from Phase 2.

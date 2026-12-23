@@ -382,11 +382,12 @@
     "summary": "Quanto si ripetono da un giorno all’altro gli orari in cui dormi.",
     "s0Title": "Che cosa entra",
     "s0R0Term": "Sessioni di sonno",
-    "s0R0Detail": "Sonni principali e pisolini, minuto per minuto, fino agli ultimi 7 giorni.",
+    "s0R0Detail": "Sonni principali e pisolini, minuto per minuto, delle ultime 7 notti.",
     "s1Title": "Come viene pesato",
-    "s1P0": "Pulse dispone i minuti di sonno di ogni giorno sui 1.440 minuti dell’orologio e controlla, minuto per minuto, quante coppie di giorni concordano: entrambi addormentati o entrambi svegli. La quota che concorda è il punteggio, da 0 a 100: 100 significa gli stessi orari di sonno ogni giorno.",
+    "s1P0": "Pulse confronta ogni minuto con lo stesso minuto 24 ore dopo: addormentato in entrambi, sveglio in entrambi o diverso. Il risultato è lo Sleep Regularity Index: 100 significa gli stessi orari di sonno ogni giorno, 0 significa nessuno schema. Sotto 0 viene mostrato come 0.",
     "s1P1": "È uno dei dati di Pulse Age.",
     "s2Title": "Che cosa significano le fasce",
+    "s2P0": "In uno studio su circa 61.000 adulti, metà superava 81 e il quinto meno regolare era sotto 72 (Windred 2024).",
     "s2R0Term": "80-100%",
     "s2R0Detail": "Ottimale",
     "s2R1Term": "70-79%",
@@ -394,7 +395,7 @@
     "s2R2Term": "0-69%",
     "s2R2Detail": "Scarso",
     "s3Title": "Limiti",
-    "s3P0": "Richiede almeno 2 giorni con sonno nella finestra; altrimenti non c’è valore. Premia gli orari, non la durata: due notti con due ore di ritardo lo abbassano anche con lo stesso sonno totale. Le sessioni di sonno di Fitbit escludono i brevi risvegli, quindi risulta un po’ più alto di una misura di laboratorio."
+    "s3P0": "Richiede due notti di fila; altrimenti non c’è valore. Premia gli orari, non la durata: due notti con due ore di ritardo lo abbassano anche con lo stesso sonno totale. Il tempo che passi sveglio durante la notte conta come sonno, quindi risulta un po’ più alto di una misura di laboratorio."
   },
   "trainingLoad": {
     "name": "Training Load",

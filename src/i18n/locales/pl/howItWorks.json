@@ -382,11 +382,12 @@
     "summary": "Jak blisko powtarzają się pory, w których śpisz, z dnia na dzień.",
     "s0Title": "Co wchodzi",
     "s0R0Term": "Sesje snu",
-    "s0R0Detail": "Główne sny i drzemki, minuta po minucie, z maksymalnie ostatnich 7 dni.",
+    "s0R0Detail": "Główne sny i drzemki, minuta po minucie, z ostatnich 7 nocy.",
     "s1Title": "Jak jest ważone",
-    "s1P0": "Pulse układa minuty snu każdego dnia na 1440 minutach zegara i sprawdza, minuta po minucie, ile par dni się zgadza: oba śpiące lub oba czuwające. Odsetek zgodnych to wynik, od 0 do 100: 100 oznacza te same pory snu każdego dnia.",
+    "s1P0": "Pulse porównuje każdą minutę z tą samą minutą 24 godziny później: sen w obu, czuwanie w obu albo różnica. Wynikiem jest Sleep Regularity Index: 100 oznacza te same pory snu każdego dnia, 0 oznacza brak wzorca. Wartość poniżej 0 jest pokazywana jako 0.",
     "s1P1": "To jedno z danych wejściowych Pulse Age.",
     "s2Title": "Co znaczą progi",
+    "s2P0": "W badaniu około 61 000 dorosłych połowa miała wynik powyżej 81, a najmniej regularna jedna piąta poniżej 72 (Windred 2024).",
     "s2R0Term": "80-100%",
     "s2R0Detail": "Optymalny",
     "s2R1Term": "70-79%",
@@ -394,7 +395,7 @@
     "s2R2Term": "0-69%",
     "s2R2Detail": "Słaby",
     "s3Title": "Ograniczenia",
-    "s3P0": "Potrzebuje co najmniej 2 dni ze snem w oknie; w przeciwnym razie nie ma wartości. Nagradza porę, nie długość: dwie noce spóźnione o dwie godziny obniżają go przy tej samej łącznej ilości snu. Sesje snu Fitbit pomijają krótkie wybudzenia, więc wynik wypada nieco wyżej niż pomiar laboratoryjny."
+    "s3P0": "Potrzebuje dwóch nocy z rzędu; w przeciwnym razie nie ma wartości. Nagradza porę, nie długość: dwie noce spóźnione o dwie godziny obniżają go przy tej samej łącznej ilości snu. Czas czuwania w nocy liczy się jako sen, więc wynik wypada nieco wyżej niż pomiar laboratoryjny."
   },
   "trainingLoad": {
     "name": "Training Load",

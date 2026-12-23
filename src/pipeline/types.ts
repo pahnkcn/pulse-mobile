@@ -95,8 +95,13 @@ import type { LoadStatus } from "@/core/engine/strain";
  * 38: Day Strain counts work above the person's own sitting pulse (docs/adr/0001), every second once even under two
  * workouts (src/core/engine/dayLedger.ts), and its curve through the day is stored with it (the "strain" series). Training
  * Effect holds a reading for up to a minute, so it no longer drops once a workout's heart rate is kept per minute.
+ * 39: Sleep Consistency is the Sleep Regularity Index over the 7 nights ending on the day (sleepRegularity in scores.ts),
+ * in place of the engine's minute-by-minute agreement over local midnight-to-midnight days, which dropped every minute
+ * asleep before midnight (19:00 one night and 23:59 the next read 100). A night counts when its main sleep was recorded,
+ * whatever the heart rate around it. Pulse Age reads each night against the one before, so its window counts each pair of
+ * nights once.
  */
-export const SCORING_VERSION = 38;
+export const SCORING_VERSION = 39;
 
 export type PipelineOptions = {
   timeZone: string;
@@ -289,11 +294,11 @@ export type SleepRow = {
   /** Main sleep plus yesterday's naps, the debt ledger's night. */
   creditedMin: number | null;
   debtMin: number;
-  /** Raw SRI on [−100, 100] over the 7 nights ending on D (Pulse Age's sleep-regularity input). */
+  /** Raw SRI on [−100, 100] over the 7 nights ending on D; `consistency` is its display value. */
   sri: number | null;
   /**
-   * 0–100: since version 16, WHOOP-style Sleep Consistency (the last 24 hours against each of the 4 days before,
-   * sleepRegularity.ts laggedPairs); before, the 7-day SRI's display value.
+   * Sleep Consistency, 0–100: since version 39 the 7-day SRI's display value (engineSleepRow in engine.ts). halo's own
+   * scorer (scores.ts) fills it with the WHOOP-style 4-day measure, which the engine's row replaces.
    */
   consistency: number | null;
   /** Version 16: Sleep Stress, % of last night's asleep minutes in a high-stress state (sleepStress.ts); null without one. */
