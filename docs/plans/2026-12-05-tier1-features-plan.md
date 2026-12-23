@@ -22,7 +22,7 @@ Before every commit, run `pnpm typecheck && pnpm lint && pnpm test` (AGENTS.md).
 
 ## U1. Tagged days kept out of baselines
 
-**Problem.** One week of illness, travel or drinking pulls the 60-day HRV, resting-HR, breathing and temperature baselines. Recovery then judges the following weeks against a "normal" that isn't normal.
+**Problem.** One week of illness, travel or drinking pulls the HRV, resting-HR, breathing and temperature baselines. Recovery then judges the following weeks against a "normal" that isn't normal.
 
 **Idea.** A night that follows a day tagged `illness`, `alcohol`, `travel` or `air_travel` in the Journal still gets its own scores, judged against earlier baselines as today. It is simply not folded into the baselines that later days use.
 
@@ -33,23 +33,23 @@ flowchart LR
   J[Journal: day D tagged<br>illness / alcohol / travel] --> X{Setting on?}
   X -->|no| F[fold night D+1 into baselines<br>as today]
   X -->|yes| S[score night D+1 against<br>earlier baselines]
-  S --> N[push null for D+1 into<br>e.aggs and rhrAggs]
+  S --> N[pass null for D+1 to<br>learn, leave it out of rhrAggs]
   N --> L[days after D+1 see a gap,<br>not the sick night]
 ```
 
 **Which night.** A tag on day D excludes the night scored on day D+1. This is the same pairing journal impact uses (`src/core/algorithms/journalImpact.ts`: behaviour on D, outcome on the next day).
 
 **Changes.** Read halo (`~/personal/halo`) beside every pipeline edit (AGENTS.md). If halo has no such exclusion, the Pulse-only part goes in its own helper, so the copies stay comparable.
-- `src/pipeline/engine.ts` `foldEngineDay`: when the day is excluded, push an all-null `DayAggRow` into `e.aggs`. The 60-day window keeps its length, so the excluded day is a gap. `baseline()` already skips nulls, so `src/core/engine/baselines.ts` needs no change.
+- `src/pipeline/engine.ts` `foldEngineDay`: when the day is excluded, pass null instead of the night's value to `learn(...)`, which keeps Recovery's four baselines (since `docs/adr/0003` they are no longer in `e.aggs`). `update()` holds a baseline on a null, so `src/core/scoring/baselines.ts` needs no change.
 - `src/pipeline/stage1.ts` `rhrBaseFor`: leave excluded days out of `rhrAggs`. That baseline feeds workout TRIMP and EPOC, and it is part of `stage1Key`, so excluded days must also be part of the key.
 - `src/pipeline/stage2.ts`: pass the set of excluded days (built from the `journal` map it already reads) into the fold.
-- Check `src/pipeline/restingHr.ts` and halo's EWMA baselines (`src/core/scoring/baselines.ts`, used by the Health Monitor). Apply the same exclusion there, or write down here why not.
-- Invalidation. A tag edit on day D must rescore D+1 and every later day in the 60-day window, not only D. Check what `src/actions/journal.ts` marks dirty and how `stage2`'s `resume` picks its start day, and widen the dirty range if needed.
+- Check `src/pipeline/restingHr.ts` and the Health Monitor's own baselines (`src/core/algorithms/healthMonitor.ts`). Apply the same exclusion there, or write down here why not.
+- Invalidation. A tag edit on day D must rescore D+1 and every later day (a running baseline never forgets a night outright), not only D. Check what `src/actions/journal.ts` marks dirty and how `stage2`'s `resume` picks its start day, and widen the dirty range if needed.
 - Bump `SCORING_VERSION` (34 to 35) in `src/pipeline/types.ts`.
 
 **UI.**
 - One toggle in Settings › Data: "Keep tagged days out of my baselines", on by default.
-- One line on the Recovery info sheet when it applies: "3 tagged nights in the last 60 days are left out of your baseline."
+- One line on the Recovery info sheet when it applies: "3 tagged nights are left out of your baseline."
 - Copy goes through i18n keys (English first; other languages fall back).
 
 **Tests.**

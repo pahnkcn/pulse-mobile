@@ -86,7 +86,7 @@ it("replays every day when the stored checkpoint is unreadable or from another b
   const recent = [addDays(TODAY, -2)];
 
   const cp = JSON.parse((await store.getCheckpoint())!) as { fold: Record<string, unknown> };
-  delete cp.fold.hrvB;
+  delete cp.fold.nights;
   await store.putCheckpoint(JSON.stringify(cp));
   await change(store, recent);
   await run(store);

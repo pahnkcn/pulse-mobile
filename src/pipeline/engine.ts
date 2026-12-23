@@ -1,6 +1,6 @@
 // Stage 2's Pulse engine scorers (docs/engine-plan.md), next to halo's in scores.ts: the sleep family and Recovery,
 // Cardio Load and Target Strain, Stress and Energy Bank, and Pulse Age, from the per-day aggregates stage 1 keeps
-// (Stage1Day.engine) and the pooled baselines over the days before. They fill the same daily_scores rows the screens read, so the screens keep
+// (Stage1Day.engine) and the baselines over the days before: pooled ones, and Recovery's own (docs/adr/0003). They fill the same daily_scores rows the screens read, so the screens keep
 // their look. Every value for day D reads only D and earlier days.
 import type { ReasonCode } from "@/lib/reasons";
 import { addDays, daysBetween, fractionalYears } from "@/lib/time";
@@ -8,15 +8,18 @@ import { IMPACT_METRICS, type JournalDay, type OutcomeDay, type TagImpact } from
 import { arms, effect, MIN_DAYS } from "@/core/engine/journal";
 import { type SleepPlan, sleepPlan } from "@/core/algorithms/sleepPlanner";
 import { sriDisplay, sriOf } from "@/core/algorithms/sleepRegularity";
+import { healthMonitorConfig } from "@/core/algorithms/healthMonitor";
+import { isTrusted, minNightsSeed, recoveryHRVLnCfg, respCfg, restingHRCfg, sigma, update } from "@/core/scoring/baselines";
 import type { ChargeDriver, ChargeDriverVerdict } from "@/core/scoring/drivers";
-import { band } from "@/core/scoring/recovery";
-import { type Agg, baseline, calibrated, chanMerge, mergeHist, RECOVERY_CALIBRATION_DAYS, STRESS_CALIBRATION_DAYS } from "@/core/engine/baselines";
+import { band, lnHrv } from "@/core/scoring/recovery";
+import type { BaselineState, MetricCfg } from "@/core/scoring/types";
+import { type Agg, baseline, calibrated, chanMerge, mergeHist, STRESS_CALIBRATION_DAYS } from "@/core/engine/baselines";
 import { spanMinutes, timeline } from "@/core/engine/context";
-import { DEFAULT_SLEEP_GOAL_HOURS, POOLING } from "@/core/engine/days";
+import { DEFAULT_SLEEP_GOAL_HOURS } from "@/core/engine/days";
 import { awakeSeconds, type Drain, energyBand, energyStep, WARMUP_DAYS } from "@/core/engine/energyBank";
 import { mean, popStats, roundHalfAway } from "@/core/engine/math";
 import { paceOf, pulseAge, type PulseAgeDay, references, WINDOW_DAYS } from "@/core/engine/pulseAge";
-import { recovery, type RecoveryResult } from "@/core/engine/recovery";
+import { known, recovery, type RecoveryBaselines, type RecoveryResult, zOf } from "@/core/engine/recovery";
 import {
   hasStages,
   hrDip,
@@ -36,15 +39,14 @@ import { RHR_GAP_DAYS } from "./restingHr";
 import type { Day, Fold, Inputs, scorePlanner } from "./scores";
 import type { BaselineSummary, CardioLoadRow, EnergyBankRow, HealthMonitorRow, HealthspanRow, PipelineOptions, RecoveryRow, SleepPlannerRow, SleepRow, StrainTargetRow, StressRow } from "./types";
 
-/**
- * Aggregates kept per day for the baselines (oldest first, at most BASELINE_DAYS). `restingHRV` and `restingHR` are the
- * night's Fitbit HRV and the day's resting HR (dayRestingHr) as single values, as `resp` and `temp` are.
- */
-type DayAggRow = { restingHRV: Agg | null; averageHRV: Agg | null; restingHR: Agg | null; inactiveHR: Agg | null; resp: Agg | null; temp: Agg | null };
+/** Aggregates kept per day for the pooled baselines (oldest first, at most BASELINE_DAYS). */
+type DayAggRow = { averageHRV: Agg | null; inactiveHR: Agg | null };
 
 /** The engine's part of the stage-2 fold: plain arrays (the checkpoint clones it), bounded in length. */
 export const newEngineFold = () => ({
   aggs: [] as DayAggRow[],
+  /** Recovery's baselines over the nights before: HRV's in ln(ms), skin temperature's of its deviation. */
+  base: { lnHrv: null, rhr: null, resp: null, temp: null } as RecoveryBaselines,
   /** The day's resting HR minus Pulse's estimate, on the last nights with an estimate (restingHr.ts dayRestingHr). */
   rhrGaps: [] as number[],
   /** Seconds asleep (main sleep and naps) per day, the last 7, for the bank. */
@@ -56,9 +58,6 @@ export const newEngineFold = () => ({
   lats: [] as number[],
   /** Sleep Scores of the last 60 days, the Sleep row's "typical night" in the drivers. */
   sleepScores: [] as number[],
-  /** Day numbers with a Recovery (the calibration span), first and count. */
-  recoveryFirst: null as number | null,
-  recoveryDays: 0,
   /** Cardio Load: ATL and CTL, the last 28 daily loads, whether each of the last 42 was active, the last 10 CTLs. */
   atl: 0,
   ctl: 0,
@@ -118,7 +117,7 @@ export function scoreEngineSleep(f: Fold, d: Day, inputs: Inputs, opts: Pipeline
   const { segs, staged } = mainSegments(d, inputs);
   const sums = stageSums(segs);
   const sleepingHr = d.s1.engine?.restingHR?.avg ?? null;
-  const inactiveBase = baseline(e.aggs.map((a) => a.inactiveHR), POOLING.inactiveHR);
+  const inactiveBase = baseline(e.aggs.map((a) => a.inactiveHR));
   const r = d.mainSession
     ? sleepScore({ sums, staged, needS: need.needS, hrDip: hrDip(sleepingHr, inactiveBase?.avg ?? null), age: d.age.whole, sex: opts.profile.sex })
     : null;
@@ -156,25 +155,31 @@ export function engineSleepRow(row: SleepRow, s: EngineSleep): SleepRow {
   };
 }
 
-const summary = (b: Agg | null, ok: boolean): BaselineSummary =>
-  b && { mean: roundHalfAway(b.avg, 2), sd: roundHalfAway(b.sd, 3), status: ok ? "trusted" : "provisional", nValid: b.count };
+/** A baseline as the screens show it: its centre and σ. */
+const summary = (b: BaselineState | null): BaselineSummary =>
+  known(b) ? { mean: roundHalfAway(b.baseline, 2), sd: roundHalfAway(sigma(b), 3), status: b.status, nValid: b.nValid } : null;
+
+/** HRV's baseline is kept in ln(ms); shown in ms, its centre is the geometric mean and its σ the same share of it. */
+const summaryMs = (b: BaselineState | null): BaselineSummary => {
+  if (!known(b)) return null;
+  const mean = Math.exp(b.baseline);
+  return { mean: roundHalfAway(mean, 2), sd: roundHalfAway(mean * sigma(b), 3), status: b.status, nValid: b.nValid };
+};
 
 /** Recovery for day D, on the shape halo's RecoveryRow has. */
 export function scoreEngineRecovery(f: Fold, d: Day, sleep: EngineSleep): RecoveryRow {
   const e = f.engine;
-  const pool = (k: keyof DayAggRow) => baseline(e.aggs.map((x) => x[k]), POOLING[k]);
-  const base = { hrv: pool("restingHRV"), rhr: pool("restingHR"), resp: pool("resp"), temp: pool("temp") };
+  const { base } = e;
   // Fitbit's values are the source of truth: HRV is the night's Fitbit reading (the import's mean of its records in the
   // main sleep) and resting HR the day's (dayRestingHr: Fitbit's daily value), not the study's own aggregates of the
   // night's samples, so Recovery, Health Monitor and every screen judge and show the numbers the Fitbit app shows.
   const hrv = d.dm?.hrvMs ?? null;
+  const ln = lnHrv(hrv);
   const rhr = d.rhr;
   const resp = d.dm?.respBpm ?? null;
   const temp = tempDelta(d);
-  const r = recovery({ hrv, hrvBase: base.hrv, rhr, rhrBase: base.rhr, sleepScore: sleep.score, resp, respBase: base.resp, temp, tempBase: base.temp });
-  const today = daysBetween("1970-01-01", d.day);
-  const first = e.recoveryFirst ?? today;
-  const ok = r.value != null && calibrated(first, today, e.recoveryDays + 1, RECOVERY_CALIBRATION_DAYS);
+  const r = recovery({ lnHrv: ln, rhr, sleepScore: sleep.score, resp, temp, base });
+  const settled = r.value != null && isTrusted(base.lnHrv!) && isTrusted(base.rhr!);
   let reason: ReasonCode | null = null;
   let nightsLeft: number | undefined;
   if (r.value == null) {
@@ -185,20 +190,17 @@ export function scoreEngineRecovery(f: Fold, d: Day, sleep: EngineSleep): Recove
       reason = "calibrating";
       nightsLeft = 1;
     } else reason = "no_data";
-  } else {
-    if (e.recoveryFirst == null) e.recoveryFirst = today;
-    e.recoveryDays++;
-    f.recoveries.push(r.value);
-  }
+  } else f.recoveries.push(r.value);
   const value = r.value == null ? null : roundHalfAway(r.value, 1);
-  const terms = r.value == null ? [] : ["hrv", "rhr", "sleep", ...(resp != null && base.resp ? ["resp"] : []), ...(temp != null && base.temp ? ["skinTemp"] : [])];
+  const terms = r.value == null ? [] : ["hrv", "rhr", "sleep", ...(resp != null && known(base.resp) ? ["resp"] : []), ...(temp != null && known(base.temp) ? ["skinTemp"] : [])];
+  const states = { hrv: base.lnHrv, rhr: base.rhr, resp: base.resp, skinTemp: base.temp };
   const prev = d.cache.recovery;
   return {
     value,
     reason,
     ...(nightsLeft !== undefined && { nightsLeft }),
-    provisional: value != null && !ok,
-    stale: [],
+    provisional: value != null && !settled,
+    stale: (["hrv", "rhr", "resp", "skinTemp"] as const).filter((k) => terms.includes(k) && states[k]?.status === "stale"),
     terms,
     updated: value != null && prev?.value != null && (prev.updated || terms.some((t) => !prev.terms.includes(t))),
     inputs: {
@@ -208,8 +210,8 @@ export function scoreEngineRecovery(f: Fold, d: Day, sleep: EngineSleep): Recove
       sleepPerf: sleep.score == null ? null : roundHalfAway(sleep.score / 100, 3),
       skinTempDev: temp == null ? null : roundHalfAway(temp, 2),
     },
-    baselines: { hrv: summary(base.hrv, ok), rhr: summary(base.rhr, ok), resp: summary(base.resp, ok), skinTemp: summary(base.temp, ok) },
-    hrvZ: hrv != null && base.hrv && base.hrv.sd > 0 ? roundHalfAway((hrv - base.hrv.avg) / base.hrv.sd, 2) : null,
+    baselines: { hrv: summaryMs(base.lnHrv), rhr: summary(base.rhr), resp: summary(base.resp), skinTemp: summary(base.temp) },
+    hrvZ: ln != null && known(base.lnHrv) ? roundHalfAway(zOf(ln, base.lnHrv), 2) : null,
     drivers: r.value == null ? [] : drivers(r, { hrv, rhr, resp, temp, sleep: sleep.score }, base, mean(e.sleepScores)),
     forecast: null,
     forecastNightsLeft: Math.max(0, 14 - f.recoveries.length),
@@ -226,7 +228,7 @@ const tempDelta = (d: Day) => (d.dm?.nightlyTempC == null || d.dm.tempBaselineC 
 function drivers(
   r: Extract<RecoveryResult, { value: number }>,
   cur: { hrv: number | null; rhr: number | null; resp: number | null; temp: number | null; sleep: number | null },
-  base: { hrv: Agg | null; rhr: Agg | null; resp: Agg | null; temp: Agg | null },
+  base: RecoveryBaselines,
   typicalSleep: number | null,
 ): ChargeDriver[] {
   const verdict = (pts: number, above: boolean): ChargeDriverVerdict => {
@@ -237,26 +239,27 @@ function drivers(
   };
   const pts = (x: number) => roundHalfAway(x);
   const out: ChargeDriver[] = [];
-  if (cur.hrv != null && base.hrv) {
+  if (cur.hrv != null && known(base.lnHrv)) {
     const p = pts((r.parts.hrv - 50) * 0.4);
-    out.push({ label: "HEART_RATE_VARIABILITY", deltaPoints: p, value: roundHalfAway(cur.hrv, 1), baseline: roundHalfAway(base.hrv.avg, 1), unit: "MILLISECONDS", verdict: verdict(p, cur.hrv > base.hrv.avg) });
+    const usual = Math.exp(base.lnHrv.baseline);
+    out.push({ label: "HEART_RATE_VARIABILITY", deltaPoints: p, value: roundHalfAway(cur.hrv, 1), baseline: roundHalfAway(usual, 1), unit: "MILLISECONDS", verdict: verdict(p, cur.hrv > usual) });
   }
-  if (cur.rhr != null && base.rhr) {
+  if (cur.rhr != null && known(base.rhr)) {
     const p = pts((r.parts.rhr - 50) * 0.3);
-    out.push({ label: "RESTING_HEART_RATE", deltaPoints: p, value: roundHalfAway(cur.rhr, 1), baseline: roundHalfAway(base.rhr.avg, 1), unit: "BEATS_PER_MINUTE", verdict: verdict(p, cur.rhr > base.rhr.avg) });
+    out.push({ label: "RESTING_HEART_RATE", deltaPoints: p, value: roundHalfAway(cur.rhr, 1), baseline: roundHalfAway(base.rhr.baseline, 1), unit: "BEATS_PER_MINUTE", verdict: verdict(p, cur.rhr > base.rhr.baseline) });
   }
   if (cur.sleep != null) {
     const p = pts((cur.sleep - (typicalSleep ?? cur.sleep)) * 0.3);
     const v: ChargeDriverVerdict = p >= 3 ? "STRONG_NIGHT_SUPPORTING" : p <= -3 ? "BELOW_GOOD_NIGHT_LIMITING" : "TYPICAL_NIGHT";
     out.push({ label: "SLEEP_QUALITY", deltaPoints: p, value: roundHalfAway(cur.sleep), baseline: null, unit: "PERCENT", verdict: v });
   }
-  if (cur.resp != null && base.resp && r.parts.resp !== 0) {
+  if (cur.resp != null && known(base.resp) && r.parts.resp !== 0) {
     const p = pts(r.parts.resp);
-    out.push({ label: "RESPIRATORY_RATE", deltaPoints: p, value: cur.resp, baseline: roundHalfAway(base.resp.avg, 1), unit: "BREATHS_PER_MINUTE", verdict: verdict(p, cur.resp > base.resp.avg) });
+    out.push({ label: "RESPIRATORY_RATE", deltaPoints: p, value: cur.resp, baseline: roundHalfAway(base.resp.baseline, 1), unit: "BREATHS_PER_MINUTE", verdict: verdict(p, cur.resp > base.resp.baseline) });
   }
-  if (cur.temp != null && base.temp && r.parts.temp < 0) {
+  if (cur.temp != null && known(base.temp) && r.parts.temp < 0) {
     const p = pts(r.parts.temp);
-    out.push({ label: "SKIN_TEMPERATURE", deltaPoints: p, value: roundHalfAway(cur.temp, 2), baseline: roundHalfAway(base.temp.avg, 2), unit: "CELSIUS_DEVIATION", verdict: p === 0 ? "NEAR_BASELINE" : "WARMER_THAN_BASELINE_LIMITING" });
+    out.push({ label: "SKIN_TEMPERATURE", deltaPoints: p, value: roundHalfAway(cur.temp, 2), baseline: roundHalfAway(base.temp.baseline, 2), unit: "CELSIUS_DEVIATION", verdict: p === 0 ? "NEAR_BASELINE" : "WARMER_THAN_BASELINE_LIMITING" });
   }
   return out.sort((a, b) => Math.abs(b.deltaPoints) - Math.abs(a.deltaPoints));
 }
@@ -268,19 +271,30 @@ export function engineTonight(f: Fold, s: EngineSleep, strainToday: number | nul
   return tonightNeeded(need, e.effs, e.lats);
 }
 
+/**
+ * Recovery's HRV and resting HR baselines: halo's, over all Health Connect allows (HRV from 1 ms, resting HR to 300 bpm), in
+ * place of 8 ms and 30 to 120 bpm. A person whose nights all fall outside would never get a baseline, and so never a Recovery.
+ */
+const HRV_LN_CFG: MetricCfg = { ...recoveryHRVLnCfg, minVal: 0 };
+const RHR_CFG: MetricCfg = { ...restingHRCfg, minVal: 1, maxVal: 300 };
+
 /** Folds day D into the engine's state, after every scorer has read it. */
 export function foldEngineDay(f: Fold, d: Day, s: EngineSleep, strain: number | null) {
   const e = f.engine;
   const a = d.s1.engine;
-  const temp = tempDelta(d);
-  push(e.aggs, {
-    restingHRV: d.dm?.hrvMs == null ? null : { avg: d.dm.hrvMs, sd: 0, count: 1 },
-    averageHRV: a?.averageHRV ?? null,
-    restingHR: d.rhr == null ? null : { avg: d.rhr, sd: 0, count: 1 },
-    inactiveHR: a?.inactiveHR ?? null,
-    resp: d.dm?.respBpm == null ? null : { avg: d.dm.respBpm, sd: 0, count: 1 },
-    temp: temp == null ? null : { avg: temp, sd: 0, count: 1 },
-  }, 60);
+  // The hard-outlier gate stays off: with it, a lasting change of level past 5 spreads (a new watch, a new medicine) is
+  // rejected every night and never learned. Winsorising at 3 spreads already bounds what one odd night can do.
+  // A stale baseline goes back to 4 nights: whoever returns from a long break may have changed, and the old level at full
+  // weight would judge them for weeks. It adapts fast again and is Provisional until it holds 14.
+  const learn = (b: BaselineState | null, x: number | null, cfg: MetricCfg) =>
+    update(b?.status === "stale" ? { ...b, nValid: minNightsSeed } : b, x, cfg, false);
+  e.base = {
+    lnHrv: learn(e.base.lnHrv, lnHrv(d.dm?.hrvMs), HRV_LN_CFG),
+    rhr: learn(e.base.rhr, d.rhr, RHR_CFG),
+    resp: learn(e.base.resp, d.dm?.respBpm ?? null, respCfg),
+    temp: learn(e.base.temp, tempDelta(d), healthMonitorConfig.skinTempDevCfg),
+  };
+  push(e.aggs, { averageHRV: a?.averageHRV ?? null, inactiveHR: a?.inactiveHR ?? null }, 60);
   if (d.rhr != null && d.cache.sessionRhr != null) push(e.rhrGaps, d.rhr - d.cache.sessionRhr, RHR_GAP_DAYS);
   push(e.asleepS, s.asleepS, 7);
   e.prevStrain = strain;

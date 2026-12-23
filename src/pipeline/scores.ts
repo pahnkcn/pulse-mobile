@@ -11,7 +11,6 @@ import { evaluateWithTrainingLoad, type ReadinessDay } from "@/core/scoring/read
 import { creditedSleepMin, hypnogramMetrics, ledger, minNeedNights, personalizedNeedHours, sleepPerformance, sleepPerformanceParts } from "@/core/scoring/sleep";
 import { toStrainScale } from "@/core/scoring/strain";
 import { foldDaytimeBaseline } from "@/core/scoring/stressBase";
-import type { BaselineState } from "@/core/scoring/types";
 import { fitnessEstimate as fitnessEstimateOf, type FitnessEstimateDay, fitnessLevel } from "@/core/algorithms/fitnessLevel";
 import { healthMonitor, healthMonitorConfig, type HealthMonitorDay, type VitalKey } from "@/core/algorithms/healthMonitor";
 import { HEALTHSPAN_STRENGTH_TYPES, healthspan, type HealthspanDay } from "@/core/algorithms/healthspan";
@@ -70,12 +69,6 @@ export type Inputs = {
 /** State folded over the days before the current one (baselines before today's fold). */
 export type Fold = ReturnType<typeof newFold>;
 export const newFold = () => ({
-  hrvB: null as BaselineState | null,
-  /** Recovery's HRV baseline in ln(ms) (version 17, recoveryHRVLnCfg); hrvB stays in ms for display. */
-  hrvLnB: null as BaselineState | null,
-  rhrB: null as BaselineState | null,
-  respB: null as BaselineState | null,
-  skinB: null as BaselineState | null,
   nights: [] as { day: string; hours: number }[],
   ledgerSeries: [] as [string, number | null][],
   readinessRows: [] as ReadinessDay[],

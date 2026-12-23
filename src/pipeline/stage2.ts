@@ -4,8 +4,6 @@
 import type { ReportRow, ScoreRow, SeriesKind, Store } from "@/data/store";
 import { addDays } from "@/lib/time";
 import { slice } from "@/lib/yield";
-import { hrvCfg, recoveryHRVLnCfg, respCfg, restingHRCfg, skinTempCfg, update } from "@/core/scoring/baselines";
-import { lnHrv } from "@/core/scoring/recovery";
 import { activityCost } from "@/core/algorithms/activityCost";
 import type { JournalDay, TagImpact } from "@/core/algorithms/journalImpact";
 import { buildReport, periodBounds, reportPeriods } from "@/core/algorithms/reports";
@@ -134,12 +132,7 @@ export async function stage2(store: Store, data: Data, opts: PipelineOptions, on
       training,
     });
 
-    // Fold today's nightly values into the baselines (after scoring today).
-    f.hrvB = update(f.hrvB, recovery.inputs.hrv, hrvCfg);
-    f.hrvLnB = update(f.hrvLnB, lnHrv(recovery.inputs.hrv), recoveryHRVLnCfg);
-    f.rhrB = update(f.rhrB, recovery.inputs.rhr, restingHRCfg);
-    f.respB = update(f.respB, recovery.inputs.resp, respCfg);
-    f.skinB = update(f.skinB, d.dm?.nightlyTempC ?? null, skinTempCfg);
+    // Fold today into the state later days read (after scoring today).
     f.efforts.push(d.s1.effort);
     foldEngineDay(f, d, engineSleep, engineStrain(d));
     f.prevAcwr = trainingLoad.acwr;

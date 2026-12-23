@@ -301,11 +301,11 @@
   },
   "infoCards": {
     "recoveryTitle": "Jak działa Recovery",
-    "recoveryIntro": "Recovery pokazuje, jak gotowe jest Twoje ciało na wysiłek, od 1 do 100%. Pulse oblicza je co rano z zeszłonocnej zmienności rytmu serca (40%), tętna spoczynkowego (30%) i Sleep Performance (30%), przy czym dwa pierwsze względem ostatnich 60 dni. Szybszy niż zwykle oddech lub podwyższona temperatura je obniżają.",
+    "recoveryIntro": "Recovery pokazuje, jak gotowe jest Twoje ciało na wysiłek, od 1 do 100%. Pulse oblicza je co rano z zeszłonocnej zmienności rytmu serca (40%), tętna spoczynkowego (30%) i Sleep Performance (30%), przy czym dwa pierwsze względem Twojej własnej bazy. Szybszy niż zwykle oddech lub podwyższona temperatura je obniżają.",
     "recoveryGreen": "Zielony, 67-100%: Twoje ciało jest gotowe na wysiłek.",
     "recoveryYellow": "Żółty, 34-66%: utrzymujesz formę; pasuje umiarkowany wysiłek.",
     "recoveryRed": "Czerwony, 1-33%: Twoje ciało potrzebuje odpoczynku.",
-    "recoveryNote": "Recovery pojawia się od drugiej nocy i jest wstępne, dopóki dane nie obejmą 60 dni. Noc bez HRV, tętna lub przetworzonego snu nie dostaje wyniku zamiast zgadywania.",
+    "recoveryNote": "Recovery pojawia się od drugiej nocy i jest wstępne przez pierwsze 14 nocy. Noc bez HRV, tętna lub przetworzonego snu nie dostaje wyniku zamiast zgadywania.",
     "strainTitle": "Jak działa Strain",
     "strainIntro": "Strain to obciążenie Twojego dnia w procentach: od 0 do 100 w większość dni, powyżej 100 w bardzo duży dzień. Rośnie z czasu spędzonego w wyższych strefach tętna i kroków wykonanych w czuwaniu, a każdy kolejny punkt jest trudniejszy do zdobycia. Siedzenie przy zwykłym tętnie nic nie dodaje.",
     "strainLight": "Lekki: do 40%",

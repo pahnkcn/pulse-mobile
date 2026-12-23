@@ -159,7 +159,7 @@ export async function stage1(store: Store, data: Data, dirtyDays: string[], opts
   const rhrAggs = new Map<string, Agg>();
   for (const r of storedRows) if (r.strain?.engine?.restingHR) rhrAggs.set(r.day, r.strain.engine.restingHR);
   const rhrBaseFor = (d: string) => {
-    const b = baseline(Array.from({ length: BASELINE_DAYS }, (_, k) => rhrAggs.get(addDays(d, k - BASELINE_DAYS))), "combined");
+    const b = baseline(Array.from({ length: BASELINE_DAYS }, (_, k) => rhrAggs.get(addDays(d, k - BASELINE_DAYS))));
     return b && round(b.avg, 2);
   };
   // The sitting pulse: the median of the 14 days before, whole bpm. Rows of any version seed it, as they do the baseline.

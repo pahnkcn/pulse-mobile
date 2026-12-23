@@ -106,8 +106,13 @@ import type { LoadStatus } from "@/core/engine/strain";
  * engine and today's value for every day. A day without Fitbit's resting HR takes Pulse's estimate moved up by the average
  * gap of the last 60 nights, so it is level with its baseline (restingHr.ts dayRestingHr). A night whose skin temperature
  * has no baseline has no deviation; it read as 34 °C above usual, cost Recovery and widened the normal range.
+ * 41: Recovery on robust baselines and a smooth curve (docs/adr/0003): HRV as ln(RMSSD), each vital against a winsorised
+ * running baseline whose spread has a floor (core/scoring/baselines.ts), in place of a 60-day mean and a line cut off at
+ * ±1 SD that pinned a third of the nights at 0 or 100. A low respiratory rate adds nothing. Provisional until HRV's and
+ * resting HR's baselines hold 14 nights (was 60 days). A baseline's spread counts as wider while it holds few nights, and
+ * one without a night for over 14 days reads as stale and goes back to 4.
  */
-export const SCORING_VERSION = 40;
+export const SCORING_VERSION = 41;
 
 export type PipelineOptions = {
   timeZone: string;
@@ -253,13 +258,13 @@ export type RecoveryRow = {
   provisional: boolean;
   /** Inputs whose baseline is stale today. */
   stale: string[];
-  /** Terms the score used (respiratory rate counts only when raised; skin temperature not since version 17). */
+  /** Terms the score used (respiratory rate and skin temperature count only when raised). */
   terms: string[];
   /** The score gained a term after it was first shown. */
   updated: boolean;
   inputs: { hrv: number | null; rhr: number | null; resp: number | null; sleepPerf: number | null; skinTempDev: number | null };
   baselines: { hrv: BaselineSummary; rhr: BaselineSummary; resp: BaselineSummary; skinTemp: BaselineSummary };
-  /** Last night's HRV z as Recovery scored it: ln(ms) against the ln baseline since version 17. */
+  /** Last night's HRV z as Recovery scored it: ln(ms) against its own baseline in ln(ms) (version 41). */
   hrvZ: number | null;
   drivers: ChargeDriver[];
   forecast: RecoveryForecast | null;
