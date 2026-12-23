@@ -350,12 +350,6 @@
     "earlyWorkout": "Früh trainiert",
     "consistentWake": "Gleichmäßige Aufstehzeit"
   },
-  "stage": {
-    "awake": "Wach",
-    "rem": "REM",
-    "light": "Leicht",
-    "deep": "Tief"
-  },
   "bloodPressure": {
     "detail": "Details",
     "systolic": "Systolisch",

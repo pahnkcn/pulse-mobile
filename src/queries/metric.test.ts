@@ -6,7 +6,7 @@ import type { Profile } from "@/data/types";
 import { runPipeline } from "@/pipeline";
 import { addDays } from "@/lib/time";
 import type { QueryCtx } from "./ctx";
-import { getMetricDetail, isDetailKey, STEP_TARGET } from "./metric";
+import { getMetricDetail, isDetailKey, STEP_TARGET, WEEKLY_TARGET } from "./metric";
 import { getStrain } from "./strain";
 import { getTrends, TREND_METRICS } from "./trends";
 
@@ -97,8 +97,12 @@ describe("the person's own targets", () => {
     const own = await goal({ steps: 12_000, azmWeek: 300, protein: null });
     expect(own).toMatchObject({ target: 12_000, own: true });
     expect((own as { met: number }).met).toBeLessThan((await goal() as { met: number }).met);
-    const weekly = (await getMetricDetail("azm", TODAY, ctx, { steps: null, azmWeek: 300, protein: null })).sections.find((s) => s.kind === "weekly");
-    expect(weekly).toMatchObject({ target: 300 });
+    const weekly = async (key: "azm" | "active_minutes") => (await getMetricDetail(key, TODAY, ctx, { steps: null, azmWeek: 300, protein: null })).sections.find((s) => s.kind === "weekly");
+    const zoneMinutes = await weekly("azm");
+    expect(zoneMinutes).toMatchObject({ target: 300 });
+    if (zoneMinutes?.kind === "weekly") expect(zoneMinutes.met).toBe(zoneMinutes.weeks.filter((w) => (w.value ?? 0) >= 300).length);
+    // Active minutes are another unit: the zone-minutes goal is not theirs.
+    expect(await weekly("active_minutes")).toMatchObject({ target: WEEKLY_TARGET });
   });
 
   it("shows the protein target the Nutrition screen uses", async () => {
@@ -109,6 +113,16 @@ describe("the person's own targets", () => {
     const kg = (await ctx.store.allMetrics()).filter((m) => m.weightKg != null).sort((a, b) => a.day.localeCompare(b.day)).at(-1)!.weightKg!;
     expect((await protein())!.metric.value).toBe(Math.round(1.6 * kg));
     expect((await protein({ steps: null, azmWeek: null, protein: 140 }))!.metric.value).toBe(140);
+  });
+});
+
+describe("Minutes by intensity", () => {
+  it("draw no arrow until the day is over", async () => {
+    for (const key of ["azm", "active_minutes"] as const) {
+      const arrows = async (day: string) => (await getMetricDetail(key, day, ctx)).sections.flatMap((s) => (s.kind === "intensity" ? s.rows.map((r) => r.direction) : []));
+      expect(new Set(await arrows(TODAY)), key).toEqual(new Set(["none"]));
+      expect(await arrows(addDays(TODAY, -1)), key).not.toContain("none");
+    }
   });
 });
 

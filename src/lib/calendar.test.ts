@@ -21,10 +21,10 @@ describe("dayTone", () => {
     expect(dayTone("recovery", 80).dot).toBeNull()
   })
   it("dots Strain from 41% and Sleep from 85", () => {
-    expect(dayTone("strain", 40.9)).toEqual({ text: "text-strain-text", dot: null })
-    expect(dayTone("strain", 41)).toEqual({ text: "text-strain-text", dot: "bg-strain" })
-    expect(dayTone("sleep", 84.9)).toEqual({ text: "text-sleep", dot: null })
-    expect(dayTone("sleep", 85)).toEqual({ text: "text-sleep", dot: "bg-sleep" })
+    expect(dayTone("strain", 40.4)).toEqual({ text: "text-strain-text", dot: null })
+    expect(dayTone("strain", 40.5)).toEqual({ text: "text-strain-text", dot: "bg-strain" })
+    expect(dayTone("sleep", 84.4)).toEqual({ text: "text-sleep", dot: null })
+    expect(dayTone("sleep", 84.5)).toEqual({ text: "text-sleep", dot: "bg-sleep" })
   })
   it("greys days without a score", () => {
     for (const c of ["recovery", "strain", "sleep"] as const) expect(dayTone(c, null)).toEqual({ text: NO_SCORE, dot: null })

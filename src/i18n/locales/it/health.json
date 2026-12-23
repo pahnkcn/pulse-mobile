@@ -352,12 +352,6 @@
     "earlyWorkout": "Allenamento mattutino",
     "consistentWake": "Risveglio regolare"
   },
-  "stage": {
-    "awake": "Sveglio",
-    "rem": "REM",
-    "light": "Leggero",
-    "deep": "Profondo"
-  },
   "bloodPressure": {
     "detail": "Dettaglio",
     "systolic": "Sistolica",

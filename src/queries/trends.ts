@@ -3,6 +3,7 @@
 import { i18n } from "@/i18n/config";
 import { inUnits } from "@/lib/units";
 import { addDays } from "@/lib/time";
+import { mean, windowsOf } from "@/lib/trend";
 import { EXTRA_METRICS, type ExtraKey, type FormatKey, GOOD_DIRECTION, type GoodDirection, metricHref, RANGE_DAYS, RANGES, type TrendRange } from "./_lib";
 import { bpHistory } from "./bloodPressure";
 import { type DayRow, finite, loadDays, none, ok, type QueryCtx, todayOf, dayStrainOf } from "./common";
@@ -136,11 +137,6 @@ export type TrendsVM = {
   periods: { range: TrendRange; average: Metric<number>; prior: number | null }[];
 };
 
-const mean = (xs: (number | null)[]) => {
-  const v = xs.filter(finite);
-  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
-};
-
 /** Why a metric has nothing to show yet: Recovery calibrates for its first nights, the rest just have no data. */
 function emptyReason(m: TrendMetric, rows: Map<string, DayRow>, today: string): Metric<DayPoint[]> {
   const r = rows.get(today)?.recovery ?? rows.get(addDays(today, -1))?.recovery;
@@ -154,21 +150,22 @@ export async function getTrends(metric: TrendMetricKey, ctx: QueryCtx): Promise<
   // Two years: the 1Y average needs the year before it.
   const from = addDays(today, -(2 * SPAN - 1));
   const loaded = await loadDays(ctx, from, today);
-  const rows = m.key === "bp" ? (await bpHistory(ctx, loaded)).rows : loaded;
+  const bp = m.key === "bp" ? await bpHistory(ctx, loaded) : null;
+  const rows = bp?.rows ?? loaded;
   const all: DayPoint[] = [];
   for (let d = from; d <= today; d = addDays(d, 1)) {
     const r = rows.get(d)!;
     const v = m.pick(r);
     // Today's running total is drawn (faded, "so far") but is not a day's value yet: averages leave it out.
     const partial = !!m.partialToday && d === today && finite(v);
-    all.push({ day: d, value: finite(v) ? v : null, ...((m.provisional?.(r) || partial) && { provisional: true }), ...(partial && { partial: true }) });
+    all.push({ day: d, value: finite(v) ? v : null, ...((m.provisional?.(r) || partial) && { provisional: true }), ...(partial && { partial: true }), ...(bp?.estimated.has(d) && { estimated: true }) });
   }
-  const settled = all.map((p) => (p.partial ? null : p.value));
+  const settled = all.map((p) => (p.partial ? { ...p, value: null } : p));
   const shown = all.slice(-SPAN);
   const periods = RANGES.map((range) => {
-    const n = RANGE_DAYS[range];
-    const avg = mean(settled.slice(-n));
-    return { range, average: avg === null ? none<number>("no_data") : ok(avg), prior: mean(settled.slice(-2 * n, -n)) };
+    const { now, before } = windowsOf(settled, RANGE_DAYS[range]);
+    const avg = mean(now.map((p) => p.value));
+    return { range, average: avg === null ? none<number>("no_data") : ok(avg), prior: mean(before.map((p) => p.value)) };
   });
   return {
     metric: m.key,

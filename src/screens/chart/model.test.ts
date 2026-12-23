@@ -209,6 +209,14 @@ describe("today's running total", () => {
   });
 });
 
+describe("a wearable's blood pressure estimates", () => {
+  it("stay out of the window's stats beside a cuff's reading", () => {
+    const s = dailySeries(STEPS, { ...vm([140, 114, 112]), estimated: [false, true, true] });
+    expect(summaryOf(s, 0, 2)).toMatchObject({ avg: 140, min: 140, count: 1 });
+    expect(summaryOf(s, 1, 2).avg).toBe(113);
+  });
+});
+
 describe("day views", () => {
   it("draws heart rate beside Strain, stress and the Energy Bank unless turned off", () => {
     expect(dayCompareView("strain", null)).toBe("hr");

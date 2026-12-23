@@ -29,8 +29,10 @@ export const NO_SCORE = "text-foreground/40"
 export function dayTone(context: CalendarContext, value: number | null): { text: string; dot: string | null } {
   if (value === null) return { text: NO_SCORE, dot: null }
   if (context === "recovery") return { text: DATA_COLORS[BAND_COLOR[recoveryBand(value)]].text, dot: null }
-  if (context === "strain") return { text: DATA_COLORS.strain.text, dot: value >= STRAIN_DOT ? DATA_COLORS.strain.bg : null }
-  return { text: DATA_COLORS.sleep.text, dot: value >= SLEEP_DOT ? DATA_COLORS.sleep.bg : null }
+  // On the whole number the screens show, like Recovery's bands.
+  const shown = Math.round(value)
+  if (context === "strain") return { text: DATA_COLORS.strain.text, dot: shown >= STRAIN_DOT ? DATA_COLORS.strain.bg : null }
+  return { text: DATA_COLORS.sleep.text, dot: shown >= SLEEP_DOT ? DATA_COLORS.sleep.bg : null }
 }
 
 export const monthOf = (day: string) => day.slice(0, 7)

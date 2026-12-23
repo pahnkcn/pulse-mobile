@@ -60,6 +60,20 @@ export const mean = (xs: readonly (number | null)[]) => {
   return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
 };
 
+type OfAKind = { value: number | null; estimated?: boolean };
+
+/** Days as one average may take them: a wearable's blood pressure estimates (`estimated`) are blank beside a cuff's reading. */
+export const oneKind = <T extends OfAKind>(days: readonly T[]): T[] =>
+  days.some((d) => d.value !== null && !d.estimated) ? days.map((d) => (d.estimated ? { ...d, value: null } : d)) : [...days];
+
+/** The last `n` days and the `n` before them, each of one kind; estimates and a cuff's readings are not compared either. */
+export function windowsOf<T extends OfAKind>(days: readonly T[], n: number) {
+  const now = oneKind(days.slice(-n));
+  const before = oneKind(days.slice(-2 * n, -n));
+  const [a, b] = [now, before].map((w) => w.find((d) => d.value !== null));
+  return { now, before: a && b && !a.estimated !== !b.estimated ? [] : before };
+}
+
 /** A week's worth of a daily value: its mean × 7, over the days that have one. A day with the band off isn't a day of zero. */
 export const weekWorth = (xs: readonly (number | null)[]) => {
   const m = mean(xs);

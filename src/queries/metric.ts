@@ -5,7 +5,7 @@
 import { i18n } from "@/i18n/config";
 import { metricLabel } from "@/lib/metricLabels";
 import { clockTick } from "@/lib/format";
-import { mean } from "@/lib/trend";
+import { mean, oneKind, windowsOf } from "@/lib/trend";
 import { quantity } from "@/lib/units";
 import { addDays, localMidnight } from "@/lib/time";
 import { NO_CUSTOM, resolveTargets } from "@/nutrition/targets";
@@ -145,7 +145,7 @@ function defOf(key: DetailKey) {
   return { key, label: t.label, unit: t.unit, format: t.format, direction: t.direction, pick: t.pick, partialToday: !!t.partialToday, note, ...CONFIG[key], about: i18n.t(`trends:metricAbout.${key}`) };
 }
 
-export type Point = { day: string; value: number | null; provisional?: boolean; parts?: Record<string, number> | null };
+export type Point = { day: string; value: number | null; provisional?: boolean; estimated?: boolean; parts?: Record<string, number> | null };
 export type Extreme = { day: string; value: number } | null;
 export type RangeStats = { average: number | null; prior: number | null; high: Extreme; low: Extreme; total: number | null; withData: number; days: number };
 export type Hour = { t: number; label: string; value: number | null };
@@ -194,9 +194,9 @@ export type MetricDetailVM = {
   sections: Section[];
   /**
    * Blood pressure: `value`, `average`, `ranges` and each point's `value` are systolic; this is the diastolic beside
-   * them, and each history point's `parts` holds both.
+   * them, and each history point's `parts` holds both. `estimated`: a wearable worked `value` out, no cuff measured it.
    */
-  pair?: { value: number | null; average: number | null; ranges: Record<TrendRange, RangeStats> };
+  pair?: { value: number | null; estimated: boolean; average: number | null; ranges: Record<TrendRange, RangeStats> };
 };
 /** Alias: the task's name for the metric screen's view model. */
 export type MetricVM = MetricDetailVM;
@@ -239,7 +239,14 @@ export async function getMetricDetail(key: DetailKey, day: string, ctx: QueryCtx
   else if (m.reading) valueDay = [...days].reverse().find((d) => raw(d) !== null) ?? null;
   // Blood pressure's is the Health Monitor card's: a day with only an estimate shows it, though the history leaves it out.
   const value = bp ? (bp.latest?.systolicMmhg ?? null) : valueDay ? raw(valueDay) : null;
-  const prior = valueDay ? priorStats(rows, valueDay, read) : { mean: null, sd: undefined };
+  const estimated = (d: string) => bp?.estimated.has(d) && { estimated: true };
+  const points = (of: (d: string) => number | null): Point[] => days.map((d) => ({ day: d, value: of(d), ...estimated(d) }));
+  const all = points(val);
+  const lows = m.pair && points(low);
+  // Against the 30 days before the one shown.
+  const at = valueDay ? days.indexOf(valueDay) : 0;
+  const usual = (ps: Point[]) => meanSd(oneKind(ps.slice(Math.max(0, at - 30), at)).map((p) => p.value));
+  const prior = usual(all);
 
   const shown: Point[] = days.slice(-SPAN).map((d) => {
     const soFar = m.partialToday && d === today && raw(d) !== null;
@@ -249,13 +256,14 @@ export async function getMetricDetail(key: DetailKey, day: string, ctx: QueryCtx
       day: d,
       value: v,
       ...(soFar && { provisional: true }),
+      ...estimated(d),
       ...(m.stack && { parts: partsOf(m.stack, rows.get(d), v, exs) }),
       ...(m.pair && { parts: v === null || dia === null ? null : { diastolic: dia, systolic: v } }),
     };
   });
 
-  const ranges = Object.fromEntries(RANGES.map((r) => [r, rangeStats(days.map(val), days, RANGE_DAYS[r], !!m.total)])) as Record<TrendRange, RangeStats>;
-  const out = m.baseline ? outliers(days.slice(-90), val) : null;
+  const rangesOf = (ps: Point[], total: boolean) => Object.fromEntries(RANGES.map((r) => [r, rangeStats(ps, RANGE_DAYS[r], total)])) as Record<TrendRange, RangeStats>;
+  const out = m.baseline ? outliers(all.slice(-90)) : null;
   const monitor = monitorVital(key, rows.get(day));
   const baseline = monitor ? monitor.baseline : out && { mean: out.mean, sd: out.sd };
   const source = monitor
@@ -281,16 +289,17 @@ export async function getMetricDetail(key: DetailKey, day: string, ctx: QueryCtx
     average: prior.mean,
     ...(prior.sd !== undefined && { sd: prior.sd }),
     history: shown.some((p) => p.value !== null) ? ok(shown) : none("no_data"),
-    ranges,
+    ranges: rangesOf(all, !!m.total),
     total: !!m.total,
     // A pair's legend names its two lines; one line's typical range would read as both's.
     chart: { stack: m.stack, ...(m.pair && { pair: true }), baseline: m.pair ? null : baseline },
     sections: built.filter((sec): sec is Section => !!sec),
-    ...(m.pair && {
+    ...(lows && {
       pair: {
         value: bp?.latest?.diastolicMmhg ?? null,
-        average: valueDay ? priorStats(rows, valueDay, m.pair).mean : null,
-        ranges: Object.fromEntries(RANGES.map((r) => [r, rangeStats(days.map(low), days, RANGE_DAYS[r], false)])) as Record<TrendRange, RangeStats>,
+        estimated: bp?.latest?.quality === "derived",
+        average: usual(lows).mean,
+        ranges: rangesOf(lows, false),
       },
     }),
   };
@@ -335,28 +344,28 @@ function partsOf(stack: "calories" | "distance", r: DayRow | undefined, total: n
   return { workouts, everyday: total - workouts };
 }
 
-/** Stats over the last `n` of `values` (aligned with `days`), and the average of the `n` before them. */
-export function rangeStats(values: (number | null)[], days: string[], n: number, total: boolean): RangeStats {
-  const v = values.slice(-n);
-  const d = days.slice(-n);
-  const have = v.flatMap((x, i) => (x === null ? [] : [{ day: d[i], value: x }]));
+const withValue = (ps: Point[]) => ps.flatMap((p) => (p.value === null ? [] : [{ day: p.day, value: p.value }]));
+
+/** Stats over the last `n` of `points`, and the average of the `n` before them. */
+export function rangeStats(points: Point[], n: number, total: boolean): RangeStats {
+  const { now, before } = windowsOf(points, n);
+  const have = withValue(now);
   const sum = have.reduce((a, x) => a + x.value, 0);
-  const priorV = values.slice(-2 * n, -n).filter(finite);
   const pick = (better: (a: number, b: number) => boolean) => have.reduce<Extreme>((best, x) => (!best || better(x.value, best.value) ? x : best), null);
   return {
     average: have.length ? sum / have.length : null,
-    prior: priorV.length ? priorV.reduce((a, b) => a + b, 0) / priorV.length : null,
+    prior: mean(before.map((p) => p.value)),
     high: pick((a, b) => a > b),
     low: pick((a, b) => a < b),
     total: total && have.length ? sum : null,
     withData: have.length,
-    days: v.length,
+    days: now.length,
   };
 }
 
-/** Days in `days` outside mean ± 2 σ of those days; needs a week of values to call a range. */
-function outliers(days: string[], val: (d: string) => number | null): Extract<Section, { kind: "outliers" }> | null {
-  const xs = days.map((d) => ({ day: d, value: val(d) })).filter((x): x is { day: string; value: number } => x.value !== null);
+/** Days of `points` outside mean ± 2 σ of them; needs a week of values to call a range. */
+function outliers(points: Point[]): Extract<Section, { kind: "outliers" }> | null {
+  const xs = withValue(oneKind(points));
   const { mean, sd } = meanSd(xs.map((x) => x.value));
   if (mean === null || sd === undefined || xs.length < 7) return null;
   const items = xs
@@ -411,9 +420,10 @@ const BUILD: Record<Exclude<SectionKind, "outliers">, (s: SectionCtx, key: Detai
     return { kind: "weekday", weeks: 12, days: sums.map((x, i) => ({ label: weekdayName(i), value: x.n ? x.sum / x.n : null })) };
   },
 
-  weekly: (s) => {
+  weekly: (s, key) => {
     const [mon] = weekOf(s.day);
-    const target = s.own.azmWeek ?? WEEKLY_TARGET;
+    // The person's goal counts zone minutes, a hard one twice; Active minutes keep the WHO's 150.
+    const target = (key === "azm" ? s.own.azmWeek : null) ?? WEEKLY_TARGET;
     const total = (from: string, to: string) => {
       const vs: number[] = [];
       for (let d = from; d <= to; d = addDays(d, 1)) vs.push(...(s.raw(d) === null ? [] : [s.raw(d)!]));

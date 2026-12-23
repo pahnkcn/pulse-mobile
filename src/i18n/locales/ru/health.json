@@ -354,12 +354,6 @@
     "earlyWorkout": "Ранняя тренировка",
     "consistentWake": "Постоянное время подъёма"
   },
-  "stage": {
-    "awake": "Бодрствование",
-    "rem": "REM",
-    "light": "Лёгкий",
-    "deep": "Глубокий"
-  },
   "bloodPressure": {
     "detail": "Подробнее",
     "systolic": "Систолическое",

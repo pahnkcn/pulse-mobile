@@ -13,7 +13,7 @@ import { metricHref, trendHref } from "@/lib/url";
 import { activityKind, against, type DayRow, exercisesBetween, finite, hrReason, loadDays, maybe, meanSd, priorStats, recoveryMetric, RUNNING, sleepMetric, dayStrainOf, vitalReason, vo2Of, workoutMinutes } from "./common";
 import type { QueryCtx } from "./ctx";
 import { getStress } from "./health";
-import { worn, zoneSum } from "./trendView";
+import { recorded, zoneSum } from "./trendView";
 import type { KeyStat, Metric, StressVM } from "./types";
 
 /** True once any heart rate has synced: a phone-only install (no Fitbit band) has none. */
@@ -93,7 +93,7 @@ function statSpecs(row: DayRow | undefined, isToday: boolean, rows: Map<string, 
     const whole = !!row && weekOf(rows, row.day, pick).length === 7;
     return { ...scored(total, dailyReason, "min", whole ? "up" : "none", href), ...(row && { typical: typicalWeek(rows, row.day, pick) }) };
   };
-  const strengthDay = (r: DayRow) => (worn(r) || strength.has(r.day) ? (strength.get(r.day) ?? 0) : null);
+  const strengthDay = (r: DayRow) => strength.get(r.day) ?? (recorded(r) ? 0 : null);
   const lean = (r: DayRow) => (r.metrics?.weightKg != null && r.metrics.bodyFatPct != null ? r.metrics.weightKg * (1 - r.metrics.bodyFatPct / 100) : null);
   Object.assign(out, {
     recovery: scored((r) => r.recovery?.value, recoveryMetric(row, isToday).reason ?? "no_data", "%", "up", trendHref("recovery"), "int"),

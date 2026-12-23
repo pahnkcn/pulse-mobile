@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { trendDigest } from "@/coach/tools";
 import { MemoryStore } from "@/data/memory";
 import type { BloodPressureReading } from "@/data/types";
 import { addDays } from "@/lib/time";
@@ -7,6 +8,7 @@ import { getBloodPressureSummary } from "./bloodPressure";
 import { getChartSeries } from "./chart";
 import type { QueryCtx } from "./common";
 import { getMetricDetail } from "./metric";
+import { dailyTable } from "./settings";
 import { getTrends } from "./trends";
 
 const TZ = "UTC";
@@ -53,7 +55,6 @@ describe("getBloodPressureSummary", () => {
     expect(summary.latest.value).toBeNull();
     expect(summary.latest.reason).toBe("no_data");
     expect(summary.latestPrior).toBeNull();
-    expect(summary.baseline).toBeNull();
     expect(summary.readings).toEqual([]);
     expect(summary.history).toHaveLength(30);
     expect(summary.history.every((p) => p.systolic === null && p.diastolic === null)).toBe(true);
@@ -66,7 +67,7 @@ describe("getBloodPressureSummary", () => {
     });
   });
 
-  it("extracts readings on day, selects latest, and computes 30-day baseline and distribution", async () => {
+  it("extracts readings on day, selects latest, and computes the 30-day distribution", async () => {
     const store = new MemoryStore();
     const readings: BloodPressureReading[] = [
       // Day 1 (prior reading within 30-day window)
@@ -99,14 +100,6 @@ describe("getBloodPressureSummary", () => {
     expect(summary.readings).toHaveLength(2);
     expect(summary.readings[0].id).toBe("r-5");
     expect(summary.readings[1].id).toBe("r-4");
-
-    // 30-day baseline over prior days (strictly causal: excludes target day)
-    // 3 prior readings: 116/76, 132/84, 124/78 -> avgSys: 372 / 3 = 124, avgDia: 238 / 3 = 79
-    expect(summary.baseline).toEqual({
-      avgSystolic: 124,
-      avgDiastolic: 79,
-      count: 3,
-    });
 
     // Distribution:
     // r-1: 116/76 (normal)
@@ -182,7 +175,7 @@ describe("getBloodPressureSummary with the ESH guideline", () => {
 describe("getBloodPressureSummary with a wearable's estimates", () => {
   const estimate = (id: string, day: string, time: string, sys: number, dia: number) => ({ ...makeReading(id, day, time, sys, dia), quality: "derived" as const });
 
-  it("lists them, and leaves them out of every average while there are cuff readings", async () => {
+  it("lists them, and leaves them out of the history while there are cuff readings", async () => {
     const store = new MemoryStore();
     await store.upsertBloodPressure([
       makeReading("c-0", "2026-05-10", "09:00:00", 130, 84),
@@ -193,13 +186,11 @@ describe("getBloodPressureSummary with a wearable's estimates", () => {
     const s = await getBloodPressureSummary("2026-05-15", await makeCtx(store));
     expect(s.readings.map((r) => [r.id, r.estimated])).toEqual([["w-1", true], ["c-1", false]]);
     expect(s.latest.value).toMatchObject({ id: "c-1", systolic: 134 });
-    expect(s.dayStats).toMatchObject({ avgSystolic: 134, avgDiastolic: 86, count: 1 });
-    expect(s.baseline).toMatchObject({ avgSystolic: 130, avgDiastolic: 84 });
     expect(s.history.filter((p) => p.systolic !== null).map((p) => p.day)).toEqual(["2026-05-10", "2026-05-15"]);
     expect(Object.values(s.distribution).reduce((a, b) => a + (b ?? 0), 0)).toBe(2);
   });
 
-  it("shows the same readings on the card, the page it opens, Trends and the chart explorer", async () => {
+  it("shows the same readings on the card, the page it opens, Trends, the chart explorer, the coach and the export", async () => {
     const TODAY = "2026-05-15";
     const store = new MemoryStore();
     await store.upsertBloodPressure([
@@ -213,7 +204,7 @@ describe("getBloodPressureSummary with a wearable's estimates", () => {
     const ctx = await makeCtx(store);
 
     const page = await getMetricDetail("bp", TODAY, ctx);
-    expect([page.valueDay, page.value.value, page.pair!.value]).toEqual([TODAY, 134, 86]);
+    expect([page.valueDay, page.value.value, page.pair!.value, page.pair!.estimated]).toEqual([TODAY, 134, 86, false]);
     expect([page.average, page.pair!.average]).toEqual([130, 84]);
     const cuff = [["2026-05-10", 130], [TODAY, 134]];
     expect(page.history.value!.filter((p) => p.value !== null).map((p) => [p.day, p.value])).toEqual(cuff);
@@ -221,6 +212,10 @@ describe("getBloodPressureSummary with a wearable's estimates", () => {
     expect((await getTrends("bp", ctx)).points.value!.filter((p) => p.value !== null).map((p) => [p.day, p.value])).toEqual(cuff);
     const chart = await getChartSeries("bp", ctx);
     expect(chart.days.flatMap((d, i) => (chart.values[i] === null ? [] : [[d, chart.values[i]]]))).toEqual(cuff);
+    expect((await trendDigest(ctx, "bp")).points.filter((p) => p.value !== null).map((p) => [p.day, p.value])).toEqual(cuff);
+    const table = await dailyTable({ ...ctx, sync: { ...ctx.sync, firstDay: "2026-05-10" } });
+    const col = table.columns.indexOf("blood_pressure_systolic_mmhg");
+    expect(table.rows.filter((r) => r[col] !== null).map((r) => [r[0], r[col]])).toEqual(cuff);
 
     // On every day, a day with only an estimate and the days after a reading included, the page's number is the card's.
     for (let day = "2026-05-10"; day <= TODAY; day = addDays(day, 1)) {
@@ -233,11 +228,54 @@ describe("getBloodPressureSummary with a wearable's estimates", () => {
     expect((await getBloodPressureSummary("2026-05-16", await makeCtx(store, "2026-05-16"))).latestPrior).toMatchObject({ id: "c-1" });
   });
 
+  it("shows a month of them when the last cuff reading is older than that, and never averages the two kinds together", async () => {
+    const TODAY = "2026-05-15";
+    const store = new MemoryStore();
+    const days = Array.from({ length: 70 }, (_, k) => addDays(TODAY, k - 69));
+    await store.upsertBloodPressure([makeReading("c-0", addDays(TODAY, -45), "08:00:00", 140, 90), ...days.map((d, i) => estimate(`w-${i}`, d, "09:00:00", 112 + (i % 5), 72))]);
+    const base = await makeCtx(store);
+    await runPipeline(store, base.profile, { today: TODAY });
+    const ctx = await makeCtx(store);
+
+    const page = await getMetricDetail("bp", TODAY, ctx);
+    expect(page.average).toBeCloseTo(114, 0);
+    expect(page.pair!.estimated).toBe(true);
+    expect([page.ranges.w.withData, page.ranges.m.withData]).toEqual([7, 30]);
+    const { points, periods } = await getTrends("bp", ctx);
+    const trends = points.value!.filter((p) => p.value !== null);
+    const chart = await getChartSeries("bp", ctx);
+    expect([trends.at(-1)!.day, chart.values.at(-1)]).toEqual([TODAY, page.value.value]);
+    // The 30 days around the cuff reading still leave the estimates out.
+    expect(trends.filter((p) => p.day >= addDays(TODAY, -59) && p.day <= addDays(TODAY, -30)).map((p) => p.value)).toEqual([140]);
+
+    // A range with both keeps the cuff's reading alone, and a month of estimates isn't compared with a month of the cuff's.
+    expect([page.ranges.m.prior, page.pair!.ranges.m.prior]).toEqual([null, null]);
+    expect(page.ranges["6m"]).toMatchObject({ average: 140, low: { value: 140 }, withData: 1 });
+    expect(page.pair!.ranges["6m"].average).toBe(90);
+    expect(page.sections).toEqual([]); // no "unusual" cuff reading among the estimates
+    expect(periods.map((p) => [p.range, Math.round(p.average.value!), p.prior && Math.round(p.prior)])).toEqual([["w", 114, 114], ["m", 114, null], ["6m", 140, null], ["1y", 140, null]]);
+    // The coach is told so: the month before isn't empty, and neither are the estimated days beside the cuff's reading.
+    const coach = async (back: number, end = TODAY) => {
+      const { average, observedDays, previous, points } = await trendDigest(ctx, "bp", addDays(TODAY, -back), end);
+      return [Math.round(average.value!), observedDays, previous.average.value, previous.otherKind, points.at(-1)!.value, points.at(-1)!.estimated];
+    };
+    expect([await coach(29), await coach(89)]).toEqual([[114, 30, null, true, 116, true], [140, 1, null, undefined, null, true]]);
+    expect(await coach(69, addDays(TODAY, -60))).toEqual([114, 10, null, undefined, 116, true]); // truly nothing before
+
+    // The card's 30 days: the last day with the cuff reading still in them, and the day after. Both have it in the 30 days before.
+    for (const [back, n] of [[16, 1], [15, 30]]) {
+      const day = addDays(TODAY, -back);
+      const card = (await getBloodPressureSummary(day, ctx)).history.filter((p) => p.systolic !== null).length;
+      const vm = await getMetricDetail("bp", day, ctx);
+      expect([card, vm.ranges.m.withData, vm.average], day).toEqual([n, n, 140]);
+    }
+  });
+
   it("falls back to them for a person without a cuff", async () => {
     const store = new MemoryStore();
     await store.upsertBloodPressure([estimate("w-0", "2026-05-14", "09:00:00", 112, 70), estimate("w-1", "2026-05-15", "09:00:00", 116, 74)]);
     const s = await getBloodPressureSummary("2026-05-15", await makeCtx(store));
     expect(s.latest.value).toMatchObject({ id: "w-1", estimated: true });
-    expect(s.baseline).toMatchObject({ avgSystolic: 112 });
+    expect(s.history.slice(-2).map((p) => p.systolic)).toEqual([112, 116]);
   });
 });

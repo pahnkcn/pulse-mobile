@@ -88,7 +88,8 @@ export const zoneSum = (from: number, to: number) => (r: DayRow) => {
   return xs.every(finite) ? xs.reduce((a, b) => a + b, 0) : null;
 };
 const zoneSeries = (from: number, to: number) => Array.from({ length: to - from }, (_, k) => ({ key: `z${from + k + 1}`, label: `Zone ${from + k + 1}` }));
-export const worn = (r: DayRow) => (r.s1?.hrCount ?? 0) > 0;
+/** The band or the phone recorded something: without a workout, a day of zero minutes and not a gap. */
+export const recorded = (r: DayRow) => (r.s1?.hrCount ?? 0) > 0 || finite(r.metrics?.steps);
 /** The night's need: the plan made the evening before, else the baseline need (as the Sleep page reads it). */
 const needMin = (r: DayRow, x: Ctx) => {
   if (!r.sleep) return null;
@@ -252,7 +253,7 @@ export const TREND_VIEW = {
   },
   strength: {
     group: "strain", get label() { return i18n.t("trends:viewLabel.strength"); }, get short() { return i18n.t("trends:viewShort.strength"); }, format: "duration", direction: "up", colorBy: "single", chart: "bars", agg: "weekly",
-    pick: (r, x) => (worn(r) || x.strength.has(r.day) ? (x.strength.get(r.day)?.min ?? 0) : null), partBreakdown: "strength", partialToday: true,
+    pick: (r, x) => x.strength.get(r.day)?.min ?? (recorded(r) ? 0 : null), partBreakdown: "strength", partialToday: true,
     get actions() { return { goal: i18n.t("trends:viewGoal.strength") }; },
     get about() { return { body: [
       i18n.t("trends:aboutBody.strength1"),

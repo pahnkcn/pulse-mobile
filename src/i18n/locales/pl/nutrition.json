@@ -197,8 +197,8 @@
   },
   "basis": {
     "proteinWeight": "{{perUnit}} g na {{unit}} przy {{weight}} {{unit}}",
-    "proteinHeight": "{{perKg}} g na kg zdrowej wagi dla wzrostu {{cm}} cm ({{kg}} kg). Zapisz swoją wagę, żeby użyć własnej.",
-    "proteinDefault": "Typowy cel dla dorosłego. Zapisz swoją wagę, żeby dostać swój: {{perKg}} g na kg.",
+    "proteinHeight": "{{perUnit}} g na {{unit}} zdrowej wagi dla wzrostu {{height}} ({{weight}} {{unit}}). Zapisz swoją wagę, żeby użyć własnej.",
+    "proteinDefault": "Typowy cel dla dorosłego. Zapisz swoją wagę, żeby dostać swój: {{perUnit}} g na {{unit}}.",
     "kcalBurn_one": "To, co spalasz dziennie, średnio z {{count}} dnia",
     "kcalBurn_few": "To, co spalasz dziennie, średnio z {{count}} dni",
     "kcalBurn_many": "To, co spalasz dziennie, średnio z {{count}} dni",

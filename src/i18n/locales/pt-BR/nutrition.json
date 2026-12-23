@@ -194,8 +194,8 @@
   },
   "basis": {
     "proteinWeight": "{{perUnit}} g por {{unit}} com {{weight}} {{unit}}",
-    "proteinHeight": "{{perKg}} g por kg de um peso saudável para {{cm}} cm ({{kg}} kg). Registre seu peso para usar o seu.",
-    "proteinDefault": "Uma meta típica para adultos. Registre seu peso para ter a sua: {{perKg}} g por kg.",
+    "proteinHeight": "{{perUnit}} g por {{unit}} de um peso saudável para {{height}} ({{weight}} {{unit}}). Registre seu peso para usar o seu.",
+    "proteinDefault": "Uma meta típica para adultos. Registre seu peso para ter a sua: {{perUnit}} g por {{unit}}.",
     "kcalBurn_one": "O que você queimou por dia, em média, em {{count}} dia",
     "kcalBurn_many": "O que você queimou por dia, em média, em {{count}} dias",
     "kcalBurn_other": "O que você queimou por dia, em média, em {{count}} dias",

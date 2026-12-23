@@ -354,12 +354,6 @@
     "earlyWorkout": "Wczesny trening",
     "consistentWake": "Stała pora budzenia"
   },
-  "stage": {
-    "awake": "Czuwanie",
-    "rem": "REM",
-    "light": "Płytki",
-    "deep": "Głęboki"
-  },
   "bloodPressure": {
     "detail": "Szczegóły",
     "systolic": "Skurczowe",

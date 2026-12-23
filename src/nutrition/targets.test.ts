@@ -1,6 +1,7 @@
 // The nutrition targets: protein at 1.6 g per kg of the latest weight (a healthy weight for the height, else 100 g,
 // without one), calories at the average burn (2,000 without it), fat and carbs from those, and the person's own numbers.
 import { describe, expect, it } from "vitest";
+import { NBSP } from "@/lib/format";
 import { DEFAULT_DISPLAY, setDisplayPrefs } from "@/lib/units";
 import { calorieTarget, DEFAULT_KCAL, DEFAULT_PROTEIN_G, NO_CUSTOM, parseCustomTargets, parseTarget, progressOf, proteinTarget, resolveTargets, validateTarget } from "./targets";
 
@@ -16,8 +17,12 @@ describe("protein target", () => {
   it("falls back to a healthy weight for the height, then to 100 g", () => {
     const h = proteinTarget(null, 165);
     expect(h.value).toBe(Math.round(22 * 1.65 ** 2 * 1.6)); // 59.9 kg → 96 g
-    expect(h.basis).toContain("165 cm (60 kg)");
+    expect(h.basis).toBe(`1.6 g per kg of a healthy weight for 165${NBSP}cm (60 kg). Log your weight to use yours.`);
     expect(proteinTarget(null, null)).toMatchObject({ value: DEFAULT_PROTEIN_G, custom: false });
+    setDisplayPrefs({ units: "imperial", hours: 24 });
+    expect(proteinTarget(null, 165)).toMatchObject({ value: 96, basis: `0.73 g per lb of a healthy weight for 5′${NBSP}5″ (132 lb). Log your weight to use yours.` });
+    expect(proteinTarget(null, null).basis).toBe("A typical adult target. Log your weight for yours: 0.73 g per lb.");
+    setDisplayPrefs(DEFAULT_DISPLAY);
     // An implausible reading is no weight.
     expect(proteinTarget(4, null).value).toBe(DEFAULT_PROTEIN_G);
   });

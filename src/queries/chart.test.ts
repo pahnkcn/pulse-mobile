@@ -76,9 +76,13 @@ describe("getChartSeries", () => {
     const rows = await loadDays(ctx, energy.days[0], TODAY);
     expect(chartDef("energy")!.label).toBe("Energy Bank on waking");
     energy.days.forEach((d, i) => {
-      const bank = rows.get(d)?.energyBank;
-      expect(energy.values[i], d).toBe(bank && bank.value !== null ? bank.startLevel : null);
+      const row = rows.get(d);
+      const bank = row?.energyBank;
+      expect(energy.values[i], d).toBe(row?.sleep?.main && bank && bank.value !== null ? bank.startLevel : null);
     });
+    // The demo's night without the band: its bank ran on from the day before, and nobody woke up at that level.
+    expect(rows.get("2026-09-10")?.energyBank?.value).not.toBeNull();
+    expect(energy.values[energy.days.indexOf("2026-09-10")]).toBeNull();
     const vo2 = await getChartSeries("vo2max", ctx);
     const own = await loadDays(ctx, vo2.days[0], TODAY);
     vo2.days.forEach((d, i) => expect(vo2.values[i], d).toBe((own.get(d) && vo2Of(own.get(d)!)?.value) ?? null));

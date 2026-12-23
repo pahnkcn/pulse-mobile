@@ -350,12 +350,6 @@
     "earlyWorkout": "Early Workout",
     "consistentWake": "Consistent Wake Time"
   },
-  "stage": {
-    "awake": "Awake",
-    "rem": "REM",
-    "light": "Light",
-    "deep": "Deep"
-  },
   "bloodPressure": {
     "detail": "Detail",
     "systolic": "Systolic",

@@ -13,7 +13,7 @@ export type { Band, ChipTone, GoodDirection, Metric, MetricTag, ReasonCode, Slee
 export type ActivityKind = "run" | "ride" | "walk" | "strength" | "workout";
 
 /** `partial`: today's running total of a metric that accrues through the day (drawn faded, kept out of averages). */
-export type DayPoint = { day: string; value: number | null; provisional?: boolean; partial?: boolean };
+export type DayPoint = { day: string; value: number | null; provisional?: boolean; partial?: boolean; estimated?: boolean };
 /** 182 days ending on the selected day (the chart slices W / M / 6M). */
 export type Trend = {
   points: DayPoint[];

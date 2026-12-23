@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { setLocale } from "./locale";
-import { agoShort, DAY, FORMATS, dayLabel, dayPhrase, pillLabel, dialAriaLabel, durationWords, formatDay, formatValue, rangeLabel, unitLabel } from "./format";
+import { agoShort, DAY, FORMATS, dayLabel, dayPhrase, pillLabel, dialAriaLabel, durationWords, formatDay, formatValue, rangeLabel, statSentence, unitLabel } from "./format";
 
 describe("format", () => {
   it("shortens sync ages for the header", () => {
@@ -52,6 +52,16 @@ describe("format", () => {
     expect(dialAriaLabel({ variant: "recovery", label: "Recovery", value: null, reasonText: "Calibrating: 4 nights left" })).toBe(
       "Recovery unavailable: calibrating, 4 nights left",
     );
+  });
+});
+
+describe("statSentence", () => {
+  const steps = { label: "Steps", valueText: "3,200", averageText: "8,000" };
+  it("says how a value compares only where the screen draws an arrow", () => {
+    expect(statSentence({ ...steps, dir: "down", tone: "bad" })).toMatch(/^Steps 3,200, below your 30-day average of 8,000/);
+    expect(statSentence({ ...steps, dir: "flat", tone: "neutral" })).toBe("Steps 3,200, in line with your 30-day average of 8,000");
+    expect(statSentence(steps)).toBe("Steps 3,200, 30-day average 8,000");
+    expect(statSentence({ ...steps, averageText: undefined })).toBe("Steps 3,200");
   });
 });
 

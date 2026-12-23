@@ -7,7 +7,7 @@ import { addDays, localMinutes } from "@/lib/time";
 import { trendHref } from "@/lib/url";
 import { activityKind, against, type DayRow, exercisesBetween, type ExerciseRow, finite, fromReason, loadDays, meanSd, ms, ok, priorStats, type QueryCtx, sleepMetric, todayOf, activityStrainOf, dayStrainOf } from "./common";
 import { contributors } from "./recovery";
-import { nightHrOf } from "./sleep";
+import { nightHrOf, stageRows } from "./sleep";
 import type { KeyStat, Metric, SleepVM } from "./types";
 
 // ── Recovery ────────────────────────────────────────────────────────────────
@@ -65,8 +65,8 @@ function behaviors(rows: Map<string, DayRow>, exs: ExerciseRow[], day: string, t
     days.push({
       day: d,
       holds: {
-        ...(finite(perf) && { sleep86: perf >= 86 }),
-        ...(strain != null && { strain7: strain >= 33 }),
+        ...(finite(perf) && { sleep86: Math.round(perf) >= 86 }),
+        ...(strain != null && { strain7: Math.round(strain) >= 33 }),
         ...((workouts.length || worn) && { earlyWorkout: workouts.some((e) => localMinutes(e.startTs, tz) < 8 * 60) }),
         ...(w !== null && usual.length >= 7 && { consistentWake: Math.abs(w - usual[Math.floor(usual.length / 2)]) <= 30 }),
       },
@@ -135,14 +135,6 @@ export async function getSleepExtras(day: string, ctx: QueryCtx, stages: SleepVM
 
 // ── Naps ────────────────────────────────────────────────────────────────────
 
-type Stage = "awake" | "rem" | "light" | "deep";
-const STAGE_ROWS: { stage: Stage; label: string; typical: [number, number] }[] = [
-  { stage: "awake", typical: [5, 10], get label() { return i18n.t("health:stage.awake"); } },
-  { stage: "rem", typical: [20, 25], get label() { return i18n.t("health:stage.rem"); } },
-  { stage: "light", typical: [45, 55], get label() { return i18n.t("health:stage.light"); } },
-  { stage: "deep", typical: [13, 23], get label() { return i18n.t("health:stage.deep"); } },
-];
-
 export type NapVM = { id: string; day: string; start: number; end: number; hours: SleepVM["hours"]; stages: SleepVM["stages"]; hr: SleepVM["nightHr"] };
 
 /** A nap's own detail: time asleep, stages when Fitbit staged it, and heart rate across it. Null for an unknown id or a main sleep. */
@@ -152,11 +144,7 @@ export async function getNap(id: string, ctx: QueryCtx): Promise<NapVM | null> {
   if (!n || n.isMain) return null;
   const [segs, hr] = await Promise.all([n.stagesStatus === "SUCCEEDED" ? ctx.store.segmentsFor([n.id]) : Promise.resolve([]), nightHrOf(ctx, n.startTs, n.endTs)]);
   const segments = segs.sort((a, b) => a.startTs - b.startTs).map((g) => ({ stage: g.stage, start: ms(g.startTs), end: ms(g.endTs) }));
-  const minutes: Record<Stage, number> = { awake: n.awakeMin ?? 0, rem: n.remMin ?? 0, light: n.lightMin ?? 0, deep: n.deepMin ?? 0 };
-  const total = minutes.awake + minutes.rem + minutes.light + minutes.deep;
-  const stages: SleepVM["stages"] = segments.length
-    ? ok({ bed: ms(n.startTs), wake: ms(n.endTs), segments, rows: STAGE_ROWS.map((r) => ({ ...r, minutes: minutes[r.stage], pct: total > 0 ? (minutes[r.stage] / total) * 100 : 0 })) })
-    : null;
+  const stages: SleepVM["stages"] = segments.length ? ok({ bed: ms(n.startTs), wake: ms(n.endTs), segments, rows: stageRows(n) }) : null;
   const asleepMin = n.asleepMin ?? Math.round((n.endTs - n.startTs) / 60);
   return { id: n.id, day: n.day, start: ms(n.startTs), end: ms(n.endTs), hours: ok({ asleepMin, average: null }), stages, hr };
 }

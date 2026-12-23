@@ -1,6 +1,6 @@
 # Phase 01: การแสดงผลที่เทียบผิดคู่ ผิดหน่วย หรือสีไม่ตรงกับตัวเลข
 
-วันที่: 2026-12-21 สถานะ: เป็นแผน ยังไม่ได้แก้โค้ดในแอป (โค้ดในไฟล์นี้ลองแก้ในสำเนา repo ที่ commit `9675776` แล้ว)
+วันที่: 2026-12-21 สถานะ: ลงโค้ดแล้ว 2026-12-22 ใน [pahnkcn/pulse-mobile#7](https://github.com/pahnkcn/pulse-mobile/pull/7) (โค้ดในไฟล์นี้คือแผนตั้งต้นจาก commit `9675776` ถ้าต่างจากใน repo ให้ยึดใน repo)
 
 | หัวข้อ | รายละเอียด |
 |---|---|
@@ -499,7 +499,7 @@ const NO_TARGETS: OwnTargets = { steps: null, azmWeek: null, protein: null };
     const met = (d: string) => (s.raw(d) ?? 0) >= target;
 ```
 
-`weekly` ใช้ `s.own.azmWeek ?? WEEKLY_TARGET` ทั้ง `target` และจำนวนสัปดาห์ที่ถึงเป้า ชนิดของ section `goal` เพิ่ม `own: boolean` เพื่อให้ `sections.tsx:41` เลือกข้อความอธิบาย (เป้าของผู้ใช้หรือค่าอ้างอิงจากงานวิจัย)
+`weekly` ของ Active Zone Minutes ใช้ `s.own.azmWeek ?? WEEKLY_TARGET` ทั้ง `target` และจำนวนสัปดาห์ที่ถึงเป้า ส่วน Active minutes ใช้ `WEEKLY_TARGET` เสมอ เพราะเป็นคนละหน่วย ชนิดของ section `goal` เพิ่ม `own: boolean` เพื่อให้ `sections.tsx:41` เลือกข้อความอธิบาย (เป้าของผู้ใช้หรือค่าอ้างอิงจากงานวิจัย)
 
 แถวนาทีโซนอ่านจากโซนชีพจรที่ pipeline คิดไว้แล้ว (`zoneSum` จาก `./trendView`) ค่าจึงตรงกับหน้า Strain:
 

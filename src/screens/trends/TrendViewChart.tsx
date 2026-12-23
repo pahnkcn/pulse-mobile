@@ -3,13 +3,13 @@
 // ticks, rows) come from trendViewLayout.ts, once per data set; the plot below only maps them to pixels.
 import { i18n } from "@/i18n/config";
 import { Fragment, useMemo } from "react";
-import { Group, RoundedRect, DashPathEffect } from "@shopify/react-native-skia";
+import { Circle, Group, RoundedRect, DashPathEffect } from "@shopify/react-native-skia";
 import { Path } from "@/ui/charts/path";
 import { DATA_COLORS, deltaTone, partColor, recoveryColor, type GoodDirection } from "@/lib/bands";
 import { formatDay, formatValue, hmm } from "@/lib/format";
 import { byMonth } from "@/lib/trend";
 import { ChartFigure, ChartLabel, GridLines, HollowDot, Pill, PlotCanvas, wholeTick } from "@/ui/charts/ChartFrame";
-import { areaPath, bandCenters, barWidth, linePath, linearScale } from "@/ui/charts/geometry";
+import { areaPath, bandCenters, barWidth, linePath, linearScale, lonePoints } from "@/ui/charts/geometry";
 import { placeLabels, runs } from "@/ui/charts/labels";
 import { FadeFill } from "@/ui/charts/paint";
 import type { Palette } from "@/ui/palette";
@@ -119,7 +119,8 @@ function Plot({ p, m, width, height }: { p: TrendViewChartProps; m: Model; width
             const color = css(partColor(s.key));
             return (
               <Group key={s.key}>
-                <Path path={draws.pair![k]} style="stroke" strokeWidth={m.faint ? 1.5 : 2} strokeCap="round" strokeJoin="round" color={color} />
+                <Path path={draws.pair![k].line} style="stroke" strokeWidth={m.faint ? 1.5 : 2} strokeCap="round" strokeJoin="round" color={color} />
+                {draws.pair![k].lone.map((q) => <Circle key={q.x} cx={q.x} cy={q.y} r={2.5} color={color} />)}
                 {rows.map((r, i) => (r.parts?.[s.key] == null || m.faint || (p.range === "m" && i !== m.last) ? null : <HollowDot key={r.key} x={xs[i]} y={y(r.parts[s.key])} r={4.5} stroke={color} strokeWidth={2} />))}
               </Group>
             );
@@ -136,6 +137,7 @@ function Plot({ p, m, width, height }: { p: TrendViewChartProps; m: Model; width
           <>
             {!m.faint && <FadeFill path={draws.area} color={single} y0={draws.top} y1={y1} from={0.22} to={0} />}
             <Path path={draws.line} style="stroke" strokeWidth={m.faint ? 1.5 : 2} strokeCap="round" strokeJoin="round" color={strokeSingle} />
+            {draws.lone.map((q) => <Circle key={q.x} cx={q.x} cy={q.y} r={2.5} color={strokeSingle} />)}
             {!m.faint && rows.map((r, i) => (r.value === null || (p.range === "m" && i !== m.last) ? null : <HollowDot key={r.key} x={xs[i]} y={y(r.value)} r={4.5} stroke={single} strokeWidth={2} />))}
           </>
         ) : asStack ? (
@@ -244,9 +246,13 @@ function geometry(m: Model, chart: TrendViewChartProps["chart"], segments: Trend
   const daily = pointsOf((i) => rows[i].value);
   const draws = {
     line: linePath(daily, "linear"),
+    lone: lonePoints(daily),
     area: areaPath(daily, y1, "linear"),
     top: Math.min(y1, ...rows.flatMap((r) => (r.value === null ? [] : [y(r.value)]))),
-    pair: pair?.map((s) => linePath(pointsOf((i) => rows[i].parts?.[s.key]), "linear")),
+    pair: pair?.map((s) => {
+      const points = pointsOf((i) => rows[i].parts?.[s.key]);
+      return { line: linePath(points, "linear"), lone: lonePoints(points) };
+    }),
   };
   // A month spans the columns inside it; categories are the bars' `from` days.
   const segs = (m.months ? (segments ?? []) : []).flatMap((s) => {

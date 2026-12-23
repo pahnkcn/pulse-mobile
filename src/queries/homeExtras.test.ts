@@ -2,13 +2,14 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { MemoryStore } from "@/data/memory";
 import { seedDemo } from "@/data/seed";
-import type { Profile } from "@/data/types";
+import { emptyMetrics, type Profile } from "@/data/types";
 import { GOOD_DIRECTION } from "@/lib/bands";
 import { addDays } from "@/lib/time";
 import { weekWorth } from "@/lib/trend";
 import { runPipeline } from "@/pipeline";
 import { loadDays } from "./common";
 import type { QueryCtx } from "./ctx";
+import { getHome } from "./home";
 import { getHomeDashboard } from "./homeExtras";
 import { trendMetric } from "./trends";
 import { getTrendView, zoneSum } from "./trendView";
@@ -70,5 +71,29 @@ describe("My Dashboard", () => {
     const s = await row(YESTERDAY, "zones13", { ...ctx, store: thin });
     expect(s.metric.value).toBeGreaterThan(0);
     expect(s.direction).toBe("none");
+  });
+
+  it("counts a phone-only person's days without a workout into a week of strength, and draws no arrow on today's steps", async () => {
+    // Steps and no band: an hour of strength every Monday, Wednesday and Friday for 200 days.
+    const store = new MemoryStore();
+    const days = Array.from({ length: 200 }, (_, k) => addDays(TODAY, -k));
+    await store.upsertMetrics(days.map((day) => ({ ...emptyMetrics(day), steps: 7000 })));
+    await store.upsertExercises(
+      days.filter((day) => [1, 3, 5].includes(new Date(day).getUTCDay())).map((day) => {
+        const startTs = Date.parse(`${day}T18:00:00+05:30`) / 1000;
+        return { id: day, day, startTs, endTs: startTs + 3600, type: "STRENGTH_TRAINING", name: "Strength", calories: null, distanceM: null };
+      }),
+    );
+    await runPipeline(store, PROFILE, { today: TODAY });
+    const phone = { ...ctx, store };
+    const home = await row(YESTERDAY, "strength", phone);
+    expect([home.metric.value, home.average]).toEqual([180, 180]);
+    for (const range of ["m", "6m"] as const) {
+      const { value } = await getTrendView("strength", YESTERDAY, range, 0, phone);
+      expect(Math.abs(value! - 180), range).toBeLessThan(15);
+    }
+    // The phone's own tiles: today's steps are still being counted.
+    expect((await getHome(TODAY, phone)).phone!.map((s) => s.direction)).toEqual(["none"]);
+    expect((await getHome(YESTERDAY, phone)).phone!.map((s) => s.direction)).toEqual(["up"]);
   });
 });

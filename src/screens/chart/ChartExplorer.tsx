@@ -208,13 +208,16 @@ export default function ChartExplorer() {
       days = dailyVm.days;
       end = Math.max(0, days.indexOf(d) >= 0 ? days.indexOf(d) : days.length - 1);
       extent = extentOf("daily", primary);
-      if (cmp && cmpDailyVm)
+      if (cmp && cmpDailyVm) {
+        const flags = (on: boolean[]) => alignDaily(dailyVm, { ...cmpDailyVm, values: on.map((p) => (p ? 1 : null)) }).map((x) => x === 1);
         compare = {
           ...dailySeries(cmp, cmpDailyVm),
           xs: primary.xs,
           ys: alignDaily(dailyVm, cmpDailyVm),
-          partial: alignDaily(dailyVm, { ...cmpDailyVm, values: cmpDailyVm.partial.map((p) => (p ? 1 : null)) }).map((x) => x === 1),
+          partial: flags(cmpDailyVm.partial),
+          ...(cmpDailyVm.estimated && { estimated: flags(cmpDailyVm.estimated) }),
         };
+      }
     } else if (mode === "day" && dayVm && view) {
       primary = daySeries(dayVm, title, unit, format);
       extent = extentOf("day", primary, dayVm.from, dayVm.to);
@@ -282,7 +285,7 @@ export default function ChartExplorer() {
     const y2Labels = domain2 && model.compare ? domain2.ticks.map(tickText(model.compare.format)) : [];
     // Each point against the normal range, else the goal, else the window's average (a day view's own note first).
     const basis = { baseline: model.baseline, goal: model.goal && model.personalGoal && !model.baseline ? model.goal.y : null, average: stats.avg };
-    const notes = model.primary.ys.map((y, i) => (model.primary.partial?.[i] ? i18n.t("trends:soFarToday") : (model.viewNotes?.[i] ?? noteFor(y, format, unit, basis))));
+    const notes = model.primary.ys.map((y, i) => (model.primary.partial?.[i] ? i18n.t("trends:soFarToday") : model.primary.estimated?.[i] ? i18n.t("health:bloodPressure.estimate") : (model.viewNotes?.[i] ?? noteFor(y, format, unit, basis))));
     return { from, to, domain, domain2, stats, running, cStats, yLabels, y2Labels, notes };
   }, [model, v?.start, v?.span, format, unit]); // eslint-disable-line react-hooks/exhaustive-deps
   const readout = React.useMemo(() => (model && axes ? { dates: model.dates, values: model.values, compares: model.compares, notes: axes.notes, colors: model.colors, compareColors: model.compareColors } : null), [model, axes]);

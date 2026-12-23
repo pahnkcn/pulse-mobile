@@ -191,8 +191,8 @@
   },
   "basis": {
     "proteinWeight": "{{perUnit}} g pro {{unit}} bei {{weight}} {{unit}}",
-    "proteinHeight": "{{perKg}} g pro kg eines gesunden Gewichts für {{cm}} cm ({{kg}} kg). Trage dein Gewicht ein, um deins zu nutzen.",
-    "proteinDefault": "Ein typisches Ziel für Erwachsene. Trage dein Gewicht ein, um deins zu bekommen: {{perKg}} g pro kg.",
+    "proteinHeight": "{{perUnit}} g pro {{unit}} eines gesunden Gewichts für {{height}} ({{weight}} {{unit}}). Trage dein Gewicht ein, um deins zu nutzen.",
+    "proteinDefault": "Ein typisches Ziel für Erwachsene. Trage dein Gewicht ein, um deins zu bekommen: {{perUnit}} g pro {{unit}}.",
     "kcalBurn_one": "Was du pro Tag im Schnitt verbrannt hast, über {{count}} Tag",
     "kcalBurn_other": "Was du pro Tag im Schnitt verbrannt hast, über {{count}} Tage",
     "kcalDefault": "Der übliche Referenzwert auf Lebensmitteletiketten, bis Pulse ein paar Tage deines Kalorienverbrauchs hat",

@@ -4,6 +4,7 @@ import { MemoryStore } from "@/data/memory";
 import { seedDemo } from "@/data/seed";
 import type { Profile } from "@/data/types";
 import { addDays } from "@/lib/time";
+import { weekWorth } from "@/lib/trend";
 import { runPipeline } from "@/pipeline";
 import { loadDays } from "./common";
 import type { QueryCtx } from "./ctx";
@@ -102,6 +103,15 @@ describe("getTrendView", () => {
     expect(mixed.prior).toBeNull();
     expect(mixed.change).toBeNull();
   }, 60_000);
+
+  it("an average week leaves today's unfinished minutes out of its total and its breakdown", async () => {
+    const startTs = Date.parse(`${TODAY}T09:00:00+05:30`) / 1000;
+    await ctx.store.upsertExercises([{ id: "today", day: TODAY, startTs, endTs: startTs + 3600, type: "STRENGTH_TRAINING", name: "Strength", calories: null, distanceM: null }]);
+    const zones = await getTrendView("zones13", TODAY, "m", 0, ctx);
+    const past = await loadDays(ctx, zones.from, addDays(TODAY, -1));
+    expect(zones.value).toBeCloseTo(weekWorth([...past.values()].map(zoneSum(0, 3)))!, 6);
+    for (const vm of [zones, await getTrendView("strength", TODAY, "m", 0, ctx)]) expect(vm.breakdown!.items.reduce((a, i) => a + i.value, 0), vm.key).toBeCloseTo(vm.value!, 6);
+  });
 
   it("breakdown days add up to the days with a value", async () => {
     const vm = await getTrendView("consistency", dayAt(150), "m", 0, ctx);
