@@ -11,7 +11,8 @@ import { report } from "@/lib/telemetry";
 import { androidClient, googleAuthAvailable } from "../../modules/pulse-google";
 
 export const GOOGLE_KEY = "pulse.google";
-export type GoogleStatus = { connected: boolean; lastFetchedAt: number | null; problem: GoogleProblem | null; counts: { ecg: number; irn: number } | null };
+/** `counts`: the last fetch's; `hrv` is absent on one stored before Pulse read HRV. */
+export type GoogleStatus = { connected: boolean; lastFetchedAt: number | null; problem: GoogleProblem | null; counts: { ecg: number; irn: number; hrv?: number } | null };
 const EMPTY: GoogleStatus = { connected: false, lastFetchedAt: null, problem: null, counts: null };
 
 let status: GoogleStatus = EMPTY;
@@ -63,7 +64,7 @@ function fetchNow(store: Store, timeZone: string, interactive: boolean, first: b
     const r = await syncGoogleHealth(store, googleDeps(), { interactive, timeZone, lastFetchedAt: first ? null : status.lastFetchedAt, checkIdentity: first });
     if (r.ok) {
       if (r.rejected) void report("google.ecg.rejected", { count: r.rejected });
-      await set({ connected: true, lastFetchedAt: Math.floor(Date.now() / 1000), problem: null, counts: { ecg: r.ecg, irn: r.irn } });
+      await set({ connected: true, lastFetchedAt: Math.floor(Date.now() / 1000), problem: null, counts: { ecg: r.ecg, irn: r.irn, hrv: r.hrv } });
     } else {
       reportProblem(r);
       // A connected one keeps its records and shows the problem. A first connection that failed stays disconnected and
@@ -97,12 +98,11 @@ export async function syncGoogleNow(store: Store, timeZone: string): Promise<Goo
   return fetchNow(store, timeZone, true, false);
 }
 
-/** After a foreground sync: quietly, only while connected; true when records came in. */
-export async function refreshGoogle(store: Store, timeZone: string): Promise<boolean> {
+/** After a foreground sync: quietly, only while connected; null when nothing was fetched. */
+export async function refreshGoogle(store: Store, timeZone: string): Promise<GoogleSyncResult | null> {
   await loaded;
-  if (!status.connected || !googleAuthAvailable()) return false;
-  const r = await fetchNow(store, timeZone, false, false);
-  return !!r?.ok && r.ecg + r.irn > 0;
+  if (!status.connected || !googleAuthAvailable()) return null;
+  return fetchNow(store, timeZone, false, false);
 }
 
 /**

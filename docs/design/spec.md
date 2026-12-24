@@ -2784,13 +2784,14 @@ No PWA design; built from the kit. Logic in `src/queries/strength.ts` and `docs/
 - **Health hub.** In `HealthExtras.tsx`, once sets are logged: a **Strength** card (the last 28 days, the muscles still recovering) to the page.
 - **Muscle map.** Pulse's own drawing (`src/screens/strength/MuscleMap.tsx`): rounded shapes on an abstract front and back figure; a screen reader hears the summary line instead.
 
-### 7.33 Google Health: ECG and irregular rhythm (phone only)
+### 7.33 Google Health: ECG, irregular rhythm and missing HRV (phone only)
 
 No PWA design; built from the kit. Logic in `src/google`, `src/state/google.ts`, `src/queries/heartRhythmExtras.ts` and `docs/google-health-api.md`. Copy in the English-only `googleHealth` namespace.
 
 - **Settings › Data source.** A second card, **Google Health**, under the data source: what it reads (semibold), the state line (Not connected, Connecting…, Fetched 5 min ago; warning colour with a problem), the intro while not connected, the last fetch's counts, the problem's sentence (with **Open Google Health sign-up**, secondary sm, when the account has no profile), then **Connect** (primary) or **Fetch now** (secondary) and **Disconnect** (outline) side by side, the wellness line, and, while not connected with records on the phone, a ruled row "Remove Google Health records" with a Remove button. Disconnect and Remove confirm in the settings dialog. A build without the module says so instead of the buttons.
 - **ECG reading** (`/ecg?id=`): after the explanation, the trace (rows of 5 seconds, a 0.2 s × 0.5 mV grid in a faint recovery red, the trace in foreground at 1.25 px) and its note, or "This reading came without its trace"; then "That day" (the reading's average beside the resting HR, then rows for resting HR, Recovery, HRV with its reading against the usual, Stress, sleep, the day before's journal; only those known); the disclaimer last.
 - **Heart rhythm card.** The irregular rhythm row is a button with a chevron once there is a notification, opening `/irn`.
+- **A night's HRV from Google Health** has no mark of its own: it is the figure the Google Health app shows, and reads like any other night.
 - **Irregular rhythm notifications** (`/irn`, `TaskPage`): the intro, a card per notification newest first (its day, the number of alert windows, each window's times and bpm range with a 40 px sparkline of the beat-by-beat rate, then "That day"), the disclaimer. Without notifications, the empty state says where they come from.
 
 ### 7.34 Timeline (phone only)

@@ -1,7 +1,8 @@
-// Google Health API data points to Pulse's health records (src/data/types.ts HealthRecord): ECG readings and
-// irregular-rhythm notifications. Pure: no I/O. A point without a usable time is dropped and counted.
+// Google Health API data points to Pulse's health records (src/data/types.ts HealthRecord): ECG readings,
+// irregular-rhythm notifications and nights' HRV. Pure: no I/O. A point without a usable time or date is dropped and
+// counted.
 import type { HealthRecord } from "@/data/types";
-import { localDay } from "@/lib/time";
+import { localDay, localMidnight } from "@/lib/time";
 import { encodeWaveform } from "./waveform";
 
 type Interval = { startTime?: string; endTime?: string };
@@ -23,6 +24,10 @@ export type IrnPoint = {
     interval?: Interval;
     alertWindows?: { startTime?: string; endTime?: string; positive?: boolean; heartBeats?: { physicalTime?: string; beatsPerMinute?: number | string }[] }[];
   };
+};
+
+export type HrvPoint = {
+  dailyHeartRateVariability?: { date?: { year?: number; month?: number; day?: number }; averageHeartRateVariabilityMilliseconds?: number };
 };
 
 /** Electrocardiogram.ResultClassification, as Pulse keys it (queries/health.ts ECG_RESULT). */
@@ -108,5 +113,32 @@ export function mapIrn(points: readonly unknown[], timeZone: string): Mapped {
     const endTs = sec(n.interval?.endTime) ?? (windows.length ? Math.max(...windows.map((w) => w.end)) : ts);
     rows.push({ id: `irn:${idOf(p.name) ?? ts}`, kind: "irn", ts, day: localDay(ts, timeZone), data: { alertWindows: windows, endTs } });
   }
+  return { rows, rejected };
+}
+
+/**
+ * `daily-heart-rate-variability`: one record a day, 0.1 ms as the import keeps Health Connect's. Two watches can each give
+ * a day a point; their mean is kept, as the import does with several readings in one night. The average is optional in the
+ * API: a day that carries only its other figures has no HRV to keep, and isn't counted as dropped.
+ */
+export function mapDailyHrv(points: readonly unknown[], timeZone: string): Mapped {
+  const byDay = new Map<string, number[]>();
+  let rejected = 0;
+  for (const p of points as HrvPoint[]) {
+    const h = p?.dailyHeartRateVariability;
+    const { year, month, day } = h?.date ?? {};
+    if (!h || !year || !month || !day) {
+      rejected += 1;
+      continue;
+    }
+    const ms = num(h.averageHeartRateVariabilityMilliseconds);
+    if (ms === null || ms <= 0) continue;
+    const key = [String(year).padStart(4, "0"), String(month).padStart(2, "0"), String(day).padStart(2, "0")].join("-");
+    byDay.set(key, [...(byDay.get(key) ?? []), ms]);
+  }
+  const rows = [...byDay].map(([day, xs]): HealthRecord => {
+    const ms = xs.reduce((a, b) => a + b, 0) / xs.length;
+    return { id: `hrv:${day}`, kind: "hrv", ts: localMidnight(day, timeZone), day, data: { ms: Math.round(ms * 10) / 10 } };
+  });
   return { rows, rejected };
 }

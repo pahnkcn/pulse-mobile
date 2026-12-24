@@ -320,7 +320,7 @@ export async function cycleDigest(ctx: QueryCtx) {
 
 /** ECG readings and irregular-rhythm notifications (Google Health API), each with its day's numbers; never the trace. */
 export async function heartRhythmDigest(ctx: QueryCtx) {
-  const records = await ctx.store.healthRecords(ctx.today);
+  const records = (await ctx.store.healthRecords(ctx.today)).filter((r) => r.kind !== "hrv");
   if (!records.length) return { heartRhythm: null, reason: "not_connected_or_no_records" };
   const ecg = records.filter((r) => r.kind === "ecg").slice(0, 20);
   const contexts = await contextsOf(ctx, [...new Set(ecg.map((r) => r.day))]);

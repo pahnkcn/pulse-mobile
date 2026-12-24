@@ -21,7 +21,7 @@ vi.mock("@/google/sync", () => ({ syncGoogleHealth: fake.sync }));
 vi.mock("@/lib/telemetry", () => ({ report: fake.report }));
 
 const { connectGoogle, disconnectGoogle, forgetGoogleRecords, googleStatus, refreshGoogle } = await import("./google");
-const OK: GoogleSyncResult = { ok: true, ecg: 1, irn: 0, rejected: 0 };
+const OK: GoogleSyncResult = { ok: true, ecg: 1, irn: 0, hrv: 2, hrvChanged: true, rejected: 0 };
 const sinceOf = (call: number) => (fake.sync.mock.calls[call] as unknown[])[2];
 
 describe("Google Health around a clear", () => {
@@ -38,7 +38,7 @@ describe("Google Health around a clear", () => {
     expect(forgot).toBe(false);
     finish();
     await forgetting;
-    expect(await fetching).toBe(true);
+    expect(await fetching).toEqual(OK);
 
     fake.sync.mockResolvedValueOnce(OK);
     await refreshGoogle(new MemoryStore(), "UTC");
@@ -48,7 +48,7 @@ describe("Google Health around a clear", () => {
   it("fetches nothing more once disconnected", async () => {
     expect(await disconnectGoogle()).toEqual({ revoked: true });
     const calls = fake.sync.mock.calls.length;
-    expect(await refreshGoogle(new MemoryStore(), "UTC")).toBe(false);
+    expect(await refreshGoogle(new MemoryStore(), "UTC")).toBeNull();
     expect(fake.sync.mock.calls.length).toBe(calls);
     expect(JSON.parse(fake.storage.get("pulse.google")!)).toMatchObject({ connected: false, lastFetchedAt: null });
   });
@@ -64,7 +64,7 @@ describe("Google Health around a clear", () => {
     expect(googleStatus()).toMatchObject({ connected: false, problem: "cancelled" });
     expect(JSON.parse(fake.storage.get("pulse.google")!)).toMatchObject({ connected: false, problem: null });
     expect(fake.report).not.toHaveBeenCalled();
-    expect(await refreshGoogle(new MemoryStore(), "UTC")).toBe(false);
+    expect(await refreshGoogle(new MemoryStore(), "UTC")).toBeNull();
 
     fake.sync.mockResolvedValueOnce({ ok: false, problem: "setup", status: null, stage: "identity", authCode: "DEVELOPER" });
     await connectGoogle(new MemoryStore(), "UTC");
@@ -74,8 +74,8 @@ describe("Google Health around a clear", () => {
 
     fake.sync.mockResolvedValueOnce(OK);
     await connectGoogle(new MemoryStore(), "UTC");
-    expect(googleStatus()).toMatchObject({ connected: true, problem: null, counts: { ecg: 1, irn: 0 } });
-    expect(JSON.parse(fake.storage.get("pulse.google")!)).toMatchObject({ connected: true, problem: null, counts: { ecg: 1, irn: 0 } });
+    expect(googleStatus()).toMatchObject({ connected: true, problem: null, counts: { ecg: 1, irn: 0, hrv: 2 } });
+    expect(JSON.parse(fake.storage.get("pulse.google")!)).toMatchObject({ connected: true, problem: null, counts: { ecg: 1, irn: 0, hrv: 2 } });
   });
 
   it("drops a stale disconnected problem stored on disk when loading", async () => {

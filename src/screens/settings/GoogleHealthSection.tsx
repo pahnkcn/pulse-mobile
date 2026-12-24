@@ -1,13 +1,13 @@
-// Settings › Data source › Google Health: connect the Google Health API for ECG readings and irregular rhythm
-// notifications (Health Connect carries neither), fetch now, disconnect, remove the records, and what the owner's Google
-// Cloud project needs for this build. src/state/google.ts, docs/google-health-api.md.
+// Settings › Data source › Google Health: connect the Google Health API for ECG readings, irregular rhythm notifications
+// (Health Connect carries neither) and the HRV of nights Health Connect has none for, fetch now, disconnect, remove the
+// records, and what the owner's Google Cloud project needs for this build. src/state/google.ts, docs/google-health-api.md.
 import { useState } from "react";
 import { Linking, Share, View } from "react-native";
 import { Share2 } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { ago } from "@/lib/format";
 import { useScreen } from "@/screens/useScreen";
-import { appState, appStore, dataChanged } from "@/state/app";
+import { appState, appStore, dataChanged, googleFetched, rescoreHrv } from "@/state/app";
 import { connectGoogle, disconnectGoogle, googleAndroidClient, googleSupported, syncGoogleNow, useGoogleStatus } from "@/state/google";
 import { Button } from "@/ui/Button";
 import { cn } from "@/ui/cn";
@@ -35,8 +35,8 @@ export function GoogleHealthSection({ now }: { now: number }) {
     if (!r) return;
     if (r.ok) {
       haptic.success();
-      dataChanged();
-      toast.success(t("fetched", { count: r.ecg + r.irn }));
+      void googleFetched(r);
+      toast.success(t("fetched", { count: r.ecg + r.irn + r.hrv }));
     } else if (r.problem !== "cancelled") {
       haptic.error();
       toast.error(t(`problem.${r.problem}`));
@@ -55,7 +55,7 @@ export function GoogleHealthSection({ now }: { now: number }) {
         <Text className={cn(HINT, "tabular-nums", g.problem && "text-warning-text")}>{line}</Text>
       </View>
       {!g.connected && <Text className={cn(BODY, "mt-3")}>{t("intro")}</Text>}
-      {g.connected && !!g.counts && <Text className={cn(HINT, "mt-1")}>{t("counts", { ecg: g.counts.ecg, irn: g.counts.irn })}</Text>}
+      {g.connected && !!g.counts && <Text className={cn(HINT, "mt-1")}>{t("counts", { ecg: g.counts.ecg, irn: g.counts.irn, hrv: g.counts.hrv ?? 0 })}</Text>}
       {!!problem && (
         <View className="mt-3 gap-2">
           <Text className={BODY}>{problem}</Text>
@@ -132,7 +132,8 @@ export function GoogleHealthSection({ now }: { now: number }) {
             .then(() => {
               setPending(false);
               setAsking(null);
-              dataChanged();
+              // The nights whose HRV went with the records lose their Recovery.
+              void rescoreHrv();
               toast.success(t("removed"));
             });
         }}

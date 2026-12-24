@@ -370,6 +370,9 @@ describe("heart rhythm", () => {
   it("get_heart_rhythm reads fetched records without the trace", async () => {
     expect(await call((await blank()).get_heart_rhythm, {})).toEqual({ heartRhythm: null, reason: "not_connected_or_no_records" });
     const s = new MemoryStore();
+    // A night's HRV from the same source says nothing about the rhythm.
+    await s.upsertHealthRecords([{ id: `hrv:${TODAY}`, kind: "hrv", ts: NOW - 7200, day: TODAY, data: { ms: 214 } }]);
+    expect(await call(coachTools(await ctxFor(s)).get_heart_rhythm, {})).toEqual({ heartRhythm: null, reason: "not_connected_or_no_records" });
     await s.upsertHealthRecords([
       { id: "ecg:a", kind: "ecg", ts: NOW - 3600, day: TODAY, data: { result: "NORMAL_SINUS_RHYTHM", avgBpm: 64, hz: 250, scale: 1000, lead: 1, waveform: "AAABAA==" } },
       { id: "irn:n", kind: "irn", ts: NOW - 7200, day: TODAY, data: { alertWindows: [{ start: NOW - 7200, end: NOW - 6600, beats: [{ t: NOW - 7100, bpm: 90 }, { t: NOW - 7000, bpm: 120 }] }], endTs: NOW - 6600 } },

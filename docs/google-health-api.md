@@ -1,16 +1,20 @@
-# Google Health API: ECG and irregular rhythm
+# Google Health API: ECG, irregular rhythm and missing HRV
 
 Health Connect carries neither ECG readings nor irregular rhythm notifications (IRN), so the Health Monitor's heart-rhythm
-card had no source after the move to Health Connect (`docs/rewrite-plan.md`). Pulse now reads those two data types, and
-only those, from the Google Health API (v4) on the phone. Everything else still comes from Health Connect.
+card had no source after the move to Health Connect (`docs/rewrite-plan.md`). It does carry HRV, but only from 1 to 200 ms
+(see "HRV above 200 ms"), so a higher night never arrives. Pulse reads those two data types, and the HRV of the nights
+Health Connect has none for, from the Google Health API (v4) on the phone. Everything else still comes from Health Connect.
 
 - No server and no client secret: the token comes from Google Play services' Authorization API
   (`modules/pulse-google`), for the Android OAuth client registered in the owner's own Google Cloud project (a Personal
   mode project, below).
 - No refresh token exists on the phone, and the access token (one hour) is held in memory only
   (`src/google/auth.ts`). Once the owner has consented, Play services hands out a fresh token without a screen.
-- Read-only scopes: `googlehealth.ecg.readonly` and `googlehealth.irn.readonly`.
-- The records go to the Store's `health_records` (kinds `ecg` and `irn`), which a Health Connect re-import leaves alone.
+- Read-only scopes: `googlehealth.ecg.readonly`, `googlehealth.irn.readonly` and
+  `googlehealth.health_metrics_and_measurements.readonly`. The last is the narrowest that covers HRV, and Google's consent
+  screen names all health metrics and measurements for it; Pulse asks for the daily HRV only.
+- The records go to the Store's `health_records` (kinds `ecg`, `irn` and `hrv`), which a Health Connect re-import leaves
+  alone.
 
 ```mermaid
 flowchart LR
@@ -22,9 +26,28 @@ flowchart LR
   I -->|400 ACCOUNT_NOT_LINKED| L[Link a Google Health profile]
   E --> N[List irregular-rhythm-notification data points]
   N --> R[health_records upsert]
+  N --> Q{A night without HRV?}
+  Q -->|yes| H[List daily-heart-rate-variability for those nights]
+  H --> R
   F[Each foreground sync, while connected] -->|silent token| E
   R --> M[Health Monitor heart rhythm, ECG page with trace, /irn]
+  R -->|new HRV: rescore| V[Recovery and every screen that shows HRV]
 ```
+
+## HRV above 200 ms
+
+Health Connect validates a `HeartRateVariabilityRmssdRecord` at 1 to 200 ms, in the platform and in the Jetpack client, and
+refuses the rest. A night above that shows in the Google Health app, but the app has no way to pass it on: Pulse then had
+"No HRV last night" and no Recovery on the nights with the highest HRV, while their sleep, resting heart rate and
+respiratory rate arrived as always. Importing again or granting access again changes nothing.
+
+- Only nights with sleep and no HRV are asked for and kept. With none, the API isn't called for HRV.
+- `src/data/googleHrv.ts` lays the value over the day's row each time it is read. It never writes into the imported row, so
+  Health Connect's own value wins as soon as there is one, a re-import changes nothing, and it adds no day.
+- The night scores as if Health Connect had carried it (`src/pipeline/googleHrv.test.ts`). New or changed HRV rescores the
+  days (`googleFetched` in `src/state/app.ts`); so does removing the records.
+- Stress reads HRV samples with their times. The API's value is one figure for a night, without a time, so Stress leaves
+  that night's HRV out, as before.
 
 ## One-time setup by the owner
 
@@ -41,12 +64,16 @@ expiry of the grant. Another account gets `client_user_mismatch`.
    install (below), both shown in Settings › Data source › Google Health with Share. No client id goes into the code:
    Play services matches the app by package and signature.
 3. In the same project, enable the [Google Health API](https://console.cloud.google.com/apis/library/health.googleapis.com).
-   Data Access can list the scopes `https://www.googleapis.com/auth/googlehealth.ecg.readonly` and
-   `https://www.googleapis.com/auth/googlehealth.irn.readonly`.
+   Data Access can list the scopes `https://www.googleapis.com/auth/googlehealth.ecg.readonly`,
+   `https://www.googleapis.com/auth/googlehealth.irn.readonly` and
+   `https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.readonly`.
 4. Sign in to the Google Health app with the same Google account and create a Google Health profile, or migrate the
    legacy Fitbit account. Without a profile the API answers `400 FAILED_PRECONDITION` / `ACCOUNT_NOT_LINKED`, and
    Settings links to `https://fitbit.google.com/auth/signup`.
 5. In Pulse: Settings › Data source › Google Health › **Connect**, and choose the same account.
+
+A connection made before Pulse read HRV lacks its scope. The quiet fetches stop until it is granted: Settings says "Google
+needs your consent again", and **Fetch now** opens the consent screen once.
 
 Google holds a `(package name, SHA-1)` pair globally across **all** Google Cloud projects (not just your own). If you
 already registered that pair in an earlier project, delete the old Android client first. Because the pair is global, a
@@ -82,14 +109,20 @@ after consent: Pulse shows "Google needs your consent again" and **Fetch now** o
 
 ## What is fetched
 
-| | Request | Filter on later runs | Record `data` |
+| | Request | Filter (ECG and IRN: on later runs) | Record `data` |
 |---|---|---|---|
 | ECG | `GET /v4/users/me/dataTypes/electrocardiogram/dataPoints` | `electrocardiogram.interval.start_time >= "<RFC 3339>"` | `{ result, avgBpm, endTs?, hz?, scale?, lead?, waveform? }` |
 | IRN | `GET /v4/users/me/dataTypes/irregular-rhythm-notification/dataPoints` | `irregular_rhythm_notification.interval.civil_start_time >= "<YYYY-MM-DD>"` | `{ alertWindows: [{ start, end, beats: [{ t, bpm }] }], endTs }` |
+| HRV | `GET /v4/users/me/dataTypes/daily-heart-rate-variability/dataPoints` | `daily_heart_rate_variability.date >= "<first missing night>" AND daily_heart_rate_variability.date < "<day after the last>"` | `{ ms }` |
 
 - The first run reads the whole history. Later runs start 30 days before the last fetch, since the API has no change
-  feed and a reading can reach Google late. Pages follow `nextPageToken` (50 points a page, at most 40 pages). Records
-  are upserted by the data point's id, so a repeat changes nothing.
+  feed and a reading can reach Google late. Pages follow `nextPageToken` (50 points a page, 1,000 for HRV, at most
+  40 pages). Records are upserted by the data point's id, so a repeat changes nothing.
+- HRV: Connect and **Fetch now** look at every night Pulse has, the quiet fetch after a sync at those from 30 days before
+  the last fetch. The value is `averageHeartRateVariabilityMilliseconds`, the figure the Google Health app shows, kept to
+  0.1 ms under the id `hrv:<day>`. `date` is a `google.type.Date` (`{ year, month, day }`) without a time, so the record's
+  `ts` is that day's local midnight. It is the day the night ended: Google's docs don't say, but the nights checked on a
+  phone carried the same day and figure as the Google Health app. Two points on one day (two watches) are averaged.
 - If the API refuses a filter as invalid (400), the list is read once more without it. The IRN filter follows the
   documented civil-start pattern for session types; the reference doesn't name IRN in it.
 - `resultClassification` keeps Google's enum (`NORMAL_SINUS_RHYTHM`, `ATRIAL_FIBRILLATION`, `INCONCLUSIVE`,
@@ -98,7 +131,7 @@ after consent: Pulse shows "Google needs your consent again" and **Fetch now** o
 - `beatsPerMinuteAvg` is an int64 sent as a string. The trace (`waveformSamples`, integers; a sample /
   `millivoltsScalingFactor` is mV; lead I) is kept as little-endian Int16 in base64 (`src/google/waveform.ts`), about
   20 KB for 30 seconds at 250 Hz. A trace with a sample outside Int16 is dropped and the reading kept.
-- A data point without a usable start time is dropped and counted (`google.ecg.rejected`).
+- A data point without a usable start time or date is dropped and counted (`google.ecg.rejected`).
 - Records Google deletes stay in Pulse: the API has no deletion feed. Settings can remove all of them.
 
 ## Errors
@@ -109,7 +142,7 @@ after consent: Pulse shows "Google needs your consent again" and **Fetch now** o
 | Play services `DEVELOPER_ERROR` (10): no Android client for this package and SHA-1 | "Google doesn't know this build yet"; Settings shows the package name and SHA-1 to register |
 | 401 | Drops the token (`clearToken`), asks Play services for another (opening the consent screen on Connect or Fetch now; silent on background refreshes), retries once; then "consent again" |
 | 403 `SERVICE_DISABLED` ("has not been used in project … or it is disabled") | "The Google Health API is off in your Google Cloud project", with a link to enable it |
-| 403 `MISSING_OAUTH_SCOPE` (or 403 JSON without a reason) | "Allow both ECG and irregular rhythm on the consent screen" (drops the token so the next tap asks again); non-JSON or other 403 reasons report a fetch failure |
+| 403 `MISSING_OAUTH_SCOPE` (or 403 JSON without a reason) | "Allow all three on the consent screen" (drops the token so the next tap asks again); non-JSON or other 403 reasons report a fetch failure. HRV is asked for last, so ECG and IRN records already fetched are kept |
 | 403 "Could not mint UberMint from GaiaMint" | A legacy Fitbit account: treated as not linked |
 | 400 `FAILED_PRECONDITION` / `ACCOUNT_NOT_LINKED` | Not connected; Settings links to the Google Health sign-up |
 | 429 | Waits with full jitter (up to 1, 2 and 4 seconds) and retries three times |
@@ -134,6 +167,7 @@ until the owner removes them.
   sleep and the day before's journal (`src/queries/heartRhythmExtras.ts`).
 - `/irn` lists each notification's alert windows with the beat-by-beat rate and the same day context.
 - The coach reads both through `get_heart_rhythm`, never the trace.
+- A night's HRV from here shows like any other, on every screen that reads the day's HRV.
 
 Not built yet: drawing the alert windows over the day's heart-rate chart, monthly notification counts in Reports, and a
 fetch from the background task (the Authorization API needs an activity).
@@ -142,9 +176,11 @@ fetch from the background task (the Authorization API needs an activity).
 
 - Google Health API: [dataPoints.list](https://developers.google.com/health/reference/rest/v4/users.dataTypes.dataPoints/list),
   [data points](https://developers.google.com/health/reference/rest/v4/users.dataTypes.dataPoints),
-  [vitals](https://developers.google.com/health/data-types/vitals), [getIdentity](https://developers.google.com/health/reference/rest/v4/users/getIdentity),
+  [vitals](https://developers.google.com/health/data-types/vitals),
+  [discovery document](https://health.googleapis.com/$discovery/rest?version=v4) (field shapes, filters, scopes), [getIdentity](https://developers.google.com/health/reference/rest/v4/users/getIdentity),
   [errors](https://developers.google.com/health/reference/rest/v4/errors), [troubleshooting](https://developers.google.com/health/troubleshooting),
   [setup](https://developers.google.com/health/setup).
+- Health Connect: [HeartRateVariabilityRmssdRecord](https://developer.android.com/reference/android/health/connect/datatypes/HeartRateVariabilityRmssdRecord).
 - Android: [Authorize access to Google user data](https://developer.android.com/identity/authorization),
   [AuthorizationRequest.Builder](https://developers.google.com/android/reference/com/google/android/gms/auth/api/identity/AuthorizationRequest.Builder),
   [AuthorizationResult](https://developers.google.com/android/reference/com/google/android/gms/auth/api/identity/AuthorizationResult),

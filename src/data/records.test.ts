@@ -79,6 +79,16 @@ describe.each(STORES)("%s store", (_, open) => {
     expect((await store.healthRecords()).map((r) => r.id)).toEqual(["i1", "e1"]);
   });
 
+  it("reads one kind of health record, up to a day when asked", async ({ onTestFinished }) => {
+    const store = await open(onTestFinished);
+    const hrv = (day: string, ms: number): HealthRecord => ({ id: `hrv:${day}`, kind: "hrv", ts: Date.parse(day) / 1000, day, data: { ms } });
+    await store.upsertHealthRecords([ecg("e1", "2026-11-02", T0), hrv("2026-11-02", 214.4), hrv("2026-11-03", 221)]);
+    expect((await store.healthRecords(undefined, "hrv")).map((r) => [r.day, r.data])).toEqual([["2026-11-03", { ms: 221 }], ["2026-11-02", { ms: 214.4 }]]);
+    expect((await store.healthRecords("2026-11-02", "hrv")).map((r) => r.id)).toEqual(["hrv:2026-11-02"]);
+    expect((await store.healthRecords("2026-11-02")).map((r) => r.kind).sort()).toEqual(["ecg", "hrv"]);
+    expect((await store.healthRecords(undefined, "irn"))).toEqual([]);
+  });
+
   it("deletes every health record", async ({ onTestFinished }) => {
     const store = await open(onTestFinished);
     await store.upsertHealthRecords([ecg("e1", "2026-11-02", T0), irn("i1", "2026-11-03", T0 + 25 * H)]);
