@@ -486,7 +486,7 @@ export type FitnessVM = {
   /** Mobile: Fitness Age from resting heart rate and activity (Nes 2011, after noop), and the VO2 max it estimates. */
   fitnessAge: Metric<{ fitnessAge: number; age: number; vo2max: number; method: "nes" | "uth"; activityIndex: number; restingHr: number; day: string }>;
   trend: Trend;
-  trainingLoad: Metric<{ acwr: number; status: "detraining" | "optimal" | "pushing" | "high_risk"; tone: ChipTone }>;
+  trainingLoad: Metric<{ acwr: number; status: "detraining" | "optimal" | "pushing" | "very_high"; tone: ChipTone }>;
   /** 90 days of CTL ("Fitness"), ATL ("Fatigue") and TSB ("Form"). */
   load: { day: string; ctl: number | null; atl: number | null; tsb: number | null }[];
   loadReason: { reason: ReasonCode; nightsLeft?: number } | null;

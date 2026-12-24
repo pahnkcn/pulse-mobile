@@ -350,7 +350,7 @@
     "s2R3Term": "Bardzo wysokie",
     "s2R3Detail": "1,45 i więcej: ponad dwukrotność zwykłego obciążenia.",
     "s3Title": "Ograniczenia",
-    "s3P0": "Training Load potrzebuje około dwóch tygodni z opaską na ręce. Dni bez niej są pomijane, a nie liczone jako odpoczynek. Porównuje Cię z Tobą samym, więc nie mówi nic o tym, czy Twoje zwykłe obciążenie pasuje do Twoich celów, i nie przewiduje kontuzji."
+    "s3P0": "Training Load potrzebuje około dwóch tygodni z opaską na ręce i co najmniej jednego treningu. Dni bez niej są pomijane, a nie liczone jako odpoczynek. Porównuje Cię z Tobą samym, więc nie mówi nic o tym, czy Twoje zwykłe obciążenie pasuje do Twoich celów, i nie przewiduje kontuzji."
   },
   "journalImpact": {
     "name": "Wnioski o zachowaniach",
@@ -420,7 +420,7 @@
     "s3P1": "Zmęczenie, czyli mniej więcej ostatni tydzień, wychodzi 44,5. Kondycja, z całego okresu, wychodzi 41,4. Forma to Kondycja minus Zmęczenie: 41,4 - 44,5 = -3,1.",
     "s3P2": "Ujemna Forma oznacza, że ostatnie obciążenie jest cięższe niż długoterminowa średnia. Przy zaledwie dwóch tygodniach danych obie wartości są blisko siebie; rozchodzą się, gdy historia rośnie.",
     "s4Title": "Ograniczenia",
-    "s4P0": "Tętno jest jedynym wejściem, więc obciążenie, które ledwo podnosi tętno, jest pomijane. Status pokazuje kalibrację, dopóki Pulse nie ma danych z około dwóch tygodni."
+    "s4P0": "Tętno jest jedynym wejściem, więc obciążenie, które ledwo podnosi tętno, jest pomijane. Status pokazuje kalibrację, dopóki Pulse nie ma danych z około dwóch tygodni i co najmniej jednego treningu."
   },
   "hrRecovery": {
     "name": "Spadek tętna po wysiłku",

@@ -146,7 +146,7 @@
     "highRiskBody": "Deine Belastung ist mehr als doppelt so hoch wie üblich. Steigere sie langsamer."
   },
   "fitness": {
-    "noLoad": "Braucht etwa zwei Wochen, in denen du dein Band trägst.",
+    "noLoad": "Braucht etwa zwei Wochen, in denen du dein Band trägst, und mindestens ein Workout.",
     "noVo2": "Noch kein VO2 max",
     "fromRun": "Aus einem Lauf am {{day}}",
     "daily": "Tägliche Schätzung von Fitbit",

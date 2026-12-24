@@ -53,7 +53,7 @@ describe("loadChip", () => {
     expect(at("productive", 1.24)!.status).toBe("optimal");
     expect(at("productive", 1.25)).toEqual({ acwr: 1.25, status: "pushing", tone: "warning" });
     expect(at("fatigued", 1.3)!.status).toBe("pushing");
-    expect(at("overtraining", 1.45)).toEqual({ acwr: 1.45, status: "high_risk", tone: "alert" });
+    expect(at("overtraining", 1.45)).toEqual({ acwr: 1.45, status: "very_high", tone: "alert" });
     expect(at("detraining", 0.7)).toEqual({ acwr: 0.7, status: "detraining", tone: "neutral" });
   });
 

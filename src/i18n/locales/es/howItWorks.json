@@ -350,7 +350,7 @@
     "s2R3Term": "Muy alto",
     "s2R3Detail": "1.45 o más: más del doble de tu carga habitual.",
     "s3Title": "Límites",
-    "s3P0": "El Training Load necesita unas dos semanas con la pulsera puesta. Los días sin ella no se tienen en cuenta, no cuentan como descanso. Te compara contigo mismo, así que no dice si tu carga habitual se ajusta a tus metas, y no predice lesiones."
+    "s3P0": "El Training Load necesita unas dos semanas con la pulsera puesta y al menos un entrenamiento. Los días sin ella no se tienen en cuenta, no cuentan como descanso. Te compara contigo mismo, así que no dice si tu carga habitual se ajusta a tus metas, y no predice lesiones."
   },
   "journalImpact": {
     "name": "Análisis de hábitos",
@@ -420,7 +420,7 @@
     "s3P1": "La Fatiga, más o menos la última semana, da 44.5. La Condición, en todo el periodo, da 41.4. La Forma es Condición menos Fatiga: 41.4 - 44.5 = -3.1.",
     "s3P2": "Una Forma negativa significa que la carga reciente es mayor que el promedio a más largo plazo. Con solo dos semanas de datos las dos quedan cerca; se separan a medida que crece tu historial.",
     "s4Title": "Límites",
-    "s4P0": "La frecuencia cardíaca es su único dato, así que la carga que apenas la sube no se capta. El estado aparece como calibrando hasta que Pulse tenga unas dos semanas de datos."
+    "s4P0": "La frecuencia cardíaca es su único dato, así que la carga que apenas la sube no se capta. El estado aparece como calibrando hasta que Pulse tenga unas dos semanas de datos y al menos un entrenamiento."
   },
   "hrRecovery": {
     "name": "Recuperación de la frecuencia cardíaca",

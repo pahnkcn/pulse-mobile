@@ -350,7 +350,7 @@
     "s2R3Term": "Very high",
     "s2R3Detail": "1.45 and above: more than double your usual load.",
     "s3Title": "Limits",
-    "s3P0": "Training load needs about two weeks of days with your band on. Days without it are left out, not counted as rest. It compares you with yourself, so it says nothing about whether your usual load suits your goals, and it does not predict injury."
+    "s3P0": "Training load needs about two weeks of days with your band on, and at least one workout. Days without it are left out, not counted as rest. It compares you with yourself, so it says nothing about whether your usual load suits your goals, and it does not predict injury."
   },
   "journalImpact": {
     "name": "Behaviour insights",
@@ -420,7 +420,7 @@
     "s3P1": "Fatigue, the last week or so, comes to 44.5. Fitness, over the whole period, comes to 41.4. Form is Fitness minus Fatigue: 41.4 - 44.5 = -3.1.",
     "s3P2": "A negative Form means recent load is heavier than the longer-term average. With only two weeks of data the two stay close; they part as your history grows.",
     "s4Title": "Limits",
-    "s4P0": "Heart rate is its only input, so load that barely raises heart rate is missed. The status shows as calibrating until Pulse has about two weeks of days."
+    "s4P0": "Heart rate is its only input, so load that barely raises heart rate is missed. The status shows as calibrating until Pulse has about two weeks of days and at least one workout."
   },
   "hrRecovery": {
     "name": "Heart rate recovery",

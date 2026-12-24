@@ -10,7 +10,7 @@
     "readinessP1": "À quel point tu es prêt pour un entraînement intense aujourd’hui, de 1 à 100. Le sommeil de la nuit et ton temps de récupération comptent le plus, puis la HRV, la charge récente, et ton sommeil et ton stress des derniers jours.",
     "readinessP2": "Le temps de récupération est le délai avant d’être prêt pour une autre séance intense. Chaque entraînement l’allonge, et un bon sommeil le fait baisser plus vite.",
     "statusP1": "Ce que ton entraînement récent fait à ta forme, d’après ta charge récente par rapport à l’habituelle, la tendance de ta VO2 max et ton HRV Status.",
-    "statusP2": "Il faut environ 2 semaines de données, et une VO2 max ou un HRV Status.",
+    "statusP2": "Il faut environ 2 semaines de données, au moins une séance, et une VO2 max ou un HRV Status.",
     "effectP1": "À quel point cet entraînement améliore ta forme aérobie, de 0 à 5. La même séance compte moins si tu es plus en forme et plus entraîné.",
     "effectP2": "Pulse l’estime à partir de ta fréquence cardiaque et de ta VO2 max. Sans allure ni puissance, il ne montre que l’effet aérobie.",
     "readinessBands": "95-100 Optimal, 75-94 Élevé, 50-74 Modéré, 25-49 Faible, 1-24 Très faible.",
@@ -36,7 +36,7 @@
     "spokenFactor": "{{label}} : {{value}} sur 100"
   },
   "status": {
-    "calibrating": "Training Status a besoin d’environ 2 semaines de données d’entraînement.",
+    "calibrating": "Training Status a besoin d’environ 2 semaines de données et d’au moins une séance.",
     "noData": "Training Status a besoin d’un VO2 max de Fitbit ou d’un HRV Status.",
     "loadRatio": "Charge récente vs habituelle",
     "spokenLoad": "Charge récente vs habituelle {{value}}",

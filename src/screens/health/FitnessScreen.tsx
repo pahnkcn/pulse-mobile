@@ -26,8 +26,8 @@ import { FITNESS_INFO } from "./info";
 import { LoadChart } from "./LoadChart";
 
 const BODY = "text-[15px] leading-[22px] text-foreground-secondary";
-// Training Load's chip keys the copy (queries/health.ts loadChip); it calibrates until about two weeks of days stand behind it.
-const STATUS_KEY = { detraining: "detraining", optimal: "optimal", pushing: "pushing", high_risk: "highRisk" } as const;
+// Training Load's chip keys the copy (queries/health.ts loadChip); it calibrates until about two weeks of days and a workout stand behind it.
+const STATUS_KEY = { detraining: "detraining", optimal: "optimal", pushing: "pushing", very_high: "highRisk" } as const;
 const CATEGORIES = ["poor", "fair", "good", "excellent", "superior"];
 
 /** The sex and age band in the sentence ("men 30-39"). */

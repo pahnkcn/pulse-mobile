@@ -350,7 +350,7 @@
     "s2R3Term": "Sehr hoch",
     "s2R3Detail": "1,45 und mehr: mehr als das Doppelte deiner üblichen Belastung.",
     "s3Title": "Grenzen",
-    "s3P0": "Training Load braucht etwa zwei Wochen, in denen du dein Band trägst. Tage ohne Band bleiben außen vor und zählen nicht als Ruhetage. Sie vergleicht dich mit dir selbst, sagt also nichts darüber, ob deine übliche Belastung zu deinen Zielen passt, und sie sagt keine Verletzungen voraus."
+    "s3P0": "Training Load braucht etwa zwei Wochen, in denen du dein Band trägst, und mindestens ein Workout. Tage ohne Band bleiben außen vor und zählen nicht als Ruhetage. Sie vergleicht dich mit dir selbst, sagt also nichts darüber, ob deine übliche Belastung zu deinen Zielen passt, und sie sagt keine Verletzungen voraus."
   },
   "journalImpact": {
     "name": "Verhaltens-Insights",
@@ -420,7 +420,7 @@
     "s3P1": "Die Ermüdung, also etwa die letzte Woche, ergibt 44,5. Die Fitness, über den ganzen Zeitraum, ergibt 41,4. Form ist Fitness minus Ermüdung: 41,4 - 44,5 = -3,1.",
     "s3P2": "Eine negative Form bedeutet, dass die jüngste Belastung schwerer ist als der längerfristige Durchschnitt. Mit nur zwei Wochen Daten bleiben beide nah beieinander; sie gehen auseinander, wenn dein Verlauf wächst.",
     "s4Title": "Grenzen",
-    "s4P0": "Die Herzfrequenz ist die einzige Eingabe, daher wird Belastung übersehen, die sie kaum erhöht. Der Status zeigt Kalibrierung, bis Pulse Daten von etwa zwei Wochen hat."
+    "s4P0": "Die Herzfrequenz ist die einzige Eingabe, daher wird Belastung übersehen, die sie kaum erhöht. Der Status zeigt Kalibrierung, bis Pulse Daten von etwa zwei Wochen und mindestens ein Workout hat."
   },
   "hrRecovery": {
     "name": "Herzfrequenz-Erholung",

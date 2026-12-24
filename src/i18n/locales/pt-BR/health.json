@@ -146,7 +146,7 @@
     "highRiskBody": "Sua carga é mais do que o dobro da habitual. Aumente mais aos poucos."
   },
   "fitness": {
-    "noLoad": "Precisa de cerca de duas semanas com a pulseira.",
+    "noLoad": "Precisa de cerca de duas semanas com a pulseira e de pelo menos um treino.",
     "noVo2": "Ainda sem VO2 max",
     "fromRun": "De uma corrida em {{day}}",
     "daily": "Estimativa diária do Fitbit",

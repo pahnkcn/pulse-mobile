@@ -146,7 +146,7 @@
     "highRiskBody": "Twoje obciążenie jest ponad dwa razy większe niż zwykle. Zwiększaj je bardziej stopniowo."
   },
   "fitness": {
-    "noLoad": "Wymaga około dwóch tygodni z opaską na ręce.",
+    "noLoad": "Wymaga około dwóch tygodni z opaską na ręce i co najmniej jednego treningu.",
     "noVo2": "Brak VO2 max",
     "fromRun": "Z biegu dnia {{day}}",
     "daily": "Dzienne oszacowanie z Fitbit",

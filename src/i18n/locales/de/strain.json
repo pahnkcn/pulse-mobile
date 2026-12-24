@@ -10,7 +10,7 @@
     "readinessP1": "Wie bereit du heute für hartes Training bist, von 1 bis 100. Der Schlaf der letzten Nacht und deine Recovery-Zeit zählen am meisten, dann HRV, die jüngste Belastung sowie Schlaf und Stress der letzten Tage.",
     "readinessP2": "Die Recovery-Zeit ist, wie lange es dauert, bis du für die nächste harte Einheit bereit bist. Jedes Training verlängert sie, guter Schlaf verkürzt sie schneller.",
     "statusP1": "Was dein jüngstes Training mit deiner Fitness macht, aus deiner jüngsten Belastung im Vergleich zur üblichen, dem Verlauf deines VO2 max und deinem HRV Status.",
-    "statusP2": "Dafür braucht es etwa 2 Wochen Daten und einen VO2 max oder einen HRV Status.",
+    "statusP2": "Dafür braucht es etwa 2 Wochen Daten, mindestens ein Workout und einen VO2 max oder einen HRV Status.",
     "effectP1": "Wie stark dieses Training deine aerobe Fitness verbessert, von 0 bis 5. Dieselbe Einheit zählt weniger, je fitter und trainierter du gerade bist.",
     "effectP2": "Pulse schätzt ihn aus deiner Herzfrequenz und deinem VO2 max. Ohne Tempo oder Leistung zeigt er nur die aerobe Wirkung.",
     "readinessBands": "95-100 Top, 75-94 Hoch, 50-74 Mittel, 25-49 Niedrig, 1-24 Schwach.",
@@ -35,7 +35,7 @@
     "spokenFactor": "{{label}}: {{value}} von 100"
   },
   "status": {
-    "calibrating": "Der Training Status braucht etwa 2 Wochen Trainingsdaten.",
+    "calibrating": "Der Training Status braucht Daten von etwa 2 Wochen und mindestens ein Workout.",
     "noData": "Der Training Status braucht eine VO2 max von Fitbit oder einen HRV Status.",
     "loadRatio": "Jüngste Belastung vs. üblich",
     "spokenLoad": "Jüngste Belastung vs. üblich {{value}}",

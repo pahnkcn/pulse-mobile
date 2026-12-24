@@ -350,7 +350,7 @@
     "s2R3Term": "Très élevé",
     "s2R3Detail": "1,45 et plus : plus du double de ta charge habituelle.",
     "s3Title": "Limites",
-    "s3P0": "Le Training Load demande environ deux semaines avec ton bracelet. Les jours sans lui sont laissés de côté, pas comptés comme du repos. Il te compare à toi-même, donc il ne dit rien sur l’adéquation de ta charge habituelle à tes objectifs, et il ne prédit pas les blessures."
+    "s3P0": "Le Training Load demande environ deux semaines avec ton bracelet et au moins une séance. Les jours sans lui sont laissés de côté, pas comptés comme du repos. Il te compare à toi-même, donc il ne dit rien sur l’adéquation de ta charge habituelle à tes objectifs, et il ne prédit pas les blessures."
   },
   "journalImpact": {
     "name": "Analyse des comportements",
@@ -420,7 +420,7 @@
     "s3P1": "La fatigue, soit à peu près la dernière semaine, donne 44,5. La forme, sur toute la période, donne 41,4. La fraîcheur est la forme moins la fatigue : 41,4 - 44,5 = -3,1.",
     "s3P2": "Une fraîcheur négative signifie que la charge récente est plus lourde que la moyenne à plus long terme. Avec seulement deux semaines de données, les deux restent proches ; elles s’écartent à mesure que ton historique s’allonge.",
     "s4Title": "Limites",
-    "s4P0": "La fréquence cardiaque est sa seule entrée, donc une charge qui la fait à peine monter passe inaperçue. Le statut s’affiche en calibrage tant que Pulse n’a pas environ deux semaines de données."
+    "s4P0": "La fréquence cardiaque est sa seule entrée, donc une charge qui la fait à peine monter passe inaperçue. Le statut s’affiche en calibrage tant que Pulse n’a pas environ deux semaines de données et au moins une séance."
   },
   "hrRecovery": {
     "name": "Récupération de la fréquence cardiaque",

@@ -350,7 +350,7 @@
     "s2R3Term": "Molto alto",
     "s2R3Detail": "1,45 o più: più del doppio del tuo carico abituale.",
     "s3Title": "Limiti",
-    "s3P0": "Il Training Load richiede circa due settimane con la fascia indossata. I giorni senza restano fuori, non contano come riposo. Ti confronta con te stesso, quindi non dice se il tuo carico abituale si adatta ai tuoi obiettivi, e non prevede gli infortuni."
+    "s3P0": "Il Training Load richiede circa due settimane con la fascia indossata e almeno un allenamento. I giorni senza restano fuori, non contano come riposo. Ti confronta con te stesso, quindi non dice se il tuo carico abituale si adatta ai tuoi obiettivi, e non prevede gli infortuni."
   },
   "journalImpact": {
     "name": "Approfondimenti sui comportamenti",
@@ -420,7 +420,7 @@
     "s3P1": "L’Affaticamento, all’incirca l’ultima settimana, arriva a 44,5. La Fitness, su tutto il periodo, arriva a 41,4. La Forma è Fitness meno Affaticamento: 41,4 - 44,5 = -3,1.",
     "s3P2": "Una Forma negativa significa che il carico recente è più pesante della media a lungo termine. Con sole due settimane di dati i due valori restano vicini; si allontanano man mano che lo storico cresce.",
     "s4Title": "Limiti",
-    "s4P0": "La frequenza cardiaca è il suo unico dato, quindi il carico che alza appena la frequenza cardiaca sfugge. Lo stato risulta in calibrazione finché Pulse non ha circa due settimane di dati."
+    "s4P0": "La frequenza cardiaca è il suo unico dato, quindi il carico che alza appena la frequenza cardiaca sfugge. Lo stato risulta in calibrazione finché Pulse non ha circa due settimane di dati e almeno un allenamento."
   },
   "hrRecovery": {
     "name": "Recupero della frequenza cardiaca",

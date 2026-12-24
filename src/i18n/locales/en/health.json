@@ -146,7 +146,7 @@
     "highRiskBody": "Your load is more than double your usual. Build up more gradually."
   },
   "fitness": {
-    "noLoad": "Needs about two weeks of days with your band on.",
+    "noLoad": "Needs about two weeks of days with your band on, and at least one workout.",
     "noVo2": "No VO2 max yet",
     "fromRun": "From a run on {{day}}",
     "daily": "Daily estimate from Fitbit",

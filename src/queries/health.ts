@@ -641,7 +641,7 @@ function stressInsight(st: NonNullable<DayRow["stress"]>, tz: string) {
 // ── Fitness ─────────────────────────────────────────────────────────────────
 
 type LoadChip = NonNullable<FitnessVM["trainingLoad"]["value"]>["status"];
-const STATUS_TONE: Record<LoadChip, ChipTone> = { detraining: "neutral", optimal: "optimal", pushing: "warning", high_risk: "alert" };
+const STATUS_TONE: Record<LoadChip, ChipTone> = { detraining: "neutral", optimal: "optimal", pushing: "warning", very_high: "alert" };
 /** Training Load's statuses on the screens' four chips. The chip, its color and the ruler all follow LOAD_BANDS. */
 const LOAD_CHIP: Record<Exclude<LoadStatus, "calibrating">, LoadChip> = {
   detraining: "detraining",
@@ -649,7 +649,7 @@ const LOAD_CHIP: Record<Exclude<LoadStatus, "calibrating">, LoadChip> = {
   peaking: "optimal",
   productive: "optimal",
   fatigued: "pushing",
-  overtraining: "high_risk",
+  overtraining: "very_high",
 };
 
 /** Training Load as a chip: what Fitness, the Health hub and the coach all say. High load (LOAD_BANDS.high) reads as pushing. */

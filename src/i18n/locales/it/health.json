@@ -146,7 +146,7 @@
     "highRiskBody": "Il tuo carico è più del doppio del solito. Aumentalo più gradualmente."
   },
   "fitness": {
-    "noLoad": "Servono circa due settimane con la fascia indossata.",
+    "noLoad": "Servono circa due settimane con la fascia indossata e almeno un allenamento.",
     "noVo2": "Ancora nessun VO2 max",
     "fromRun": "Da una corsa del {{day}}",
     "daily": "Stima giornaliera di Fitbit",

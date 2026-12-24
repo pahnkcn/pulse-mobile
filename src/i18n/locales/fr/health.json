@@ -146,7 +146,7 @@
     "highRiskBody": "Ta charge dépasse le double de ta normale. Augmente-la plus progressivement."
   },
   "fitness": {
-    "noLoad": "Demande environ deux semaines avec ton bracelet.",
+    "noLoad": "Demande environ deux semaines avec ton bracelet et au moins une séance.",
     "noVo2": "Pas encore de VO2 max",
     "fromRun": "D’après une course le {{day}}",
     "daily": "Estimation quotidienne de Fitbit",

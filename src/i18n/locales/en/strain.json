@@ -10,7 +10,7 @@
     "readinessP1": "How ready you are for hard training today, from 1 to 100. Last night’s sleep and your recovery time count most, then HRV, recent load, and your sleep and stress over the last few days.",
     "readinessP2": "Recovery time is how long until you’re ready for another hard session. Each workout adds to it, and good sleep brings it down faster.",
     "statusP1": "What your recent training is doing to your fitness, from your recent load against your usual, your VO2 max trend and your HRV Status.",
-    "statusP2": "It needs about 2 weeks of data, and a VO2 max or an HRV Status.",
+    "statusP2": "It needs about 2 weeks of data, at least one workout, and a VO2 max or an HRV Status.",
     "effectP1": "How much this workout improves your aerobic fitness, from 0 to 5. The same session counts for less the fitter and busier you are.",
     "effectP2": "Pulse estimates it from your heart rate and VO2 max. Without pace or power, it shows the aerobic effect only.",
     "readinessBands": "95-100 Prime, 75-94 High, 50-74 Moderate, 25-49 Low, 1-24 Poor.",
@@ -35,7 +35,7 @@
     "spokenFactor": "{{label}}: {{value}} of 100"
   },
   "status": {
-    "calibrating": "Training Status needs about 2 weeks of training data.",
+    "calibrating": "Training Status needs about 2 weeks of data and at least one workout.",
     "noData": "Training Status needs a VO2 max from Fitbit or an HRV Status.",
     "loadRatio": "Recent load vs. usual",
     "spokenLoad": "Recent load vs. usual {{value}}",

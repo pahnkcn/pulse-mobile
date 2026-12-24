@@ -47,6 +47,12 @@ describe("Training Load", () => {
     const rows = run(days(20, () => 60));
     expect(rows.findIndex((r) => r.status !== "calibrating")).toBe(13);
   });
+  it("gives no status without a workout, however many days were worn, and one from the first workout on", () => {
+    const rows = run([...days(60, () => 0), 60]);
+    expect(rows.slice(0, 60).every((r) => r.ratio === null && r.status === "calibrating")).toBe(true);
+    expect(rows[60].ratio).not.toBeNull();
+    expect(rows[60].status).not.toBe("calibrating");
+  });
   it("status", () => {
     const s = (ratio: number, trendPct: number | null, recovery: number | null = 60) => loadStatus({ ratio, trendPct, confidence: 1, recovery });
     expect(loadStatus({ ratio: 1, trendPct: null, confidence: 0.2, recovery: null })).toBe("calibrating");
