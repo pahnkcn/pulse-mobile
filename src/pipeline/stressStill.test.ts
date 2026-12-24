@@ -21,6 +21,8 @@ const RUN = [1080, 1125];
 const OFF_DAY = 12;
 /** The band goes on at 22:12 on this day: 48 waking minutes before the night. */
 const LATE_DAY = 10;
+/** No readings in the six minutes before the run on this day. */
+const GAP_DAY = 9;
 const inside = (m: number, [a, b]: number[]) => m >= a && m < b;
 const bpmAt = (m: number) =>
   m < 420 || m >= 1380 ? 54 : inside(m, WALK) ? 100 : inside(m, TENSE) ? 90 : inside(m, RUN) ? 150 : inside(m, [1125, 1155]) ? 100 - (m - 1125) / 2 : 70 + (m % 5);
@@ -35,7 +37,7 @@ async function build(until = 1440) {
     const hr: HrSample[] = [];
     const steps: StepsMinute[] = [];
     for (let m = 0; m < 1440; m++) {
-      if ((i === OFF_DAY && inside(m, [540, 780])) || (i === LATE_DAY && m < 1332) || (i === DAYS - 1 && m >= until)) continue;
+      if ((i === OFF_DAY && inside(m, [540, 780])) || (i === LATE_DAY && m < 1332) || (i === GAP_DAY && inside(m, [RUN[0] - 6, RUN[0]])) || (i === DAYS - 1 && m >= until)) continue;
       hr.push({ ts: t0 + m * 60, bpm: bpmAt(m) });
       if (inside(m, WALK)) steps.push({ ts: t0 + m * 60, v: 105 });
     }
@@ -67,6 +69,12 @@ describe("Stress on still minutes", () => {
     for (const v of [...part(WALK[0], WALK[1] - 4), ...part(RUN[0], RUN[1] + 30)]) expect(v).toBeNull();
     for (const v of part(TENSE[0], TENSE[1])) expect(v).toBeGreaterThanOrEqual(60);
     for (const v of part(480, 700)) expect(v).toBeLessThan(60);
+  });
+
+  it("a slot without a reading before a workout takes no heart rate from it", async () => {
+    const xs = (await store.getSeries(dayAt(GAP_DAY), "stress"))!;
+    expect(xs.slice(RUN[0] - 6, RUN[0])).toEqual(Array(6).fill(null));
+    expect((await row(GAP_DAY)).stress!.highMin).toBe(60);
   });
 
   it("the day's numbers are its waking ones", async () => {
@@ -125,11 +133,20 @@ describe("Stress on a day that is not over", () => {
     expect(levels.typical).toEqual({ lowMin: levels.lowMin, mediumMin: levels.mediumMin, highMin: levels.highMin });
   });
 
+  it("a day scored before version 45 has no hours yet, so it is left out instead of read as 0", async () => {
+    const s = await build(930);
+    const old = (await s.getScores(addDays(TODAY, -7)))!;
+    await s.putScores({ ...old, stress: { ...old.stress!, hours: undefined } });
+    const ctx = ctxOf(s, 930);
+    expect((await getHealthHub(ctx)).stress.value).toMatchObject({ highMin: 30, typicalHighMin: null });
+    expect((await getStress(TODAY, ctx)).levels.value).toMatchObject({ typical: null, typicalDeltaMin: null });
+  });
+
   it("on waking, the night's line and the latest reading show before there is an average", async () => {
     const ctx = ctxOf(await build(420), 420);
     expect((await getHealthHub(ctx)).stress).toMatchObject({ value: null, reason: "no_data" });
     const vm = await getStress(TODAY, ctx);
-    expect(vm.gauge.value).toMatchObject({ dayAverage: false });
+    expect(vm.gauge).toMatchObject({ value: { dayAverage: false }, provisional: true }); // 14 days of data, not 30
     expect(vm.chart.value!.points.filter((p) => p.v != null)).toHaveLength(210);
     expect(vm.insight).toBeNull();
   });

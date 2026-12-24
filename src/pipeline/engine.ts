@@ -423,8 +423,12 @@ function slotsOfDay(f: Fold, d: Day, data: Data, inputs: Inputs): { slots: Slot[
   const all = perSlot(inputs.hrSeries?.get(d.day) ?? []);
   const sitting = perSlot(inputs.stillHr.get(d.day) ?? []);
   const meanHr = gapFill(all.map((xs) => mean(xs)));
-  // Movement and cool-down stay empty; only a slot nothing was read in is filled.
-  const readable = starts.map((s, i) => (contexts[i] !== "awake" ? slotHr(all[i]) : coolingDown(tl, s) ? null : slotHr(stillMinutes(sitting[i], all[i]) ?? [])));
+  // Workouts, movement and cool-down stay empty, so no slot takes its heart rate from them. Only a slot nothing was read
+  // in is filled.
+  const readable = starts.map((s, i) => {
+    if (isSleepSlot(contexts[i])) return slotHr(all[i]);
+    return contexts[i] !== "awake" || coolingDown(tl, s) ? null : slotHr(stillMinutes(sitting[i], all[i]) ?? []);
+  });
   const shownHr = gapFill(readable).map((v, i) => (readable[i] == null && (all[i].length || coolingDown(tl, starts[i])) ? null : v));
   const slots = starts.map((s, i): Slot => {
     const end = s + SLOT_S;
@@ -488,7 +492,7 @@ export function scoreEngineStress(f: Fold, d: Day, data: Data, inputs: Inputs) {
   const last = shown.at(-1);
   const r1 = (x: number | null) => (x == null ? null : roundHalfAway(x, 1));
   const row: StressRow = {
-    provisional: average != null && !calibrated(e.stressFirst ?? today, today, e.stressDays, STRESS_CALIBRATION_DAYS),
+    provisional: last != null && !calibrated(e.stressFirst ?? today, today, e.stressDays, STRESS_CALIBRATION_DAYS),
     average: r1(average),
     lowMin: mins(0),
     mediumMin: mins(1),
