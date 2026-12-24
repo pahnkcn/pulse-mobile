@@ -37,7 +37,7 @@ export default function KitDetail() {
             <Divided>{fx.contributors.map(({ key, ...ct }) => <ContributorRow key={key} variant="recovery" {...ct} />)}</Divided>
           </SectionShell>,
           <SectionShell key="t" variant="card" title="Recovery trend">
-            <TrendChart label="Recovery" data={fx.ok(fx.recoveryTrend)} unit="%" format="int" colorBy="band" direction="up" deltas={{ w: 4, m: -3, "6m": 2 }} baseline={{ mean: 62, sd: 12 }} />
+            <TrendChart label="Recovery" data={fx.ok(fx.recoveryTrend)} unit="%" format="int" colorBy="band" direction="up" deltas={{ w: 4, m: -3, "6m": 2 }} noise={{ w: 3, m: 2, "6m": 3 }} baseline={{ mean: 62, sd: 12 }} />
           </SectionShell>,
         ]}
         footer={

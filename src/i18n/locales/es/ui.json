@@ -103,7 +103,8 @@
   "keyStat": {
     "vsAvg": "{{diff}} vs prom.",
     "yourRange": "Tu rango",
-    "avg30": "Prom. 30 días"
+    "avg30": "Prom. 30 días",
+    "usual": "valor habitual"
   },
   "live": {
     "reconnectingAria": "Reconectando con la pulsera",
@@ -431,7 +432,7 @@
       "within": "dentro de"
     },
     "noData": "No hay datos de {{label}} {{period}}.",
-    "typical": "Tu {{label}} promedio durante estos 7 días estuvo {{where}} su rango típico ({{lo}} - {{hi}}).",
+    "typical": "Tu {{label}} promedio durante estos 7 días estuvo {{where}} lo que suelen promediar tus semanas ({{lo}} - {{hi}}).",
     "weeklyWeek": "Durante estos 7 días, tu {{label}} total ({{value}}) fue {{cmp}} el total de los 7 días anteriores, de {{prior}}.",
     "weeklyWeekNoPrior": "Durante estos 7 días, tu {{label}} total fue {{value}}.",
     "weekly": "Tu {{label}} semanal promedio {{period}} ({{value}}) fue {{cmp}} tu {{priorName}} de {{prior}}.",

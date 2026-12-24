@@ -101,7 +101,8 @@
   "keyStat": {
     "vsAvg": "{{diff}} vs. Ø",
     "yourRange": "Dein Bereich",
-    "avg30": "30-Tage-Ø"
+    "avg30": "30-Tage-Ø",
+    "usual": "üblicher Wert"
   },
   "live": {
     "reconnectingAria": "Verbindung zum Band wird wiederhergestellt",
@@ -423,7 +424,7 @@
       "within": "innerhalb"
     },
     "noData": "Keine {{label}}-Daten {{period}}.",
-    "typical": "Dein durchschnittlicher {{label}} lag in diesen 7 Tagen {{where}} seines typischen Bereichs ({{lo}} - {{hi}}).",
+    "typical": "Dein durchschnittlicher {{label}} lag in diesen 7 Tagen {{where}} des üblichen Bereichs deiner Wochenmittel ({{lo}} - {{hi}}).",
     "weeklyWeek": "In diesen 7 Tagen lag deine {{label}}-Summe ({{value}}) {{cmp}} deiner vorherigen 7-Tage-Summe von {{prior}}.",
     "weeklyWeekNoPrior": "In diesen 7 Tagen lag deine {{label}}-Summe bei {{value}}.",
     "weekly": "Dein durchschnittlicher wöchentlicher {{label}} {{period}} ({{value}}) lag {{cmp}} {{priorName}} von {{prior}}.",

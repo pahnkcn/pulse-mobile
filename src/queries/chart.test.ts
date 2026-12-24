@@ -11,6 +11,7 @@ import { compareDomain, dailySeries, daySeries, runningStats, windowFor, yDomain
 import { CHART_GROUPS, CHART_METRICS, chartDef, DAY_VIEW, getChartDay, getChartSeries } from "./chart";
 import { dayStartOf, dayStrainOf, loadDays, vo2Of } from "./common";
 import type { QueryCtx } from "./ctx";
+import { getMetricDetail } from "./metric";
 import { getStrain } from "./strain";
 import { getTrends } from "./trends";
 
@@ -59,6 +60,14 @@ describe("getChartSeries", () => {
     expect(steps.reference).toEqual({ y: 7000, label: "7,000" });
     // A reading (not a running total) is never partial.
     expect((await getChartSeries("hrv", ctx)).partial.every((p) => !p)).toBe(true);
+  });
+
+  it("shades the range the metric's own page shades", async () => {
+    for (const [key, detail] of [["hrv", "hrv"], ["rhr", "rhr"], ["resp", "resp"], ["avg_hr", "avg_hr"], ["skin_temp", "skin"]] as const) {
+      const own = (await getMetricDetail(detail, TODAY, ctx)).chart.baseline;
+      expect(own?.sd, key).toBeGreaterThan(0);
+      expect((await getChartSeries(key, ctx)).baseline, key).toEqual({ mean: expect.closeTo(own!.mean, 9), sd: expect.closeTo(own!.sd, 9) });
+    }
   });
 
   it("shades a normal range for vitals and labels Pulse Age with your age", async () => {

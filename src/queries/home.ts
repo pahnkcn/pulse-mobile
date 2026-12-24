@@ -39,7 +39,6 @@ import {
   noRangeYet,
   ok,
   planVM,
-  priorStats,
   type QueryCtx,
   recoveryMetric,
   RUNNING,
@@ -49,6 +48,7 @@ import {
   exercisesBetween,
   timelineOf,
   todayOf,
+  usualFor,
   vitalReason,
   dayStartOf,
   finite,
@@ -331,12 +331,12 @@ function statSpecs(row: DayRow | undefined, isToday: boolean): Record<DashboardK
   return out;
 }
 
-/** The dashboard rows for `keys`, in that order, each against its mean over the 30 days before `day`. */
+/** The dashboard rows for `keys`, in that order, each against your usual (usualFor). */
 export function keyStats(rows: Map<string, DayRow>, day: string, isToday: boolean, keys: DashboardKey[]): KeyStat[] {
   const specs = statSpecs(rows.get(day), isToday);
   return keys.map((key) => {
     const { pick, direction, ...s } = specs[key];
-    return { key, label: DASHBOARD_LABEL[key], ...s, ...against(direction, priorStats(rows, day, pick), isToday && RUNNING.has(key)) };
+    return { key, label: DASHBOARD_LABEL[key], ...s, ...against(direction, usualFor(rows, day, key, pick), isToday && RUNNING.has(key)) };
   });
 }
 

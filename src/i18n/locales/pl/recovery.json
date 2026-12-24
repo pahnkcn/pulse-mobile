@@ -1,8 +1,8 @@
 {
   "title": "Recovery",
   "loadError": "Nie udało się załadować tego ekranu.",
-  "legendPeriod": "śr. z 30 dni",
-  "legendSkeleton": "Dziś vs. śr. z 30 dni",
+  "legendPeriod": "Twój zwykły poziom",
+  "legendSkeleton": "Dziś vs. Twój zwykły poziom",
   "exploreInsights": "Zobacz trend",
   "weeklyTitle": {
     "recovery": "Recovery",

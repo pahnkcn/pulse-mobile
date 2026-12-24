@@ -1,8 +1,8 @@
 {
   "title": "Recovery",
   "loadError": "Dieser Bildschirm konnte nicht geladen werden.",
-  "legendPeriod": "30-Tage-Ø",
-  "legendSkeleton": "Heute vs. 30-Tage-Ø",
+  "legendPeriod": "dein üblicher Wert",
+  "legendSkeleton": "Heute vs. dein üblicher Wert",
   "exploreInsights": "Verlauf ansehen",
   "weeklyTitle": {
     "recovery": "Recovery",

@@ -99,7 +99,8 @@
   "keyStat": {
     "vsAvg": "{{diff}} จากค่าเฉลี่ย",
     "yourRange": "ช่วงของคุณ",
-    "avg30": "เฉลี่ย 30 วัน"
+    "avg30": "เฉลี่ย 30 วัน",
+    "usual": "ระดับปกติ"
   },
   "live": {
     "reconnectingAria": "กำลังเชื่อมต่อสายรัดใหม่",
@@ -415,7 +416,7 @@
       "within": "อยู่ใน"
     },
     "noData": "ไม่มีข้อมูล {{label}} {{period}}",
-    "typical": "{{label}} เฉลี่ยใน 7 วันนี้{{where}}ช่วงปกติของคุณ ({{lo}} - {{hi}})",
+    "typical": "{{label}} เฉลี่ยใน 7 วันนี้{{where}}ช่วงค่าเฉลี่ยรายสัปดาห์ตามปกติของคุณ ({{lo}} - {{hi}})",
     "weeklyWeek": "{{label}} รวม 7 วันนี้ ({{value}}) {{cmp}}ยอดรวม 7 วันก่อนหน้าที่ {{prior}}",
     "weeklyWeekNoPrior": "{{label}} รวม 7 วันนี้คือ {{value}}",
     "weekly": "{{label}} เฉลี่ยต่อสัปดาห์ {{period}} ({{value}}) {{cmp}}{{priorName}}ที่ {{prior}}",

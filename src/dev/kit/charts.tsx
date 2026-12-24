@@ -27,16 +27,16 @@ export default function KitCharts() {
   return (
     <KitScreen title="Charts" blurb="Skia charts (one Canvas each, text laid over it as React Native Text): the same shapes, colours and labels as the web's Recharts. Drag across a chart, or tap it, to read a point.">
       <Group title="Charts">
-        <Entry name="TrendChart" file="src/ui/charts/TrendChart.tsx" use="Every detail screen's trend card, Trends, Fitness and the vital sheets: W, M, 6M bars or a 6M line." props={["label, data: Metric<TrendPoint[]>", "unit, format", "colorBy: band | strain | sleep | single | stress", "direction, deltas", "baseline, target, reference", "fixedRange, defaultRange, ranges"]}>
-          <Frame name="recovery by band, normal range shaded, provisional days"><TrendChart label="Recovery" data={fx.ok(fx.recoveryTrend)} unit="%" format="int" colorBy="band" direction="up" deltas={{ w: 4, m: -3, "6m": 2 }} baseline={{ mean: 62, sd: 12 }} /></Frame>
+        <Entry name="TrendChart" file="src/ui/charts/TrendChart.tsx" use="Every detail screen's trend card, Trends, Fitness and the vital sheets: W, M, 6M bars or a 6M line." props={["label, data: Metric<TrendPoint[]>", "unit, format", "colorBy: band | strain | sleep | single | stress", "direction, deltas, noise", "baseline, target, reference", "fixedRange, defaultRange, ranges"]}>
+          <Frame name="recovery by band, normal range shaded, provisional days"><TrendChart label="Recovery" data={fx.ok(fx.recoveryTrend)} unit="%" format="int" colorBy="band" direction="up" deltas={{ w: 4, m: -3, "6m": 2 }} noise={{ w: 3, m: 2, "6m": 3 }} baseline={{ mean: 62, sd: 12 }} /></Frame>
           <Frame name="strain with the Strain Target"><TrendChart label="Strain" data={fx.ok(fx.strainTrend)} unit="%" format="int" colorBy="strain" target={[57, 71]} deltas={{ m: 4 }} /></Frame>
-          <Frame name="sleep debt, gaps"><TrendChart label="Sleep debt" data={fx.ok(fx.sleepDebtTrend)} unit="h" format="decimal1" colorBy="sleep" direction="down" deltas={{ m: -0.4 }} /></Frame>
+          <Frame name="sleep debt, gaps"><TrendChart label="Sleep debt" data={fx.ok(fx.sleepDebtTrend)} unit="h" format="decimal1" colorBy="sleep" direction="down" deltas={{ m: -0.4 }} noise={{ m: 0.2 }} /></Frame>
           <Frame name="stress, fixed 30-day range"><TrendChart label="Stress" data={fx.ok(fx.stressTrend)} format="int" colorBy="stress" fixedRange="m" /></Frame>
           <Frame name="6M line with a reference"><TrendChart label="Pulse Age" data={fx.ok(fx.recoveryTrend)} format="int" colorBy="single" fixedRange="6m" reference={{ y: 50, label: "Your age" }} /></Frame>
           <Frame name="empty (no scored days)"><TrendChart label="Recovery" data={fx.ok(fx.emptyTrend)} unit="%" format="int" colorBy="band" /></Frame>
           <Frame name="loading"><TrendChart label="Recovery" data={undefined} format="int" colorBy="band" /></Frame>
           {everyReason((r) => <TrendChart label="Recovery" data={fx.why(r, 4)} format="int" colorBy="band" />)}
-          <Frame name="at 320 px" narrow><TrendChart label="Recovery" data={fx.ok(fx.recoveryTrend)} unit="%" format="int" colorBy="band" direction="up" deltas={{ m: -3 }} /></Frame>
+          <Frame name="at 320 px" narrow><TrendChart label="Recovery" data={fx.ok(fx.recoveryTrend)} unit="%" format="int" colorBy="band" direction="up" deltas={{ m: -3 }} noise={{ m: 2 }} /></Frame>
         </Entry>
         <Entry name="ColumnChart" file="src/ui/charts/ColumnChart.tsx" use="Category columns: steps by hour, the weekday pattern, weekly totals against a target (metric detail)." props={["summary, data: { label, title?, value, highlight? }[]", "format, unit", "tickEvery", "reference: { y, label }"]}>
           <Frame name="steps by hour, the noon column highlighted"><ColumnChart summary="Steps by hour of the day." data={HOURS} format="grouped" unit="steps" tickEvery={6} /></Frame>

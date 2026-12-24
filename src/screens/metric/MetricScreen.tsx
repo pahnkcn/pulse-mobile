@@ -43,14 +43,14 @@ const bpSeries = () => [
   { key: "systolic", label: i18n.t("health:bloodPressure.systolic") },
 ];
 
-/** The chart's 365 points and each range's change, once per loaded view model. */
+/** The chart's 365 points and each range's change with its noise, once per loaded view model. */
 function shape(vm: MetricDetailVM) {
   // Rounded as the chip shows it, so 0.04 km reads "+0.04", not "0.00".
   const k = vm.format === "decimal2" ? 100 : vm.format === "decimal1" ? 10 : 1;
   const deltas = Object.fromEntries(
     RANGES.map((r) => [r, vm.ranges[r].average === null || vm.ranges[r].prior === null ? null : Math.round((vm.ranges[r].average! - vm.ranges[r].prior!) * k) / k]),
   ) as Record<TrendRange, number | null>;
-  return { data: mapMetric(vm.history, (ps) => ps.map((p) => ({ date: p.day, value: p.value, provisional: p.provisional, estimated: p.estimated, parts: p.parts }))), deltas };
+  return { data: mapMetric(vm.history, (ps) => ps.map((p) => ({ date: p.day, value: p.value, provisional: p.provisional, estimated: p.estimated, parts: p.parts }))), deltas, noise: Object.fromEntries(RANGES.map((r) => [r, vm.ranges[r].noise])) as Record<TrendRange, number | null> };
 }
 
 export default function MetricScreen() {
@@ -120,6 +120,7 @@ export default function MetricScreen() {
                 direction={vm.direction}
                 data={shaped.data}
                 deltas={shaped.deltas}
+                noise={shaped.noise}
                 series={vm.chart.stack ? stackOf(vm.chart.stack) : vm.chart.pair ? bpSeries() : undefined}
                 pair={vm.chart.pair}
                 baseline={vm.chart.baseline}

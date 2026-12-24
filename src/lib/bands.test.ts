@@ -67,6 +67,11 @@ describe("deltaTone", () => {
   it("a rise in respiratory rate is bad, as the reference app colours it (spec §11 R34)", () => {
     expect(deltaTone(GOOD_DIRECTION.respiratory_rate, 16, 14.5, 0.5)).toEqual({ dir: "up", tone: "bad" });
   });
+  it("without a spread the arrow stands and the tone stays neutral", () => {
+    expect(deltaTone("up", 108, 100)).toEqual({ dir: "up", tone: "neutral" });
+    expect(deltaTone("up", 108, 100, null)).toEqual({ dir: "up", tone: "neutral" });
+    expect(deltaTone("up", 108, 100, 0)).toEqual({ dir: "up", tone: "good" });
+  });
   it("skin temperature is good toward zero", () => {
     expect(deltaTone("toward_zero", 0.1, 0.6, 0.2).tone).toBe("good");
     expect(deltaTone("toward_zero", -0.9, -0.2, 0.2).tone).toBe("bad");

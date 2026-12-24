@@ -44,6 +44,8 @@ export type TrendChartProps = {
   direction?: GoodDirection;
   /** Range average minus the prior range average. */
   deltas?: Partial<Record<TrendRange, number | null>>;
+  /** The delta that means nothing (changeNoise): inside it, or without one, the chip is neutral. */
+  noise?: Partial<Record<TrendRange, number | null>>;
   /** Shades mean ± 1 σ ("Shaded: your normal range"). */
   baseline?: { mean: number; sd: number } | null;
   target?: [number, number] | null;
@@ -122,7 +124,7 @@ function Trend({ points, p }: { points: TrendPoint[]; p: TrendChartProps }) {
   const values = rows.map((r) => r.value).filter((v): v is number => v !== null);
   const avg = values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
   const delta = p.deltas?.[range] ?? null;
-  const tone = delta === null || !p.direction || delta === 0 ? null : deltaTone(p.direction, delta, 0).tone;
+  const tone = delta === null || !p.direction ? null : deltaTone(p.direction, delta, 0, p.noise?.[range]).tone;
   const byDay = p.headline === "day";
   const level = !!p.level;
   const line = level || range === "6m" || range === "1y";

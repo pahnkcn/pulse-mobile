@@ -10,12 +10,13 @@ import { inUnits } from "@/lib/units";
 import { addDays, fractionalYears } from "@/lib/time";
 import { type FormatKey, GOOD_DIRECTION, type GoodDirection } from "./_lib";
 import { bpHistory } from "./bloodPressure";
-import { type DayRow, dayStartOf, daySpans, exercisesBetween, finite, firstDay, loadDays, loadSeries, meanSd, ms, type QueryCtx, todayOf, vo2Of, workoutMinutes } from "./common";
+import { type DayRow, dayStartOf, daySpans, exercisesBetween, finite, firstDay, loadDays, loadSeries, ms, type QueryCtx, todayOf, usualOf, vo2Of, workoutMinutes } from "./common";
 import { getHeartRate, getStress } from "./health";
 import { energyBankVM } from "./home";
 import { STEP_TARGET } from "./metric";
 import { getSleep } from "./sleep";
 import { TREND_GROUPS, TREND_METRICS, type TrendGroup } from "./trends";
+import { monitorVital } from "./vitalsExtras";
 
 export type ChartColorBy = "band" | "strain" | "sleep" | "single" | "stress";
 /**
@@ -41,7 +42,7 @@ export type ChartDef = {
   mark: "bar" | "line";
   /** Readings on some days only (weight, VO2 max): the line joins them across the empty days. */
   sparse?: boolean;
-  /** Shade the normal range (mean ± 1 σ of the last 90 days). */
+  /** Shade a range: Health Monitor's for a night vital, else mean ± 1 σ of the 30 days before today. */
   baseline?: boolean;
   /** A difference from a baseline (skin temperature): converts without a unit's offset (src/lib/units.ts). */
   deviation?: boolean;
@@ -166,7 +167,7 @@ export type ChartSeriesVM = {
   partial: boolean[];
   /** Blood pressure: the days a wearable's estimate fills. */
   estimated?: boolean[];
-  /** Mean ± 1 σ of the last 90 days, for metrics that shade a normal range. */
+  /** The shaded range: Health Monitor's newest for a night vital, else mean ± 1 σ of the 30 days before today. */
   baseline: { mean: number; sd: number } | null;
   reference: { y: number; label: string } | null;
 };
@@ -201,9 +202,10 @@ export async function getChartSeries(key: string, ctx: QueryCtx): Promise<ChartS
 
   let baseline: ChartSeriesVM["baseline"] = null;
   if (def.baseline) {
-    const recent = values.map((v, i) => (partial[i] ? null : v)).slice(-90).filter(finite);
-    const { mean, sd } = meanSd(recent);
-    if (mean !== null && sd !== undefined && recent.length >= 7) baseline = { mean, sd };
+    // A night vital shades Health Monitor's newest range, as its own page does; the rest shade the 30 days before today.
+    const vital = def.key === "skin_temp" ? "skin" : def.key;
+    const { mean, sd } = days.map((d) => monitorVital(vital, rows.get(d))?.baseline).findLast(Boolean) ?? usualOf(values.slice(-31, -1));
+    if (mean !== null && sd !== undefined) baseline = { mean, sd };
   }
   const reference = def.reference ?? (def.key === "pulse_age" ? { y: fractionalYears(ctx.profile.birthDate, today), label: i18n.t("trends:chart.yourAge") } : null);
   return { key: def.key, today, days, values, provisional, partial, ...(bp && { estimated: days.map((d) => bp.estimated.has(d)) }), baseline, reference };

@@ -1,4 +1,4 @@
-// Recovery `/recovery?d=` (spec §7.2, §11 R34): the ring, today's inputs against the last 30 days, behaviours, trends.
+// Recovery `/recovery?d=` (spec §7.2, §11 R34): the ring, today's inputs against your usual, behaviours, trends.
 // Ported from pulse src/app/(app)/recovery/{page,loading}.tsx.
 import { useLocalSearchParams } from "expo-router"
 import { useTranslation } from "react-i18next"

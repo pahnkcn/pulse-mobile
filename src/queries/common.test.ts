@@ -2,12 +2,13 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { i18n } from "@/i18n/config";
 import type { StressRow } from "@/pipeline/types";
-import { against, type DayRow, hoursSoFar, RUNNING, shownName, stressBy, stressNow, stressPoints } from "./common";
+import { against, type DayRow, hoursSoFar, RUNNING, shownName, stressBy, stressNow, stressPoints, usualOf } from "./common";
 
 describe("against", () => {
   it("carries the average, the range and the metric's good direction", () => {
     expect(against("down", { mean: 4, sd: 2 })).toEqual({ average: 4, sd: 2, direction: "down" });
     expect(against("up", { mean: 4 })).toEqual({ average: 4, direction: "up" });
+    expect(against("up", { mean: 4, label: "usual" })).toEqual({ average: 4, averageLabel: "usual", direction: "up" });
   });
   it("keeps the average and drops the arrow for a running total", () => {
     expect(against("up", { mean: 9000, sd: 1500 }, true)).toEqual({ average: 9000, sd: 1500, direction: "none" });
@@ -15,6 +16,14 @@ describe("against", () => {
   it("knows which dashboard metrics build up through the day", () => {
     for (const key of ["steps", "calories", "strain", "stress", "azm", "active_minutes"]) expect(RUNNING.has(key), key).toBe(true);
     for (const key of ["hrv", "rhr", "sleep", "resp", "weight"]) expect(RUNNING.has(key), key).toBe(false);
+  });
+});
+
+describe("usualOf", () => {
+  it("has a mean from the first value, and a spread from a week of them", () => {
+    expect(usualOf([])).toEqual({ mean: null, sd: undefined });
+    expect(usualOf([1, 2, 3, 4, 5, 6, null, undefined])).toEqual({ mean: 3.5, sd: undefined });
+    expect(usualOf([1, 2, 3, 4, 5, 6, 7, null])).toEqual({ mean: 4, sd: expect.closeTo(2.16, 2) });
   });
 });
 

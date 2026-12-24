@@ -1,11 +1,11 @@
 // What Pulse Mobile's screens show that halo's view models dropped, ported from Pulse Mobile's earlier queries
-// (pulse's src/server/queries) onto halo's common.ts and Store: Recovery's "today vs. the last 30 days" rows and its
+// (pulse's src/server/queries) onto halo's common.ts and Store: Recovery's "today vs. your usual" rows and its
 // Behavior Insights chips, the Sleep page's Restorative Sleep row and Sleep Efficiency card, and a nap's own page.
 import { i18n } from "@/i18n/config";
 import { journalImpact, journalImpactConfig, type ImpactLabel } from "@/core/algorithms/journalImpact";
 import { addDays, localMinutes } from "@/lib/time";
 import { trendHref } from "@/lib/url";
-import { activityKind, against, type DayRow, exercisesBetween, type ExerciseRow, finite, fromReason, loadDays, meanSd, ms, ok, priorStats, type QueryCtx, sleepMetric, todayOf, activityStrainOf, dayStrainOf } from "./common";
+import { activityKind, against, type DayRow, exercisesBetween, type ExerciseRow, finite, fromReason, loadDays, meanSd, ms, ok, priorStats, type QueryCtx, sleepMetric, todayOf, activityStrainOf, dayStrainOf, usualFor } from "./common";
 import { contributors } from "./recovery";
 import { nightHrOf, stageRows } from "./sleep";
 import type { KeyStat, Metric, SleepVM } from "./types";
@@ -17,7 +17,7 @@ export type BehaviorKey = "sleep86" | "strain7" | "earlyWorkout" | "consistentWa
 export type BehaviorChip = { key: BehaviorKey; label: string; effect: "up" | "down" | "neutral" };
 const EFFECT: Record<ImpactLabel, BehaviorChip["effect"]> = { positive: "up", negative: "down", no_clear_effect: "neutral", not_enough_data: "neutral" };
 
-/** Each row's value on a day, for its prior 30-day mean (the same inputs the score uses, else the raw nightly value). */
+/** Each row's value on a day, for its prior 30-day mean when it has no baseline yet (the same inputs the score uses, else the raw nightly value). */
 const PICK: Record<"hrv" | "rhr" | "resp" | "sleep", (r: DayRow) => number | null | undefined> = {
   hrv: (r) => r.metrics?.hrvMs,
   rhr: (r) => r.rhr,
@@ -25,7 +25,7 @@ const PICK: Record<"hrv" | "rhr" | "resp" | "sleep", (r: DayRow) => number | nul
   sleep: (r) => (r.recovery?.inputs.sleepPerf != null ? r.recovery.inputs.sleepPerf * 100 : r.sleep?.performance),
 };
 
-/** Recovery's rows (today against the prior 30 days, each opening its Trend View) and Behavior Insights for `day`. */
+/** Recovery's rows (today against your usual, each opening its Trend View) and Behavior Insights for `day`. */
 export async function getRecoveryExtras(day: string, ctx: QueryCtx): Promise<{ summary: KeyStat[]; behaviors: BehaviorChip[] }> {
   const isToday = day === todayOf(ctx);
   const windowDays = journalImpactConfig.windowDays;
@@ -40,7 +40,7 @@ export async function getRecoveryExtras(day: string, ctx: QueryCtx): Promise<{ s
       metric: c.metric,
       ...(key === "sleep" && { unit: "%" }),
       format: key === "resp" ? "decimal1" : "int",
-      ...against(c.direction, priorStats(rows, day, PICK[key])),
+      ...against(c.direction, usualFor(rows, day, key, PICK[key])),
       href: trendHref(key),
     } satisfies KeyStat;
   });

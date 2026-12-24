@@ -33,8 +33,9 @@ export type KeyStat = {
   label: string;
   metric: Metric<number>;
   unit?: string;
-  /** Mean over the 30 days before the selected day (or the comparison period). */
+  /** Mean over the 30 days before the selected day (or the comparison period); `averageLabel` names it when it is another. */
   average: number | null;
+  averageLabel?: string;
   sd?: number;
   direction: GoodDirection | "none";
   status?: SleepStatus;

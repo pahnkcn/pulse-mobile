@@ -1,8 +1,8 @@
 {
   "title": "Recovery",
   "loadError": "Couldn’t load this screen.",
-  "legendPeriod": "30-day avg",
-  "legendSkeleton": "Today vs. 30-day avg",
+  "legendPeriod": "your usual",
+  "legendSkeleton": "Today vs. your usual",
   "exploreInsights": "See trend",
   "weeklyTitle": {
     "recovery": "Recovery",

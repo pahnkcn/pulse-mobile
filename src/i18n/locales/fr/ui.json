@@ -103,7 +103,8 @@
   "keyStat": {
     "vsAvg": "{{diff}} vs moy.",
     "yourRange": "Ta plage",
-    "avg30": "Moy. 30 jours"
+    "avg30": "Moy. 30 jours",
+    "usual": "valeur habituelle"
   },
   "live": {
     "reconnectingAria": "Reconnexion au bracelet",
@@ -431,7 +432,7 @@
       "within": "dans"
     },
     "noData": "Aucune donnée de {{label}} {{period}}.",
-    "typical": "Ta {{label}} moyenne sur ces 7 jours était {{where}} sa plage habituelle ({{lo}} - {{hi}}).",
+    "typical": "Ta {{label}} moyenne sur ces 7 jours était {{where}} la plage habituelle de tes moyennes hebdomadaires ({{lo}} - {{hi}}).",
     "weeklyWeek": "Sur ces 7 jours, ton total de {{label}} ({{value}}) était {{cmp}} ton total des 7 jours précédents : {{prior}}.",
     "weeklyWeekNoPrior": "Sur ces 7 jours, ton total de {{label}} était de {{value}}.",
     "weekly": "Ta {{label}} hebdo moyenne {{period}} ({{value}}) était {{cmp}} ton {{priorName}} : {{prior}}.",
