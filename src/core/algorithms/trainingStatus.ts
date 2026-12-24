@@ -3,6 +3,7 @@
 // older but still the method per Garmin's pages): what your recent training is doing, from the VO2max trend, the load and
 // HRV Status. Halo's VO2max is Fitbit's estimate, which moves slowly and with resting heart rate, so its trend is read over
 // 28 days rather than Garmin's 14 (docs/research/whoop-garmin.md N-5, 2026-10-09).
+import { LOAD_BANDS } from "../engine/load";
 
 export const trainingStatusConfig = {
   /** VO2max trend window, days, and the monthly change that counts as rising or falling (published ±1.5 a month). */
@@ -32,9 +33,9 @@ export type TrainingStatusKind =
 export interface TrainingStatusInput {
   /** VO2max readings in the last 28 days: days before today (0 = today) and values. */
   vo2: { daysAgo: number; value: number }[];
-  /** Garmin-style load ratio today, or null. */
+  /** Training Load's ratio today (engine/load.ts), or null. */
   loadRatio: number | null;
-  /** Acute load today, a week ago, and the last 84 days' (oldest first, null where none). */
+  /** Short-term load today, a week ago, and the last 84 days' (oldest first, null where none). */
   acute: number | null;
   acuteWeekAgo: number | null;
   acuteHistory: (number | null)[];
@@ -86,12 +87,12 @@ export function trainingStatus(a: TrainingStatusInput): TrainingStatus | null {
   const hrvLow = today?.status === "low";
   const streak = a.hrv.slice(-c.strainedHrvDays);
   const unbalancedLow = streak.length >= c.strainedHrvDays && streak.every((h) => h.status === "unbalanced" && h.direction === "low");
-  const productiveLoad = r >= 0.8 && r < 1.5;
+  const productiveLoad = r >= LOAD_BANDS.low && r < LOAD_BANDS.high;
   let status: TrainingStatusKind;
   if (detraining) status = "detraining";
-  else if ((hrvLow || unbalancedLow) && r >= 0.8) status = "strained";
-  else if (r >= 1.5 && (falling || hrvLow)) status = "overreaching";
-  else if (r < 0.8 && loadFalling) status = "recovery";
+  else if ((hrvLow || unbalancedLow) && r >= LOAD_BANDS.low) status = "strained";
+  else if (r >= LOAD_BANDS.high && (falling || hrvLow)) status = "overreaching";
+  else if (r < LOAD_BANDS.low && loadFalling) status = "recovery";
   else if (rising && loadFalling) status = "peaking";
   else if (productiveLoad && (rising || (today?.status === "balanced" && r >= 1.0))) status = "productive";
   else if (productiveLoad && falling) status = "unproductive";

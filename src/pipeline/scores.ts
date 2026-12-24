@@ -1,13 +1,12 @@
 // Stage 2's per-day scorers, one per daily_scores column. Each reads the day and the fold (state built
 // from earlier days only) and returns its row; the few that feed later days push onto the fold.
 // stage2.ts calls them in a fixed order, which the pushes depend on. From Pulse's src/server/pipeline/scores.ts; the
-// mobile changes (Training load's missing Effort, Pulse Age's HR coverage) are marked where they are.
+// mobile change (Pulse Age's HR coverage) is marked where it is.
 import type { ReasonCode } from "@/lib/reasons";
 import { addDays, fractionalYears, localMidnight, localMinutes, wholeYears } from "@/lib/time";
 import { spanMinutes } from "@/core/engine/context";
 import { maxHrOn } from "@/core/engine/maxHr";
 import { forecast as recoveryForecast } from "@/core/scoring/forecast";
-import { evaluateWithTrainingLoad, type ReadinessDay } from "@/core/scoring/readiness";
 import { creditedSleepMin, hypnogramMetrics, ledger, minNeedNights, personalizedNeedHours, sleepPerformance, sleepPerformanceParts } from "@/core/scoring/sleep";
 import { toStrainScale } from "@/core/scoring/strain";
 import { foldDaytimeBaseline } from "@/core/scoring/stressBase";
@@ -36,6 +35,7 @@ import { byteOrder, type Data, round, type Segment, type Session } from "./data"
 import { newEngineFold } from "./engine";
 import { dayRestingHr } from "./restingHr";
 import type {
+  CardioLoadRow,
   FitnessRow,
   HealthMonitorRow,
   HealthspanRow,
@@ -47,7 +47,6 @@ import type {
   Stage1Activity,
   Stage1Day,
   StressRow,
-  TrainingLoadRow,
   TrainingRow,
   TrainingSession,
 } from "./types";
@@ -71,7 +70,6 @@ export type Fold = ReturnType<typeof newFold>;
 export const newFold = () => ({
   nights: [] as { day: string; hours: number }[],
   ledgerSeries: [] as [string, number | null][],
-  readinessRows: [] as ReadinessDay[],
   monitorRows: [] as HealthMonitorDay[],
   hsRows: [] as HealthspanDay[],
   /** Today's newest SRI pair (scoreSleep: last night against the night before), for Pulse Age's row (scoreHealthspan). */
@@ -84,7 +82,8 @@ export const newFold = () => ({
   aggregates: [] as (number | null)[],
   reportRows: [] as ReportDay[],
   wakeNights: [] as { day: string; wakeMin: number; efficiency: number | null; latencyMin: number | null; inBedMin: number }[],
-  prevAcwr: null as number | null,
+  /** The day before's Training Load ratio, what Training Readiness at wake reads. */
+  prevLoadRatio: null as number | null,
   /** Tonight's need as the planner made it this evening, for scoring the night it plans (scoreSleep, the next day). */
   prevPlan: null as { wakeDay: string; needMin: number } | null,
   /** Version 19: nightly HRV (ms) one per day, and HRV Status by day, for HRV Status and Training Status. */
@@ -92,7 +91,7 @@ export const newFold = () => ({
   hrvStatusHist: [] as { status: HrvStatusRow["status"]; direction: "high" | "low" | null }[],
   /** Version 19: Recovery Time left at the end of the last day run to midnight. */
   recoveryTime: null as { day: string; hours: number } | null,
-  /** Version 19: Sleep Performance and mean awake stress by day, VO2max readings, acute loads, the last main sleep's end. */
+  /** Version 19: Sleep Performance and mean awake stress by day, VO2max readings, short-term loads, the last main sleep's end. */
   sleepPerfHist: [] as (number | null)[],
   stressHist: [] as (number | null)[],
   vo2Hist: [] as { day: string; value: number }[],
@@ -255,31 +254,6 @@ function sleepRegularity(data: Data, day: string, tz: string): { sri: number | n
   return { sri: all === null ? null : sriOf(all.same, all.pairs), newest: pairs[pairs.length - 1] ?? null, consistency: whoopConsistency(lagged) };
 }
 
-// ── Training load and readiness (today's strain counts toward today's ACWR) ──
-
-export function scoreTrainingLoad(f: Fold, d: Day, rec: RecoveryRow): TrainingLoadRow {
-  const { hrv, rhr, resp } = rec.inputs;
-  // A day without an Effort (too little heart rate to score) is missing, not a rest day (mobile; the web counts a worn
-  // day's missing Effort as 0, which on sparse heart rate dragged the 7-day load down: four such days in a steady week
-  // took the ACWR from 1.00 to 0.64, "ramping down").
-  // The load is the day's linear TRIMP (version 18, Garmin's model; the log-compressed Effort before).
-  f.readinessRows.push({ day: d.day, hrv, rhr, resp, effort: d.s1.effort, load: d.s1.effort == null ? null : (d.s1.trimp ?? null) });
-  const { readiness, trainingLoad } = evaluateWithTrainingLoad(f.readinessRows, d.day);
-  return {
-    acwr: readiness.acwr,
-    acute: readiness.acute,
-    chronic: readiness.chronic,
-    acwrPrior: f.prevAcwr,
-    monotony: readiness.monotony,
-    level: readiness.level,
-    state: trainingLoad.state,
-    contiguousDays: trainingLoad.contiguousDays,
-    ctl: trainingLoad.ctl,
-    atl: trainingLoad.atl,
-    tsb: trainingLoad.tsb,
-  };
-}
-
 // ── Sleep Planner (tonight) ──────────────────────────────────────────────────
 
 export function scorePlanner(f: Fold, d: Day, sleep: SleepRow, tz: string) {
@@ -379,7 +353,7 @@ export function scoreTraining(
   d: Day,
   rec: RecoveryRow,
   sleep: SleepRow,
-  tl: TrainingLoadRow,
+  load: CardioLoadRow,
   stressRow: StressRow,
   stressMinutes: (number | null)[],
   hrv: HrvStatusRow,
@@ -460,7 +434,7 @@ export function scoreTraining(
     const ts = start + m * 60;
     if (atWake === null && main && ts >= main.end) atWake = left;
     while (ri < rests.length && rests[ri].end <= ts) {
-      left = addRecovery(left, rests[ri].hours, tl.acwr);
+      left = addRecovery(left, rests[ri].hours, load.ratio);
       ri++;
     }
     const where = asleepIn(ts);
@@ -473,7 +447,7 @@ export function scoreTraining(
     });
     left = Math.max(0, left - rate / 60);
   }
-  for (; ri < rests.length; ri++) left = addRecovery(left, rests[ri].hours, tl.acwr);
+  for (; ri < rests.length; ri++) left = addRecovery(left, rests[ri].hours, load.ratio);
   if (full) f.recoveryTime = { day, hours: left };
   const rt = { atWake: round(atWake ?? left, 1), now: round(left, 1), until };
 
@@ -488,20 +462,20 @@ export function scoreTraining(
     stressHistory: f.stressHist.slice(-3),
     hoursAwake,
   };
-  const now = trainingReadiness({ ...base, recoveryHours: rt.now, loadRatio: tl.acwr });
-  const wake = main ? trainingReadiness({ ...base, recoveryHours: rt.atWake, loadRatio: tl.acwrPrior }) : null;
+  const now = trainingReadiness({ ...base, recoveryHours: rt.now, loadRatio: load.ratio });
+  const wake = main ? trainingReadiness({ ...base, recoveryHours: rt.atWake, loadRatio: f.prevLoadRatio }) : null;
   f.stressHist.push(stressRow.average);
 
   // Training Status from the VO2max trend, the load and HRV Status.
   const vo2Today = dm?.vo2maxRun ?? dm?.vo2maxDaily ?? null;
   if (vo2Today != null) f.vo2Hist.push({ day, value: vo2Today });
-  f.acuteHist.push(tl.acute ?? null);
+  f.acuteHist.push(load.atl);
   const since = (k: number) => addDays(day, -k);
   const vo2 = f.vo2Hist.filter((v) => v.day > since(trainingStatusConfig.vo2Days)).map((v) => ({ daysAgo: daysApart(v.day, day), value: v.value }));
   const status = trainingStatus({
     vo2,
-    loadRatio: tl.acwr,
-    acute: tl.acute ?? null,
+    loadRatio: load.ratio,
+    acute: load.atl,
     acuteWeekAgo: f.acuteHist.length > 7 ? f.acuteHist[f.acuteHist.length - 8] : null,
     acuteHistory: f.acuteHist.slice(-trainingStatusConfig.medianDays),
     hrv: f.hrvStatusHist.slice(-trainingStatusConfig.strainedHrvDays),
@@ -513,7 +487,7 @@ export function scoreTraining(
     sessions,
     recoveryTime: rt,
     readiness: now ? { reason: null, ...now, atWake: wake } : { reason: s1.hrCount === 0 && !main ? "band_not_worn" : "calibrating" },
-    status: status ? { reason: null, ...status } : { reason: tl.acwr == null ? "calibrating" : "no_data" },
+    status: status ? { reason: null, ...status } : { reason: load.ratio == null ? "calibrating" : "no_data" },
   };
 }
 
@@ -656,7 +630,7 @@ export function scoreFitness(f: Fold, d: Day, opts: PipelineOptions): FitnessRow
 
 // ── Journal outcomes and the reports' day rows ───────────────────────────────
 
-export function recordOutcomes(f: Fold, d: Day, rec: RecoveryRow, sleep: SleepRow, tl: TrainingLoadRow) {
+export function recordOutcomes(f: Fold, d: Day, rec: RecoveryRow, sleep: SleepRow, load: CardioLoadRow) {
   const { day, main, s1 } = d;
   f.outcomes.push({ day, recovery: rec.value, hrvZ: rec.hrvZ, sleepPerf: sleep.performance });
   f.reportRows.push({
@@ -668,8 +642,8 @@ export function recordOutcomes(f: Fold, d: Day, rec: RecoveryRow, sleep: SleepRo
     sleepHours: main ? (main.asleepMin + d.naps.reduce((a, n) => a + n.asleepMin, 0)) / 60 : null,
     hrv: rec.inputs.hrv,
     rhr: d.rhr,
-    acwr: tl.cardio?.ratio ?? null,
-    loadStatus: tl.cardio?.status ?? null,
+    acwr: load.ratio,
+    loadStatus: load.status,
     sleepConsistency: sleep.consistency,
   });
 }

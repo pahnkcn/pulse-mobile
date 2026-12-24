@@ -21,7 +21,8 @@ import type { RecoveryBand } from "@/core/scoring/recovery";
 import type { DayAggs } from "@/core/engine/days";
 import type { LearnedMaxHr } from "@/core/engine/maxHr";
 import type { PulseAgePlanItem } from "@/core/engine/pulseAge";
-import type { HrRecovery, LoadStatus } from "@/core/engine/strain";
+import type { LoadStatus } from "@/core/engine/load";
+import type { HrRecovery } from "@/core/engine/strain";
 
 /**
  * Bump on any scoring change; a mismatch at startup reruns both stages for every day.
@@ -118,8 +119,13 @@ import type { HrRecovery, LoadStatus } from "@/core/engine/strain";
  * 43: heart-rate recovery is the fall one and two minutes after a workout ends, from the peak of its last minute, and only
  * when it ended in zone 4 or 5 (docs/adr/0005), in place of the largest drop anywhere in the workout. TRIMP takes a woman's
  * own factor (0.86, it was 0.64 for everyone), and a reading above max HR counts as max HR in TRIMP and in Day Strain.
+ * 44: one Training Load, from the days that were observed (src/core/engine/load.ts, docs/adr/0006): short-term load over 7
+ * days and long-term over 42, neither starting from zero, a day the band was off left out in place of a rest day, and a
+ * ratio averaged over a week. Training Readiness, Training Status and Recovery Time read it too, in place of halo's
+ * second model, which is no longer stored. The Strain Target's base counts each measured day once and leaves the others
+ * out; stage 1 keeps the hours with heart rate (`hrHours`).
  */
-export const SCORING_VERSION = 43;
+export const SCORING_VERSION = 44;
 
 export type PipelineOptions = {
   timeZone: string;
@@ -150,6 +156,8 @@ export type Stage1Day = {
   /** Minutes with HR before and after local noon (SRI coverage). */
   hrMinutesAm: number;
   hrMinutesPm: number;
+  /** Hours of the day that hold a heart-rate reading: how much of it the band was on, however sparse its readings. Absent on older rows. */
+  hrHours?: number;
   lastHrTs: number | null;
   restingHr: number;
   /**
@@ -363,34 +371,19 @@ export type EnergyBankRow =
       band?: EnergyBand;
     };
 
-export type TrainingLoadRow = {
-  /** Acute ÷ chronic load (Garmin's Load Ratio, readiness.ts), or null. */
-  acwr: number | null;
-  /** Version 18: Garmin-style acute load (10-day decaying, normalised to 7 days) and chronic load (28-day mean of it), TRIMP. */
-  acute?: number | null;
-  chronic?: number | null;
-  /** ACWR over the days before D (what Strain Target uses). */
-  acwrPrior: number | null;
-  monotony: number | null;
-  level: string;
-  state: string;
-  contiguousDays: number;
-  ctl: number | null;
-  atl: number | null;
-  tsb: number | null;
-  /** Version 21: Cardio Load on the Pulse engine. */
-  cardio?: CardioLoadRow;
-};
+/** Training Load on the Pulse engine, the one load model (src/core/engine/load.ts). */
+export type TrainingLoadRow = { cardio: CardioLoadRow };
 
 /**
- * Version 21, `training_load.cardio`: the Pulse engine's Cardio Load (src/core/engine/strain.ts): the day's TRIMP, ATL
- * and CTL, their ratio, how sure the status can be (0–1) and the status.
+ * `training_load.cardio`: the day's TRIMP (null when nothing is known about the day), short- and long-term load, the
+ * ratio's mean over the last week (null while calibrating), long-term load's trend over 28 days in percent, how much
+ * data stands behind it (0–1) and the status.
  */
-export type CardioLoadRow = { load: number; atl: number; ctl: number; ratio: number | null; confidence: number; status: LoadStatus };
+export type CardioLoadRow = { load: number | null; atl: number | null; ctl: number | null; ratio: number | null; trendPct: number | null; confidence: number; status: LoadStatus };
 
 /**
  * Target Strain (version 21, the Pulse engine): today's range on the percent scale, the 14-day base it scales, the
- * Recovery band, and whether fewer than 14 days stood behind it. `acwrRule` is always null (halo's rule is gone).
+ * Recovery band, and whether fewer than 7 measured days stood behind it. `acwrRule` is always null (halo's rule is gone).
  */
 export type StrainTarget = { low: number; high: number; base: number | null; band: RecoveryBand; coldStart: boolean; acwrRule: null };
 

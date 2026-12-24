@@ -447,6 +447,7 @@ function stage1Day(
     hrCount: dayHr.length,
     hrMinutesAm: withHr(0, noon),
     hrMinutesPm: withHr(noon, n),
+    hrHours: Array.from({ length: Math.ceil(n / 60) }, (_, h) => withHr(h * 60, h * 60 + 60) > 0).filter(Boolean).length,
     lastHrTs: dayHr.at(-1)?.ts ?? null,
     restingHr,
     restingHrSource,

@@ -7,9 +7,9 @@ import { fitnessLevel } from "@/core/algorithms/fitnessLevel";
 import { healthspanConfig, type HealthspanContribution } from "@/core/algorithms/healthspan";
 import { PULSE_AGE_FACTORS } from "@/core/engine/pulseAge";
 import { minuteMeanHr } from "@/core/algorithms/stress";
-import type { LoadStatus } from "@/core/engine/strain";
+import { LOAD_BANDS, type LoadStatus } from "@/core/engine/load";
 import { addDays, daysBetween, fractionalYears, localMidnight } from "@/lib/time";
-import { acwrTone, clock, DAY, dayLabel, formatDay, weekOf } from "./_lib";
+import { clock, DAY, dayLabel, formatDay, weekOf } from "./_lib";
 import {
   type DayRow,
   dayStartOf,
@@ -46,13 +46,13 @@ import type {
   HealthspanVM,
   HeartRateLive,
   HeartRateVM,
-  Metric,
   MonitorVM,
   StressVM,
   Vital,
   VitalKey,
 } from "./types";
 import { metricsWithLoggedBody } from "@/data/body";
+import type { CardioLoadRow } from "@/pipeline/types";
 
 // ── Hub ─────────────────────────────────────────────────────────────────────
 
@@ -640,22 +640,24 @@ function stressInsight(st: NonNullable<DayRow["stress"]>, tz: string) {
 
 // ── Fitness ─────────────────────────────────────────────────────────────────
 
-const ACWR_STATUS = { neutral: "detraining", optimal: "optimal", warning: "pushing", alert: "high_risk" } as const satisfies Record<ChipTone, string>;
 type LoadChip = NonNullable<FitnessVM["trainingLoad"]["value"]>["status"];
-const STATUS_TONE: Record<LoadChip, ChipTone> = { detraining: "neutral", optimal: "optimal", pushing: "warning", high_risk: "alert" };
-/** The engine's load statuses on the screen's four chips. */
-const CARDIO_STATUS: Record<Exclude<LoadStatus, "calibrating">, LoadChip> = {
+const STATUS_TONE: Record<LoadChip, ChipTone> = { detraining: "neutral", optimal: "optimal", pushing: "warning", very_high: "alert" };
+/** Training Load's statuses on the screens' four chips. The chip, its color and the ruler all follow LOAD_BANDS. */
+const LOAD_CHIP: Record<Exclude<LoadStatus, "calibrating">, LoadChip> = {
   detraining: "detraining",
   maintaining: "optimal",
   peaking: "optimal",
   productive: "optimal",
   fatigued: "pushing",
-  overtraining: "high_risk",
+  overtraining: "very_high",
 };
-export const acwrStatus = (acwr: number) => {
-  const tone = acwrTone(acwr);
-  return { status: ACWR_STATUS[tone], tone };
-};
+
+/** Training Load as a chip: what Fitness, the Health hub and the coach all say. High load (LOAD_BANDS.high) reads as pushing. */
+export function loadChip(c: CardioLoadRow | null | undefined): { acwr: number; status: LoadChip; tone: ChipTone } | null {
+  if (!c || c.status === "calibrating" || c.ratio == null) return null;
+  const status = c.status === "productive" && c.ratio >= LOAD_BANDS.high ? "pushing" : LOAD_CHIP[c.status];
+  return { acwr: c.ratio, status, tone: STATUS_TONE[status] };
+}
 
 /** Fitness `/health/fitness`: latest values (spec §7.10). */
 export async function getFitness(ctx: QueryCtx): Promise<FitnessVM> {
@@ -682,16 +684,12 @@ export async function getFitness(ctx: QueryCtx): Promise<FitnessVM> {
     est && estDay
       ? ok({ fitnessAge: est.fitnessAge, age: estAge, vo2max: est.vo2max, method: est.method, activityIndex: est.activityIndex, restingHr: est.restingHr, day: estDay })
       : none("no_data");
-  // Cardio Load on the Pulse engine (training_load.cardio): the ratio and its status, mapped onto the screen's chips.
-  const cardio = row?.trainingLoad?.cardio;
-  const trainingLoad: Metric<NonNullable<FitnessVM["trainingLoad"]["value"]>> =
-    cardio && cardio.status !== "calibrating" && cardio.ratio != null
-      ? ok({ acwr: cardio.ratio, status: CARDIO_STATUS[cardio.status], tone: STATUS_TONE[CARDIO_STATUS[cardio.status]] })
-      : none("calibrating");
+  const chip = loadChip(row?.trainingLoad?.cardio);
+  const trainingLoad: FitnessVM["trainingLoad"] = chip ? ok(chip) : none("calibrating");
   const load = Array.from({ length: 90 }, (_, k) => {
     const d = addDays(last, k - 89);
     const t = rows.get(d)?.trainingLoad?.cardio;
-    return { day: d, ctl: t?.ctl ?? null, atl: t?.atl ?? null, tsb: t ? t.ctl - t.atl : null };
+    return { day: d, ctl: t?.ctl ?? null, atl: t?.atl ?? null, tsb: t?.ctl != null && t.atl != null ? t.ctl - t.atl : null };
   });
   // Measured and Fitbit values; with none in the window, Pulse's own estimate.
   const measured = trendPoints(rows, last, (r) => r.metrics?.vo2maxRun ?? r.metrics?.vo2maxDaily);

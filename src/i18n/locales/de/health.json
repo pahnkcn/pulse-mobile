@@ -137,16 +137,16 @@
   },
   "load": {
     "detraining": "Detraining",
-    "detrainingBody": "Deine jüngste Belastung liegt unter deiner üblichen und deine Fitness sinkt.",
+    "detrainingBody": "Du trainierst weniger als früher.",
     "optimal": "Optimal",
     "optimalBody": "Deine jüngste Belastung entspricht dem, was du gewohnt bist.",
     "pushing": "Fordernd",
-    "pushingBody": "Die Belastung liegt über deiner üblichen, während deine Recovery niedrig ist. Geh es ruhiger an.",
-    "highRisk": "Hohes Risiko",
-    "highRiskBody": "Die Belastung ist weit über deine übliche gesprungen. Das Verletzungs- und Krankheitsrisiko steigt."
+    "pushingBody": "Deine Belastung liegt deutlich über deiner üblichen. Halte die nächsten Tage ruhiger, wenn du es merkst.",
+    "highRisk": "Sehr hoch",
+    "highRiskBody": "Deine Belastung ist mehr als doppelt so hoch wie üblich. Steigere sie langsamer."
   },
   "fitness": {
-    "noLoad": "Braucht Trainings an etwa 10 der letzten 42 Tage, einige davon kürzlich.",
+    "noLoad": "Braucht etwa zwei Wochen, in denen du dein Band trägst, und mindestens ein Workout.",
     "noVo2": "Noch kein VO2 max",
     "fromRun": "Aus einem Lauf am {{day}}",
     "daily": "Tägliche Schätzung von Fitbit",
@@ -155,13 +155,13 @@
     "percentileLine": "{{ordinal}} Perzentil für {{sex}} {{ageBand}}.",
     "men": "Männer",
     "women": "Frauen",
-    "ffsCaption": "Langfristige Belastung sind deine Trainings der letzten 42 Tage, kurzfristige die der letzten 7, die Form ist die Differenz.",
+    "ffsCaption": "Langfristige Belastung ist dein Durchschnitt über etwa sechs Wochen, kurzfristige über etwa eine. Die Form ist die Differenz.",
     "chartSummary": "Belastung über 90 Tage: langfristig {{ctl}}, kurzfristig {{atl}}, Form heute {{tsb}}.",
     "chartEmpty": "Noch keine Training-Load-Daten.",
     "ctl": "Langfristig",
     "atl": "Kurzfristig",
     "tsb": "Form",
-    "loadInfo": "Deine Trainingsbelastung der letzten Woche gegenüber den letzten sechs Wochen. 0,8 bis 1,5 ist optimal; ab 1,5 ist es eine Spitze.",
+    "loadInfo": "Deine Trainingsbelastung der letzten Woche gegenüber den letzten sechs Wochen. 0,8 bis 1,25 liegt nah an deiner üblichen; ab 1,45 ist es mehr als das Doppelte.",
     "loadRatio": "Heutiges Verhältnis: {{ratio}}."
   },
   "healthspan": {
@@ -185,7 +185,7 @@
     "stressHigh": "Hoch, 60 - 100: aufgeregt, gestresst oder stark aktiviert.",
     "stressNote": "Workouts und Sport bleiben außen vor, ein Lauf zählt also nie als Stress. Stress ist vorläufig, bis deine Daten 30 Tage umfassen.",
     "fitnessTitle": "Über Fitness",
-    "fitnessBody": "VO2 max ist die größte Menge Sauerstoff, die dein Körper bei harter Belastung nutzen kann. Pulse vergleicht sie mit Menschen deines Alters und Geschlechts aus dem FRIEND-Register. Training Load vergleicht deine Trainings der letzten Woche mit denen der letzten sechs; ab 1,5 ist es eine Spitze.",
+    "fitnessBody": "VO2 max ist die größte Menge Sauerstoff, die dein Körper bei harter Belastung nutzen kann. Pulse vergleicht sie mit Menschen deines Alters und Geschlechts aus dem FRIEND-Register. Training Load vergleicht deine Trainings der letzten Woche mit denen der letzten sechs; ab 1,45 ist es mehr als das Doppelte deiner üblichen Belastung.",
     "healthspanTitle": "Über Healthspan",
     "healthspanBody": "Pulse Age schätzt, wie alt sich dein Körper verhält, aus neun Gewohnheiten und Vitalwerten über die 28 Tage bis zu jedem Sonntag. Pace of Aging zeigt, wie schnell sich dein Pulse Age bewegt: deine letzten 30 Tage gegenüber deinen letzten 6 Monaten. 1,0x heißt ein Jahr pro Jahr; weniger ist langsamer. Beides sind Schätzungen für persönliche Einblicke, keine medizinische Beurteilung.",
     "hrTitle": "Über die Herzfrequenz",

@@ -66,7 +66,7 @@ path, and Energy Bank on that Stress.
 
 The study lists 18 behaviours that look like bugs or quirks (`pulse-gaps.md` § Decisions for the user). The owner
 chose to fix them. Each fix needs a test that fails on the source behaviour. Fix 19 is Pulse's own correction after users
-compared Sleep Needed with WHOOP (issue #71).
+compared Sleep Needed with WHOOP (issue #71). Fix 20 is Pulse's own too (`docs/adr/0006`).
 
 | # | Source behaviour | The Pulse engine |
 |---|---|---|
@@ -89,6 +89,7 @@ compared Sleep Needed with WHOOP (issue #71).
 | 17 | Calibration badges never change the score | Show the score from the first day it can be computed, marked `provisional` (honest states) until the calibration span is met: Stress 30 days with 5 data days, Recovery once its HRV and resting heart rate baselines hold 14 nights each (was 60 days, until `docs/adr/0003`) |
 | 18 | Float32 arithmetic | Doubles throughout |
 | 19 | Sleep Needed's strain term is relative (2 % per SD of the last 30 days), so a hard day adds almost nothing when it is ordinary for that person, and its debt repays a quarter | WHOOP's published structure: 1.7 h / (1 + e^((17 − S) / 3.5)) on the day's absolute strain (0–21), half the bank (at most an hour), and the need held to 6.5–11 h (issue #71). The range bounds what strain and debt add; it never overrides a goal the person set outside it (Settings › Goals takes 4–12 h) |
+| 20 | Cardio Load starts both averages at zero, counts a day the band was off as rest and compares about four days with about three weeks; Target Strain's base folds an unworn day as 0 | One Training Load over 7 and 42 days, each average taken over the measured days only, and the ratio averaged over a week (`src/core/engine/load.ts`). Target Strain's base weighs the worn days of the last 14 (`docs/adr/0006-one-training-load-from-observed-days.md`) |
 
 ## Phases
 
@@ -181,6 +182,10 @@ Coach reads its minutes back from the Day Strain curve (`minutesTo`), and the We
 as Pulse Age counts them. A rescore reads heart rate older than 30 days as one mean a minute (`src/background/maintenance.ts`),
 so on the demo seed those workouts fall about 6 bpm more after one minute and 4 more after two than their raw readings say, and
 one whose last minute averages below zone 4 has none.
+
+Done 2026-12-24 (SCORING_VERSION 44): Cardio Load and Target Strain's base leave the study (fix 20,
+`docs/adr/0006-one-training-load-from-observed-days.md`). The load behind Training Readiness, Training Status, Recovery Time
+and the coach is the same one the Fitness screen shows; halo's second model is no longer called from the pipeline.
 
 Done 2026-12-23 (SCORING_VERSION 41): Recovery leaves the study on four points
 (`docs/adr/0003-recovery-on-robust-baselines.md`). HRV is judged as ln(RMSSD), each vital against a winsorised running

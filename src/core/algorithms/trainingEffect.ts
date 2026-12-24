@@ -6,6 +6,7 @@
 // this reads heart rate only, through an ODE whose constants were fitted to the EPOC white paper's Figure 5
 // (docs/research/whoop-garmin.md G-1, N-3, 2026-10-09). Anaerobic Training Effect needs pace or power to be honest, so it
 // is left out.
+import { LOAD_BANDS } from "../engine/load";
 
 /** The EPOC ODE: dE/dt = a(I) − k(I)·E per minute, I the share of VO2max. */
 export const epocConfig = {
@@ -169,9 +170,9 @@ export const recoveryTimeConfig = {
   maxHours: 96,
   /** A new session on top of time left: max + 0.25 × min (guess, report G-6). */
   overlap: 0.25,
-  /** × this with a load ratio of 1.5 or more (guess, report N-4). */
+  /** × this with a high load ratio, LOAD_BANDS.high or more (guess, report N-4). */
   highLoadFactor: 1.15,
-  highLoadFrom: 1.5,
+  highLoadFrom: LOAD_BANDS.high,
   /** Hours counted down per hour: asleep after a good night (Sleep Performance 85+) faster, stressed or after a poor night slower (guess). */
   goodSleepRate: 1.4,
   slowRate: 0.7,

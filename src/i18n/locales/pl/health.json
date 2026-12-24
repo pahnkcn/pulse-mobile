@@ -137,16 +137,16 @@
   },
   "load": {
     "detraining": "Spadek formy",
-    "detrainingBody": "Twoje ostatnie obciążenie jest poniżej zwykłego, a kondycja spada.",
+    "detrainingBody": "Trenujesz mniej niż wcześniej.",
     "optimal": "Optymalnie",
     "optimalBody": "Twoje ostatnie obciążenie odpowiada temu, do czego jesteś przyzwyczajony.",
     "pushing": "Mocny nacisk",
-    "pushingBody": "Obciążenie jest powyżej zwykłego, a Twoje Recovery jest niskie. Zwolnij.",
-    "highRisk": "Wysokie ryzyko",
-    "highRiskBody": "Obciążenie wyraźnie przekroczyło zwykłe. Rośnie ryzyko kontuzji i choroby."
+    "pushingBody": "Twoje obciążenie jest wyraźnie wyższe niż zwykle. Jeśli to czujesz, zwolnij w najbliższych dniach.",
+    "highRisk": "Bardzo wysokie",
+    "highRiskBody": "Twoje obciążenie jest ponad dwa razy większe niż zwykle. Zwiększaj je bardziej stopniowo."
   },
   "fitness": {
-    "noLoad": "Wymaga treningów w około 10 z ostatnich 42 dni, w tym kilku niedawnych.",
+    "noLoad": "Wymaga około dwóch tygodni z opaską na ręce i co najmniej jednego treningu.",
     "noVo2": "Brak VO2 max",
     "fromRun": "Z biegu dnia {{day}}",
     "daily": "Dzienne oszacowanie z Fitbit",
@@ -155,13 +155,13 @@
     "percentileLine": "{{ordinal}} percentyl dla: {{sex}} {{ageBand}}.",
     "men": "mężczyźni",
     "women": "kobiety",
-    "ffsCaption": "Obciążenie długoterminowe to Twoje treningi z ostatnich 42 dni, krótkoterminowe z ostatnich 7, a forma to różnica.",
+    "ffsCaption": "Obciążenie długoterminowe to Twoja średnia z około sześciu tygodni, krótkoterminowe z około jednego. Forma to różnica.",
     "chartSummary": "Obciążenie z 90 dni: długoterminowe {{ctl}}, krótkoterminowe {{atl}}, forma dziś {{tsb}}.",
     "chartEmpty": "Brak danych o Training Load.",
     "ctl": "Długoterminowe",
     "atl": "Krótkoterminowe",
     "tsb": "Forma",
-    "loadInfo": "Twoje obciążenie treningowe z ostatniego tygodnia na tle ostatnich sześciu. Od 0,8 do 1,5 to optimum; od 1,5 to skok.",
+    "loadInfo": "Twoje obciążenie treningowe z ostatniego tygodnia na tle ostatnich sześciu. Od 0,8 do 1,25 jest blisko zwykłego; od 1,45 to ponad dwa razy więcej.",
     "loadRatio": "Dzisiejszy stosunek: {{ratio}}."
   },
   "healthspan": {
@@ -187,7 +187,7 @@
     "stressHigh": "Wysoki, 60 - 100: podekscytowanie, stres lub silne pobudzenie.",
     "stressNote": "Treningi i ćwiczenia są pomijane, więc bieg nigdy nie liczy się jako stres. Stres jest wstępny, dopóki dane nie obejmą 30 dni.",
     "fitnessTitle": "O kondycji",
-    "fitnessBody": "VO2 max to największa ilość tlenu, jaką Twój organizm może zużyć podczas ciężkiego wysiłku. Pulse porównuje go z osobami w Twoim wieku i tej samej płci z rejestru FRIEND. Training Load porównuje treningi z ostatniego tygodnia z ostatnimi sześcioma; od 1,5 to skok.",
+    "fitnessBody": "VO2 max to największa ilość tlenu, jaką Twój organizm może zużyć podczas ciężkiego wysiłku. Pulse porównuje go z osobami w Twoim wieku i tej samej płci z rejestru FRIEND. Training Load porównuje treningi z ostatniego tygodnia z ostatnimi sześcioma; od 1,45 to ponad dwa razy więcej niż zwykle.",
     "healthspanTitle": "O Healthspan",
     "healthspanBody": "Pulse Age szacuje, na ile lat zachowuje się Twój organizm, na podstawie dziewięciu nawyków i parametrów z 28 dni kończących się w każdą niedzielę. Pace of Aging pokazuje, jak szybko zmienia się Twój Pulse Age: ostatnie 30 dni wobec ostatnich 6 miesięcy. 1,0x to rok na rok; mniej znaczy wolniej. Oba to szacunki do Twojej wiadomości, nie ocena medyczna.",
     "hrTitle": "O tętnie",

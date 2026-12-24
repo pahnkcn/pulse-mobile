@@ -117,7 +117,8 @@ describe("Recovery Time", () => {
     expect(addRecovery(20, 24, 1)).toBeCloseTo(24 + 5, 10);
     expect(addRecovery(30, 10, null)).toBeCloseTo(32.5, 10);
     expect(addRecovery(80, 72, 1)).toBe(96);
-    expect(addRecovery(20, 24, 1.6)).toBeCloseTo((24 + 5) * 1.15, 10);
+    expect(addRecovery(20, 24, 1.25)).toBeCloseTo((24 + 5) * 1.15, 10); // a high load, from LOAD_BANDS.high
+    expect(addRecovery(20, 24, 1.24)).toBeCloseTo(24 + 5, 10);
     expect(addRecovery(12, 0, 2)).toBe(12);
   });
 

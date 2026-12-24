@@ -65,10 +65,10 @@
     "overreaching": "Przeciążenie",
     "undertrained": "Niedotrenowanie",
     "maintaining": "Twój trening utrzymał się na poziomie, do którego jest przyzwyczajone Twoje ciało.",
-    "peaking": "Twoja kondycja rosła w tempie, do którego jest przyzwyczajone Twoje ciało.",
-    "productive": "Twoje zmęczenie było nieco wyższe niż kondycja: to obciążenie, które ją buduje.",
+    "peaking": "Po zbudowaniu kondycji nastąpiło zwolnienie tempa.",
+    "productive": "Twój trening budował kondycję.",
     "fatigued": "Twoje zmęczenie było wyższe niż kondycja, a Recovery niskie. Miej oko na swoje Recovery.",
-    "overtraining": "Twoje zmęczenie mocno przekroczyło kondycję. Rośnie ryzyko kontuzji i choroby.",
+    "overtraining": "Twoje obciążenie było ponad dwa razy większe niż zwykle. Zwiększaj je bardziej stopniowo.",
     "detraining": "Twoja kondycja spadała. Jeśli to potrwa, będzie powoli zanikać."
   },
   "insight": {

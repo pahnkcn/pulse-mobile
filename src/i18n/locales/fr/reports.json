@@ -65,10 +65,10 @@
     "overreaching": "Surcharge",
     "undertrained": "Sous-entraîné",
     "maintaining": "Ton entraînement est resté stable par rapport à ce à quoi ton corps est habitué.",
-    "peaking": "Ta forme a continué de monter à un rythme auquel ton corps est habitué.",
-    "productive": "Ta fatigue a dépassé un peu ta forme : le genre de charge qui la fait progresser.",
+    "peaking": "Tu as levé le pied après avoir fait progresser ta forme.",
+    "productive": "Ton entraînement faisait progresser ta forme.",
     "fatigued": "Ta fatigue a dépassé ta forme alors que la Recovery était basse. Surveille ta Recovery.",
-    "overtraining": "Ta fatigue a bondi bien au-dessus de ta forme. Les risques de blessure et de maladie augmentent.",
+    "overtraining": "Ta charge a dépassé le double de ta normale. Augmente-la plus progressivement.",
     "detraining": "Ta forme baissait. Elle s’efface doucement si cela dure."
   },
   "insight": {

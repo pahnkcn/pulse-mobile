@@ -65,10 +65,10 @@
     "overreaching": "Sovraccarico",
     "undertrained": "Poco allenato",
     "maintaining": "Il tuo allenamento è rimasto stabile rispetto a ciò a cui è abituato il tuo corpo.",
-    "peaking": "La tua forma ha continuato a salire a un ritmo a cui il tuo corpo è abituato.",
-    "productive": "La tua fatica è stata un po’ sopra la tua forma: il tipo di carico che la costruisce.",
+    "peaking": "Hai alleggerito dopo aver costruito la tua forma.",
+    "productive": "Il tuo allenamento stava costruendo la tua forma.",
     "fatigued": "La tua fatica è stata sopra la tua forma mentre la Recovery era bassa. Tieni d’occhio la tua Recovery.",
-    "overtraining": "La tua fatica è schizzata ben sopra la tua forma. Il rischio di infortuni e malattie aumenta.",
+    "overtraining": "Il tuo carico è stato più del doppio del solito. Aumentalo più gradualmente.",
     "detraining": "La tua forma stava calando. Svanisce lentamente se dura."
   },
   "insight": {

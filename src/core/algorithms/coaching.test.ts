@@ -15,7 +15,7 @@ describe("readiness-based coaching", () => {
   it("green readiness never overrides poor sleep, elevated load or an already-reached target", () => {
     expect(trainingGuidance({ ...ready, sleepPerformance: 60 })).toMatchObject({ training: "controlled", constraints: ["poor_sleep"] });
     expect(trainingGuidance({ ...ready, loadStatus: "pushing" }).training).toBe("controlled");
-    expect(trainingGuidance({ ...ready, loadStatus: "high_risk" }).training).toBe("rest_or_easy");
+    expect(trainingGuidance({ ...ready, loadStatus: "very_high" }).training).toBe("rest_or_easy");
     expect(trainingGuidance({ ...ready, strain: 14 }).training).toBe("no_extra_load");
   });
   it("missing or provisional readiness cannot give a green-light prescription", () => {

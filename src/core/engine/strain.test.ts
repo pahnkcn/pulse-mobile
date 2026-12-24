@@ -3,9 +3,6 @@ import {
   dayStrain,
   epoc,
   hrRecovery,
-  loadConfidence,
-  loadStatus,
-  loadStep,
   minutesTo,
   segmentsOf,
   strainRing,
@@ -152,26 +149,6 @@ describe("minutes to a target", () => {
   });
 });
 
-describe("Cardio Load", () => {
-  it("ATL α 0.25, CTL α 2/43 from zero", () => {
-    expect(loadStep({ atl: 0, ctl: 0 }, 100)).toEqual({ atl: 25, ctl: 200 / 43 });
-  });
-  it("confidence: density and recency", () => {
-    expect(loadConfidence([], 0)).toBe(0);
-    expect(loadConfidence([10, 10, 10, 10, 0], 28)).toBeCloseTo(Math.min(1, 0.25 * (1 + 0.9375 + 0.875 + 0.8125)));
-  });
-  it("status", () => {
-    const s = (atl: number, ctl: number, trend: number | null, recovery: number | null = 60) => loadStatus({ atl, ctl, confidence: 1, ctlTrendPct: trend, recovery });
-    expect(loadStatus({ atl: 1, ctl: 1, confidence: 0.3, ctlTrendPct: null, recovery: null })).toBe("calibrating");
-    expect(s(150, 100, null)).toBe("overtraining");
-    expect(s(120, 100, null)).toBe("productive");
-    expect(s(120, 100, null, 10)).toBe("fatigued");
-    expect(s(90, 100, 6)).toBe("peaking");
-    expect(s(90, 100, -6)).toBe("detraining");
-    expect(s(90, 100, 0)).toBe("maintaining");
-  });
-});
-
 describe("Target Strain", () => {
   it("the study's worked ranges for a base of 60", () => {
     expect(targetRange(60, 50)).toEqual({ low: 52.5, high: 80 });
@@ -181,9 +158,11 @@ describe("Target Strain", () => {
     expect(r0.high).toBeCloseTo(52);
     expect(targetRange(targetBase([]), null)).toEqual({ low: 20, high: 40 });
   });
-  it("the base folds the last 14 days, a missing day as 0", () => {
+  it("the base weighs the last 14 days, a missing day left out", () => {
     expect(targetBase([40])).toBe(40);
     expect(targetBase(Array(20).fill(50))).toBeCloseTo(50);
-    expect(targetBase([50, null])).toBeCloseTo((50 * 0.75 + 50 * 0.25) * 0.75);
+    expect(targetBase([50, null])).toBe(50);
+    expect(targetBase([30, 50])).toBeCloseTo((30 * 0.75 + 50) / 1.75);
+    expect(targetBase([null, null])).toBe(0);
   });
 });

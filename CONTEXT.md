@@ -37,3 +37,7 @@ _Avoid_: Zone 0 (on one workout, its time under Zone 1), rest, inactive time
 **Day ledger**:
 The list of what each stretch of a day adds to its Day Strain, in time order, every second at most once. The day's score, its zone minutes and the curve of the score building up are all read from it.
 _Avoid_: Breakdown, timeline
+
+**Training load**:
+How the last week of workout load compares with a person's own usual, the last six weeks. Both sides are averages of the measured days; a day the band was off is unknown, not rest. It describes how much a person trains, not what will happen to them.
+_Avoid_: ACWR, injury risk

@@ -34,8 +34,9 @@ describe("Training Status rules (Garmin-style), one scenario each", () => {
     expect(status({ hrv: [below, below, below] })).toBe("strained");
     expect(status({ hrv: [balanced, below, below] })).toBe("maintaining"); // two days below is not yet Strained
   });
-  it("Overreaching: a ratio of 1.5 or more with VO2max falling", () => {
-    expect(status({ loadRatio: 1.7, vo2: fallingVo2() })).toBe("overreaching");
+  it("Overreaching: a high ratio (1.25 or more) with VO2max falling", () => {
+    expect(status({ loadRatio: 1.25, vo2: fallingVo2() })).toBe("overreaching");
+    expect(status({ loadRatio: 1.24, vo2: fallingVo2(), hrv: [{ status: "unbalanced", direction: "high" }] })).toBe("unproductive");
   });
   it("Recovery: a low ratio and the load falling", () => {
     expect(status({ loadRatio: 0.7, acute: 300, acuteWeekAgo: 400 })).toBe("recovery");

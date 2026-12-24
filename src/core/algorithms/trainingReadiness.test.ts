@@ -38,14 +38,14 @@ describe("Training Readiness (Garmin-style, 1–100)", () => {
     expect(nonDecreasing(hrv)).toBe(true);
   });
 
-  it("factors: recovery time over 72 h, load ratio on Garmin's bands", () => {
+  it("factors: recovery time over 72 h, load ratio on LOAD_BANDS", () => {
     expect(recoveryTimeFactor(0)).toBe(100);
     expect(recoveryTimeFactor(36)).toBeCloseTo(100 * 0.5 ** 1.3, 10);
     expect(recoveryTimeFactor(96)).toBe(0);
     expect(loadFactor(0.7)).toBe(90);
-    expect(loadFactor(1.5)).toBe(100);
-    expect(loadFactor(1.75)).toBeCloseTo(65, 10);
-    expect(loadFactor(2.4)).toBe(30);
+    expect(loadFactor(1.25)).toBe(100);
+    expect(loadFactor(1.475)).toBeCloseTo(65, 10);
+    expect(loadFactor(1.7)).toBe(30);
   });
 
   it("a very long day awake takes 10 off; missing factors share their weight", () => {

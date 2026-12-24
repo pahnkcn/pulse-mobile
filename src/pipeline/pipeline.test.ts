@@ -209,7 +209,9 @@ describe("parity with the web app", () => {
     // 42: Sleep Performance on published marks (docs/adr/0004); the lines below say what each moved. Version 41's value was "e098e7b9ab445581".
     // 43: heart-rate recovery one and two minutes after a workout ends (docs/adr/0005), and TRIMP by sex and capped at max HR; only
     // the activities moved. Version 42's value was "3aeee0025401667e".
-    "daily_scores.scoring_version": "132e47cfe60b7871",
+    // 44: one Training Load, weighed over the measured days only (docs/adr/0006); the lines below say what it moved. Version 43's
+    // value was "132e47cfe60b7871".
+    "daily_scores.scoring_version": "426c4053c80e0fb3",
     // Version 15: Activity Strain is the session's Banister TRIMP plus its muscular load through 5.05 · ln(1 + 0.09 · T)
     // (a seeded 45-minute strength session goes from 8.2 to 9.9 on 0–21), each activity stores its `cardioTrimp` and
     // `muscularTrimp`, and its zone seconds count Zone 1 from 40 % of the reserve. Version 14's value was "cb2d75373aaf4d20".
@@ -265,7 +267,10 @@ describe("parity with the web app", () => {
     // Version 29: follows the Recovery and HRV it reads. Version 28's value was "2ef71bc826258214".
     // Version 40: one day's status follows its Recovery (day 48, productive → fatigued). Version 39's value was "cb6a9f40c045d6ab".
     // Version 41: three days' status follow Recovery. Version 40's value was "10b8928d1cd2147a".
-    "daily_scores.training_load": "40500ca42647dd98",
+    // Version 44: one load in place of two, a weighted mean of the measured days (docs/adr/0006); a day off the wrist is unknown,
+    // not 0, and the ratio is the week's mean. Over the seed the status changes 9 times (was 57), maintaining days go from 39 to
+    // 69 and overtraining ones from 33 to 18. Version 43's value was "40500ca42647dd98".
+    "daily_scores.training_load": "b7a874a11b659f8d",
     // Follows the ACWR above (the target reads the day before's): 2026-09-11 to 09-14 are no longer "lifted" for a
     // ramping-down load. The web's value was "bfcfd859e9c7dd75". Version 15: the target's base is the 28-day mean of the
     // recalibrated Strain (today's range 6.8–8.8 → 9.2–11.4). Version 14's value was "75e4cf7d163079e5".
@@ -281,7 +286,10 @@ describe("parity with the web app", () => {
     // Version 40: 45 days follow Recovery (today's 48.8–86.6 is unchanged). Version 39's value was "2ba453ff32bbd05d".
     // Version 41: follows Recovery. Version 40's value was "18f1f59fc6beda10".
     // Version 42: follows Recovery (today's 45.2–79.1 → 45.6–79.8). Version 41's value was "5514cdaa5c0de938".
-    "daily_scores.strain_target": "3cf68eed835f5e32",
+    // Version 44: the base weighs the days it knows, so a day off the wrist no longer pulls it down (2026-09-11, 20–40 →
+    // 35.9–63.1) and the first target stands on the first day's Strain; the last three days move 0.7 at most. Version 43's
+    // value was "3cf68eed835f5e32".
+    "daily_scores.strain_target": "236aaf341a1df254",
     // Version 15: the planner's strain term reads the recalibrated Effort against its 28-day mean (2026-10-01's need 506 →
     // 502 minutes). Version 14's value was "bf57a92ddfecd8e0".
     // Version 16: need = baseline + WHOOP's patented strain sigmoid + half the debt (at most an hour) − naps, in 6.5–11 h,
@@ -359,7 +367,10 @@ describe("parity with the web app", () => {
     // Version 38: Training Effect and the Recovery Time after a workout rise where readings come over 10 s apart (3.14 →
     // 3.43 and 22.7 → 30.4 h on average over the seed). Version 37's value was "fb4c2024e66778db".
     // Version 42: Training Readiness and Recovery Time follow Sleep Performance and Recovery. Version 41's value was "accd2578f2d0eebe".
-    "daily_scores.training": "87d95ce9b5f921f7",
+    // Version 44: Training Readiness, Training Status and Recovery Time read the one ratio, high from 1.25 (was 1.5). Training
+    // Status changes 15 times over the seed (was 55); the mean readiness stays at 74. Version 43's value was
+    // "87d95ce9b5f921f7".
+    "daily_scores.training": "3c75840ee11e18c5",
     // Version 16: the curve follows its start level (above). Version 15's value was "237320b091a7a358".
     // Version 17: likewise. Version 16's value was "081d84cb00f2d1a6". Version 18: the curve runs from midnight (the night's
     // recharge included) on the new rates. Version 17's value was "ea5921ebc2c6e657".
@@ -382,7 +393,8 @@ describe("parity with the web app", () => {
     // Version 40: Recovery averages follow. Version 39's value was "f841c5793896ef41".
     // Version 41: Recovery averages follow. Version 40's value was "6eb8eaa705058ad1".
     // Version 42: Sleep Performance and Recovery averages follow. Version 41's value was "a23f1844537219b1".
-    reports: "53bdf772d5c45ae7",
+    // Version 44: each period's training balance reads the one Training Load (docs/adr/0006). Version 43's value was "53bdf772d5c45ae7".
+    reports: "c1966176c810c5a5",
   };
   const canon = (v: unknown): unknown =>
     typeof v === "number"
@@ -641,13 +653,23 @@ describe("numbers checked by hand", () => {
     expect(sources).toEqual(new Set(["daily", "carried"]));
   });
 
-  it("Training load counts one row per calendar day: the band-off days break the run", () => {
-    for (const d of allDays) {
-      const tl: TrainingLoadRow = col(d, "training_load");
-      if (col(d, "strain").hrCount === 0) expect(tl.contiguousDays, d).toBe(0);
+  it("Training Load leaves the band-off days out: their load is unknown, not rest", () => {
+    const off = allDays.filter((d) => col(d, "strain").hrCount === 0);
+    expect(off.length).toBeGreaterThan(0);
+    for (const d of off) {
+      const { cardio } = col(d, "training_load") as TrainingLoadRow;
+      expect(cardio.load, d).toBeNull();
+      const before = (col(addDays(d, -1), "training_load") as TrainingLoadRow).cardio;
+      expect(cardio.ctl!, d).toBeCloseTo(before.ctl!, 3);
+      expect(cardio.confidence, d).toBeLessThan(before.confidence);
     }
-    expect(col(dayAt(158), "training_load").contiguousDays).toBeLessThan(5);
-    expect(col(dayAt(150), "training_load").contiguousDays).toBe(151);
+  });
+
+  it("the second day's Strain Target stands on the first day's Strain, though the first day's load isn't known yet", () => {
+    expect((col(dayAt(0), "training_load") as TrainingLoadRow).cardio.load).toBeNull();
+    const first = (col(dayAt(0), "strain") as Stage1Day).engine!.strain!.value;
+    expect(first).toBeGreaterThan(0);
+    expect((col(dayAt(1), "strain_target") as Extract<StrainTargetRow, { reason: null }>).base).toBeCloseTo(first, 1);
   });
 
   it("Energy Bank carries on overnight: each day starts at midnight where the day before ended, within 1–100", async () => {
@@ -1004,7 +1026,7 @@ describe("Day Strain ledger, sitting pulse and deduplication edge cases", () => 
     const once = await build(false);
     const twice = await build(true);
     expect(twice.strain!.trimp).toBe(once.strain!.trimp);
-    expect(twice.training_load!.acwr).toBe(once.training_load!.acwr);
+    expect(twice.training_load).toEqual(once.training_load);
     expect(twice.training!.recoveryTime).toEqual(once.training!.recoveryTime);
   });
 

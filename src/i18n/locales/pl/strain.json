@@ -10,7 +10,7 @@
     "readinessP1": "Jak bardzo jesteś dziś gotów na ciężki trening, od 1 do 100. Najwięcej liczą się sen z ostatniej nocy i czas regeneracji, potem HRV, niedawne obciążenie oraz sen i stres z ostatnich dni.",
     "readinessP2": "Czas regeneracji to czas, po którym będziesz gotów na kolejną ciężką sesję. Każdy trening go wydłuża, a dobry sen szybciej skraca.",
     "statusP1": "Co ostatnie treningi robią z Twoją formą, na podstawie niedawnego obciążenia względem zwykłego, trendu VO2 max i Twojego HRV Status.",
-    "statusP2": "Potrzeba około 3 tygodni danych oraz VO2 max lub HRV Status.",
+    "statusP2": "Potrzeba około 2 tygodni danych, co najmniej jednego treningu oraz VO2 max lub HRV Status.",
     "effectP1": "Jak bardzo ten trening poprawia Twoją wydolność tlenową, od 0 do 5. Ta sama sesja liczy się mniej, im lepszą masz formę i więcej trenujesz.",
     "effectP2": "Pulse szacuje go z tętna i VO2 max. Bez tempa ani mocy pokazuje tylko efekt tlenowy.",
     "readinessBands": "95-100 Szczyt, 75-94 Wysoka, 50-74 Umiarkowana, 25-49 Niska, 1-24 Słaba.",
@@ -22,7 +22,7 @@
     "wholeMin": "{{h}} h {{min}} min"
   },
   "readiness": {
-    "calibrating": "Training Readiness wymaga ocenionej nocy i około 3 tygodni danych treningowych.",
+    "calibrating": "Training Readiness wymaga ocenionej nocy.",
     "atWake": "Po przebudzeniu {{score}}",
     "spoken": "Training Readiness {{score}} ze 100, {{band}}",
     "recoveryTime": "Czas Recovery",
@@ -37,7 +37,7 @@
     "spokenFactor": "{{label}}: {{value}} ze 100"
   },
   "status": {
-    "calibrating": "Training Status wymaga około 3 tygodni danych treningowych.",
+    "calibrating": "Training Status wymaga około 2 tygodni danych i co najmniej jednego treningu.",
     "noData": "Training Status wymaga VO2 max z Fitbit lub HRV Status.",
     "loadRatio": "Niedawne obciążenie vs. zwykłe",
     "spokenLoad": "Niedawne obciążenie vs. zwykłe {{value}}",

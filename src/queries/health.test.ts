@@ -1,12 +1,13 @@
 // Health Monitor's view over the 180-day demo seed: each vital's number, status and the count agree.
 import { beforeAll, describe, expect, it } from "vitest";
+import type { LoadStatus } from "@/core/engine/load";
 import { MemoryStore } from "@/data/memory";
 import { seedDemo } from "@/data/seed";
 import type { BloodPressureReading, Profile } from "@/data/types";
 import { addDays } from "@/lib/time";
 import { runPipeline } from "@/pipeline";
 import type { QueryCtx } from "./ctx";
-import { getMonitor } from "./health";
+import { getMonitor, loadChip } from "./health";
 
 const TZ = "Asia/Kolkata";
 const TODAY = "2026-10-02";
@@ -41,6 +42,25 @@ describe("getMonitor", () => {
         expect(vm.count.value.outOfRange).toBe(vm.vitals.filter((v) => v.status === "high" || v.status === "low").length);
       }
     }
+  });
+});
+
+describe("loadChip", () => {
+  const at = (status: LoadStatus, ratio: number | null) => loadChip({ load: 50, atl: 50, ctl: 50, ratio, trendPct: 0, confidence: 1, status });
+
+  it("follows LOAD_BANDS: a high load reads as pushing whatever the status calls it", () => {
+    expect(at("maintaining", 1)).toEqual({ acwr: 1, status: "optimal", tone: "optimal" });
+    expect(at("productive", 1.24)!.status).toBe("optimal");
+    expect(at("productive", 1.25)).toEqual({ acwr: 1.25, status: "pushing", tone: "warning" });
+    expect(at("fatigued", 1.3)!.status).toBe("pushing");
+    expect(at("overtraining", 1.45)).toEqual({ acwr: 1.45, status: "very_high", tone: "alert" });
+    expect(at("detraining", 0.7)).toEqual({ acwr: 0.7, status: "detraining", tone: "neutral" });
+  });
+
+  it("is empty while the load is calibrating or missing", () => {
+    expect(at("calibrating", null)).toBeNull();
+    expect(loadChip(null)).toBeNull();
+    expect(loadChip(undefined)).toBeNull();
   });
 });
 

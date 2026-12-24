@@ -8,6 +8,7 @@ import { addDays } from "@/lib/time";
 import { runPipeline } from "@/pipeline";
 import { getActivity } from "./activity";
 import type { QueryCtx } from "./ctx";
+import { getFitness } from "./health";
 import { FACTOR_LABEL, getHrvStatus, getTraining, readinessVM, statusVM } from "./training";
 
 const TZ = "Asia/Kolkata";
@@ -49,7 +50,8 @@ describe("getTraining", () => {
   it("names a Training Status with its line, load ratio and HRV Status", async () => {
     const s = (await getTraining(TODAY, ctx)).status.value!;
     expect(["Productive", "Maintaining", "Recovery", "Peaking", "Unproductive", "Overreaching", "Strained", "Detraining"]).toContain(s.status);
-    expect(s.loadRatio).toBeTypeOf("number");
+    // The same number as Fitness and the Health hub show.
+    expect(s.loadRatio).toBeCloseTo((await getFitness(ctx)).trainingLoad.value!.acwr, 2);
     expect(s.hrv).toBe("Balanced");
   });
 
@@ -59,6 +61,14 @@ describe("getTraining", () => {
     expect(early.status.reason).toBe("calibrating");
     expect(readinessVM(null, false).value).toBeNull();
     expect(statusVM(null, null, null, true).value).toBeNull();
+  });
+
+  it("reads a day stored before version 21, which has no Training Load yet", async () => {
+    const old = Object.create(store) as MemoryStore;
+    old.scoresIn = async (r) => (await store.scoresIn(r)).map((row) => ({ ...row, training_load: { acwr: 1.1 } as never }));
+    const vm = await getTraining(TODAY, { ...ctx, store: old });
+    expect(vm.status.value!.loadRatio).toBeNull();
+    expect((await getFitness({ ...ctx, store: old })).trainingLoad.reason).toBe("calibrating");
   });
 });
 

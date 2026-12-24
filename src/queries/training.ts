@@ -120,7 +120,8 @@ export async function getTraining(day: string, ctx: QueryCtx): Promise<TrainingV
     isToday,
     readiness: readinessVM(t, isToday),
     recoveryTime: recoveryTimeVM(t, isToday),
-    status: statusVM(t, row?.hrvStatus ?? null, row?.trainingLoad?.acwr ?? null, isToday),
+    // A row scored before version 21 has no `cardio`; it stays on screen until the history is rescored.
+    status: statusVM(t, row?.hrvStatus ?? null, row?.trainingLoad?.cardio?.ratio ?? null, isToday),
   };
 }
 
