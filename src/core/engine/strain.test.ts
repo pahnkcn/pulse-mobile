@@ -92,6 +92,7 @@ describe("TRIMP", () => {
     expect(trimp([{ bpm: 205, seconds: 60 }], 50, 190, "male")).toBe(trimp([{ bpm: 190, seconds: 60 }], 50, 190, "male"));
     expect(trimp([{ bpm: 40, seconds: 3600 }], 50, 190, "female")).toBe(0);
     expect(trimp([{ bpm: 150, seconds: 60 }], null, 190, "male")).toBeNull();
+    expect(trimp([{ bpm: 150, seconds: 60 }], 100, 100, "male")).toBeNull(); // no reserve to work in
   });
   it("sums in doubles in time order (fix 16, fix 18): not a Float32 value", () => {
     const t = trimp([{ bpm: 131, seconds: 37 }, { bpm: 163, seconds: 59 }], 55, 188, "male")!;
