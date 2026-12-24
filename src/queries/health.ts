@@ -1,11 +1,13 @@
 // Health hub and its four detail screens (spec §7.6–7.10). Ported from Pulse's src/server/queries/health.ts.
 import { localeFixed } from "@/lib/locale";
 import { i18n } from "@/i18n/config";
+import { paceBand } from "@/lib/bands";
+import { formatValue } from "@/lib/format";
 import { inUnits, quantity, shownValue } from "@/lib/units";
 import { metricLabel } from "@/lib/metricLabels";
 import { fitnessLevel } from "@/core/algorithms/fitnessLevel";
-import { healthspanConfig, type HealthspanContribution } from "@/core/algorithms/healthspan";
-import { PULSE_AGE_FACTORS } from "@/core/engine/pulseAge";
+import type { HealthspanContribution } from "@/core/algorithms/healthspan";
+import { MIN_WORN_DAYS, PACE_MIN_WEEKS, PULSE_AGE_FACTORS } from "@/core/engine/pulseAge";
 import { minuteMeanHr } from "@/core/algorithms/stress";
 import { LOAD_BANDS, type LoadStatus } from "@/core/engine/load";
 import { addDays, daysBetween, fractionalYears, localMidnight } from "@/lib/time";
@@ -253,14 +255,15 @@ export async function getHealthspan(day: string, ctx: QueryCtx): Promise<Healths
   const today = todayOf(ctx);
   const [weekStart, weekEnd] = weekOf(day);
   const [last, rows] = await Promise.all([lastStored(ctx, today), loadDays(ctx, addDays(weekEnd, -182), weekEnd)]);
-  // A finished week shows its Sunday; the current week shows last Sunday until this one ends.
+  // A finished week shows its Sunday; the current week shows last Sunday until this one ends. Without a Pulse Age that
+  // Sunday, it shows the latest day, so the first one appears on its day and the checklist moves daily until then.
   const lastSunday = addDays(weekStart, -1);
-  const shown = weekEnd <= last ? weekEnd : rows.get(lastSunday)?.healthspan ? lastSunday : last;
+  const shown = weekEnd <= last ? weekEnd : rows.get(lastSunday)?.healthspan?.reason === null ? lastSunday : last;
   const hs = rows.get(shown)?.healthspan;
 
   let result: HealthspanVM["result"];
   if (!hs) result = none("no_data");
-  else if (hs.reason !== null) result = none("calibrating", Math.max(1, 20 - hs.dataDays));
+  else if (hs.reason !== null) result = none("calibrating", Math.max(1, MIN_WORN_DAYS - (hs.wornDays ?? hs.dataDays)));
   else
     result = ok(
       { pulseAge: hs.pulseAge, deltaYears: hs.deltaYears, pace: hs.paceOfAging ?? null, paceDays: hs.paceDays ?? null, paceProvisional: hs.paceProvisional, vo2maxSource: hs.vo2maxSource },
@@ -285,7 +288,9 @@ export async function getHealthspan(day: string, ctx: QueryCtx): Promise<Healths
           ? c
             ? leanCaption(c, body, hs?.reason === null ? hs.age : 0)
             : i18n.t("health:hs.leanNeeds")
-          : undefined;
+          : key === "cardio" && !c && hs
+            ? i18n.t("health:hs.cardioNeeds", { days: MIN_WORN_DAYS })
+            : undefined;
     const domain: [number, number] = key === "leanMass" && c ? [target - 25, target + 10] : meta.domain;
     return {
       key,
@@ -316,6 +321,8 @@ export async function getHealthspan(day: string, ctx: QueryCtx): Promise<Healths
     insight: hs && hs.reason === null ? healthspanInsight(hs.paceOfAging, hs.deltaYears, contributions, hs.termsUsed) : null,
     history,
     contributors,
+    known: hs?.reason === null ? contributions.map((c) => c.key) : hs?.known ?? [],
+    wornDays: hs?.reason === null ? MIN_WORN_DAYS : hs?.wornDays ?? 0,
     plan: hs?.reason === null ? hs.plan ?? [] : [],
   };
 }
@@ -330,7 +337,7 @@ function leanCaption(c: HealthspanContribution, b: HealthspanBody | null | undef
 }
 type HealthspanBody = Extract<NonNullable<DayRow["healthspan"]>, { reason: null }>["bodyComposition"];
 
-/** `termsUsed`: how many of Pulse Age's 9 inputs it rests on (absent on rows stored before scoring version 10). */
+/** `termsUsed`: how many of Pulse Age's 8 inputs it rests on (absent on rows stored before scoring version 10). */
 function healthspanInsight(pace: number | null, deltaYears: number, cs: HealthspanContribution[], termsUsed: number | undefined) {
   const title = i18n.t(
     pace == null
@@ -339,23 +346,21 @@ function healthspanInsight(pace: number | null, deltaYears: number, cs: Healthsp
         : deltaYears > 1
           ? "health:insight.older"
           : "health:insight.close"
-      : pace < 0.9
-        ? "health:insight.slower"
-        : pace > 1.1
-          ? "health:insight.faster"
-          : "health:insight.steady",
+      : ({ younger: "health:insight.slower", normal: "health:insight.steady", older: "health:insight.faster" } as const)[paceBand(pace)],
   );
   const best = [...cs].sort((a, b) => a.years - b.years)[0];
   const worst = [...cs].sort((a, b) => b.years - a.years)[0];
-  // Mid-sentence the English label is lower case; other languages keep it as written (German nouns stay capitalised).
-  const label = (c: HealthspanContribution) => (i18n.language.startsWith("en") ? HS_META[c.key].label.toLowerCase() : HS_META[c.key].label);
+  // Mid-sentence the English label is lower case, but for VO2 max; other languages keep it as written (German nouns stay
+  // capitalised).
+  const label = (c: HealthspanContribution) => (i18n.language.startsWith("en") && c.key !== "vo2max" ? HS_META[c.key].label.toLowerCase() : HS_META[c.key].label);
   const parts = [
     pace == null
-      ? i18n.t("health:insight.paceNone", { days: healthspanConfig.paceMinDays })
-      : i18n.t("health:insight.paceIs", { pace: localeFixed(pace, 1) }),
+      ? i18n.t("health:insight.paceNone", { weeks: PACE_MIN_WEEKS })
+      : i18n.t("health:insight.paceIs", { pace: formatValue("decimal1", pace) }),
   ];
-  if (best && best.years < 0) parts.push(i18n.t("health:insight.boost", { label: label(best), years: localeFixed(Math.abs(best.years), 1) }));
-  if (worst && worst.years > 0) parts.push(i18n.t("health:insight.adds", { label: HS_META[worst.key].label, years: localeFixed(worst.years, 1) }));
+  // A factor worth less than 0.05 years would read "0.0 years".
+  if (best && best.years <= -0.05) parts.push(i18n.t("health:insight.boost", { label: label(best), years: localeFixed(Math.abs(best.years), 1) }));
+  if (worst && worst.years >= 0.05) parts.push(i18n.t("health:insight.adds", { label: HS_META[worst.key].label, years: localeFixed(worst.years, 1) }));
   // Say how many factors contributed to the displayed week.
   if (termsUsed != null)
     parts.push(i18n.t(termsUsed < PULSE_AGE_FACTORS.length ? "health:insight.termsSome" : "health:insight.termsAll", { used: termsUsed, total: PULSE_AGE_FACTORS.length }));

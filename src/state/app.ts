@@ -414,16 +414,16 @@ export const rescore = (): Promise<void> => run(true);
 /** After a Google Health fetch, quiet or from Settings: new HRV changes the scores, other records only what is shown. */
 export async function googleFetched(r: GoogleSyncResult | null): Promise<void> {
   if (!r) return;
-  if (r.ok && r.hrvChanged) return rescoreHrv();
+  if (r.ok && r.hrvChanged) return rescoreChanged();
   // The ECG and rhythm records are kept before HRV is asked for: a fetch that failed there may have brought some.
   if (r.ok ? r.ecg + r.irn > 0 : r.stage === "daily-heart-rate-variability") dataChanged();
 }
 
-/** Rescores after Google Health's HRV came or went. */
-export async function rescoreHrv(): Promise<void> {
+/** Rescores after something the scores read came or went: Google Health's HRV, a logged weight. */
+export async function rescoreChanged(): Promise<void> {
   // What came or went shows at once; the scores follow when the run ends.
   dataChanged();
-  // A run already under way may have read the nights before this: joined, it would leave them scored without it.
+  // A run already under way may have read the days before this: joined, it would leave them scored without it.
   const joined = isSyncing();
   await rescore();
   if (joined) await rescore();

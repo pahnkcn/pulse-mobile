@@ -124,8 +124,8 @@ export function ContributorCard({ title, items }: { title: string; items: Health
                     <InfoButton info={evidence(c)} label={c.label} variant="card" />
                   </View>
                   {c.metric.value !== null && <Text className="text-[15px] leading-[22px] text-foreground-secondary">{t("contributor.target", { value: show(c.target) })}</Text>}
-                  {/* Lean body mass without body fat or height: where to add them. */}
-                  {c.key === "leanMass" && c.metric.value === null && <TextLink href="/profile">{t("contributor.openProfile")}</TextLink>}
+                  {/* Lean body mass without a body fat reading: where to log one. */}
+                  {c.key === "leanMass" && c.metric.value === null && <TextLink href="/log?kind=weight">{t("contributor.logBodyFat")}</TextLink>}
                   {!!HS_TREND[c.key] && <TextLink href={trendHref(HS_TREND[c.key])}>{t("contributor.viewTrend")}</TextLink>}
                 </Animated.View>
               )}

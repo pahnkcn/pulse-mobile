@@ -213,7 +213,9 @@ describe("parity with the web app", () => {
     // value was "132e47cfe60b7871".
     // 45: Stress on sitting-still minutes and Energy Bank without a step at 20 (docs/adr/0007); both columns and both series moved,
     // nothing else. Version 44's value was "426c4053c80e0fb3".
-    "daily_scores.scoring_version": "9696bffbe9606c85",
+    // 46: Pulse Age without birthday jumps and a Pace of Aging that is a pace (docs/adr/0008); only healthspan moved. Version
+    // 45's value was "9696bffbe9606c85".
+    "daily_scores.scoring_version": "008da66c3d7b77fd",
     // Version 15: Activity Strain is the session's Banister TRIMP plus its muscular load through 5.05 · ln(1 + 0.09 · T)
     // (a seeded 45-minute strength session goes from 8.2 to 9.9 on 0–21), each activity stores its `cardioTrimp` and
     // `muscularTrimp`, and its zone seconds count Zone 1 from 40 % of the reserve. Version 14's value was "cb2d75373aaf4d20".
@@ -354,7 +356,9 @@ describe("parity with the web app", () => {
     // Version 35: one cardio term (zones 2–3 once, zones 4–5 twice) in place of two zone terms. Version 34's value was "26d3b8b3730062d8".
     // Version 39: sleep consistency is each night's SRI against the one before (its mean −1.74 → −1.44 years), and a day off
     // the wrist no longer counts as a day with data through it. Version 38's value was "31b7b4465c200a6e".
-    "daily_scores.healthspan": "11771e3933deea57",
+    // Version 46: age tables on straight lines, weekly minutes from worn days, no years for a short strength session, and Pace
+    // of Aging against the person's own half year (docs/adr/0008). Version 45's value was "11771e3933deea57".
+    "daily_scores.healthspan": "e491793440f24d3b",
     // Version 19: the VO2 max categories use Garmin's percentile cut-offs, 40 / 60 / 80 / 95 (were 20 / 40 / 60 / 80), so
     // today's 45.3 at the 61st percentile reads Good, not Excellent; percentiles are unchanged. Version 18's value was
     // "cfad8d1954c878ed".

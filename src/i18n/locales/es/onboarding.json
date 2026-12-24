@@ -32,7 +32,7 @@
     "change": "Cambiar",
     "changeTimeZone": "Cambiar zona horaria",
     "height": "Estatura",
-    "heightHint": "Suma la masa corporal magra a Pulse Age.",
+    "heightHint": "Se usa para el IMC y el índice de masa magra.",
     "heightFeet": "Estatura, pies",
     "heightInches": "Estatura, pulgadas",
     "heightCm": "Estatura en cm",

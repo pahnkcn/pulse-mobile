@@ -366,7 +366,7 @@ export type Vital = {
 
 export type HealthHubVM = {
   day: string;
-  /** `paceDelta`: this week's Pace of Aging minus last week's; null without both. `pace` is null without 21 of 30 days. */
+  /** `paceDelta`: this week's Pace of Aging minus last week's; null without both. `pace` is null before 8 weeks with a Pulse Age. */
   healthspan: Metric<{ pulseAge: number; deltaYears: number; pace: number | null; paceDelta: number | null }>;
   monitor: Metric<{ vitals: { key: VitalKey; short: string; status: Vital["status"] }[]; inRange: number; total: number }>;
   stress: Metric<{ highMin: number; typicalHighMin: number | null; /** Today’s weekday, short ("Mon"). */ weekday: string; spark: TimePoint[] }>;
@@ -416,12 +416,15 @@ export type HealthspanVM = {
   asOf: string;
   nextUpdateInDays: number;
   age: number;
-  /** `pace` is the weekly value (Mondays), null with fewer than 21 of the last 31 days scored for Recovery (`paceDays`). */
+  /** `pace` is the shown Sunday's, null before 8 weeks with a Pulse Age; `paceDays` counts the days with data behind the Pulse Age. */
   result: Metric<{ pulseAge: number; deltaYears: number; pace: number | null; paceDays: number | null; paceProvisional: boolean; vo2maxSource: "run" | "daily" | "estimate" | null }>;
   insight: { title: string; body: string } | null;
   /** Pulse Age at each week end. */
   history: DayPoint[];
   contributors: HealthspanContributor[];
+  /** What the first Pulse Age waits for: the keys of the factors that are ready, and the worn days so far (up to MIN_WORN_DAYS once there is one). */
+  known: string[];
+  wornDays: number;
   plan: PulseAgePlanItem[];
 };
 

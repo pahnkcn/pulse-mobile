@@ -131,8 +131,13 @@ import type { HrRecovery } from "@/core/engine/strain";
  * between a stress of 10 and one of 30 in place of a jump at 20, a day with 3 waking hours or more without a heart rate is
  * an estimate, and such hours are no longer listed as a drain. A slot that only touches a workout, a night or a stage is
  * outside it.
+ * 46: Pulse Age without birthday jumps, and a Pace of Aging that is a pace (docs/adr/0008): the age tables are read on
+ * straight lines between their bands; weekly cardio and strength minutes come from the days the band was worn, so a day off
+ * is an average day and cardio needs 14 worn days; a short strength session no longer adds years. Pace of Aging is this
+ * week's factors against their own mean over the last 26 weeks, in place of Pulse Age over age. Until there is a Pulse Age
+ * the row says which factors are ready and how many days were worn, and is worked out again every day.
  */
-export const SCORING_VERSION = 45;
+export const SCORING_VERSION = 46;
 
 export type PipelineOptions = {
   timeZone: string;
@@ -422,11 +427,12 @@ export type HealthMonitorRow =
   | { reason: ReasonCode; bloodPressure?: HealthMonitorBP | null };
 
 /**
- * `fitnessEstimate` (mobile): Fitness Age and Pulse's own VO2max estimate for the day, shown on Fitness. Since version 18
- * `paceOfAging` is the weekly value (published on Mondays, with 21 of the last 31 days scored for Recovery; `paceDays`
- * counts those days), `paceDaily` the day's own and `paceAsOf` the Monday it was published.
+ * `fitnessEstimate` (mobile): Fitness Age and Pulse's own VO2max estimate for the day, shown on Fitness. Since version 46
+ * `paceOfAging` compares the week ending on the Sunday `paceAsOf` with the half year before it (docs/adr/0008), null before
+ * eight such weeks; `paceDays` counts the days with data behind the Pulse Age. Only halo's own row has `paceDaily`. Without
+ * a Pulse Age, `known` names the factors that are ready and `wornDays` counts the worn days of the last 28.
  */
-export type HealthspanRow = ((HealthspanResult & { reason: null; age: number; paceDaily?: number | null; paceAsOf?: string | null; plan?: PulseAgePlanItem[]; vo2maxDay?: string }) | { reason: ReasonCode; dataDays: number }) & {
+export type HealthspanRow = ((HealthspanResult & { reason: null; age: number; paceDaily?: number | null; paceAsOf?: string | null; plan?: PulseAgePlanItem[]; vo2maxDay?: string }) | { reason: ReasonCode; dataDays: number; wornDays?: number; known?: string[] }) & {
   fitnessEstimate?: FitnessEstimate | null;
 };
 

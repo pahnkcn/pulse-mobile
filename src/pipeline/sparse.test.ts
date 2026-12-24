@@ -127,6 +127,75 @@ describe("Pulse Age on sparse data", () => {
   });
 });
 
+describe("a new user's first Pulse Age, from the band alone", () => {
+  // Monday 2026-09-07 is the first day. Nights, heart rate, steps and resting HR; no VO2 max, no scale, no strength work.
+  const START = "2026-09-07";
+  /** The band is off all of these days, one of them a Sunday: no heart rate, no night, no steps. */
+  const OFF = [3, 6];
+
+  it("moves its checklist every day, past Sundays too, and arrives on the fourteenth worn day", async () => {
+    const store = new MemoryStore();
+    const seen: { worn: number; known: string[]; pulseAge: number | null; left: number | undefined }[] = [];
+    for (let i = 0; i < 18; i++) {
+      const day = addDays(START, i);
+      const midnight = localMidnight(day, TZ);
+      if (OFF.includes(i)) await store.upsertMetrics([emptyMetrics(day)]);
+      else {
+        const [startTs, endTs] = [midnight, midnight + 7 * 3600];
+        await store.upsertSessions(
+          [{ id: `s-${day}`, day, startTs, endTs, isMain: true, processed: true, stagesStatus: "SUCCEEDED", asleepMin: 420, awakeMin: 0, deepMin: 90, lightMin: 210, remMin: 120 }],
+          [
+            { sessionId: `s-${day}`, startTs, endTs: startTs + 90 * 60, stage: "deep" },
+            { sessionId: `s-${day}`, startTs: startTs + 90 * 60, endTs: startTs + 210 * 60, stage: "rem" },
+            { sessionId: `s-${day}`, startTs: startTs + 210 * 60, endTs, stage: "light" },
+          ],
+        );
+        await store.putHr(Array.from({ length: 1440 }, (_, m) => ({ ts: midnight + m * 60, bpm: bpmAt(m) })));
+        await store.putSteps(Array.from({ length: 1440 }, (_, m) => ({ ts: midnight + m * 60, v: stepsAt(m) })).filter((s) => s.v));
+        await store.upsertMetrics([{ ...emptyMetrics(day), steps: 6000, rhrBpm: 70 }]);
+      }
+      await runPipeline(store, PROFILE, { today: day });
+      const vm = await getHealthspan(day, { store, profile: PROFILE, timeZone: TZ, today: day, now: midnight + 23 * 3600, sync: { lastSyncTs: null, firstDay: START, lastError: null } });
+      seen.push({ worn: vm.wornDays, known: vm.known, pulseAge: vm.result.value?.pulseAge ?? null, left: vm.result.nightsLeft });
+    }
+    // Worn days: every day but the two off, up to the 14 a Pulse Age needs.
+    const worn = Array.from({ length: 18 }, (_, i) => Math.min(14, i + 1 - OFF.filter((o) => o <= i).length));
+    expect(seen.map((s) => s.worn)).toEqual(worn);
+    // Sleep consistency needs a night before; cardio needs the fourteen worn days.
+    expect(seen.map((s) => s.known.length)).toEqual(worn.map((w, i) => (i === 0 ? 3 : w < 14 ? 4 : 5)));
+    expect(seen[15].known).toEqual(["sleepHours", "sri", "steps", "cardio", "restingHr"]);
+    // The first one comes on day 16, a Tuesday, and the days after show their own until Sunday.
+    expect(seen.map((s) => s.pulseAge !== null)).toEqual(worn.map((w) => w === 14));
+    expect(seen.slice(0, 15).map((s) => s.left)).toEqual(worn.slice(0, 15).map((w) => 14 - w));
+  });
+});
+
+describe("Pace of Aging after months without a Pulse Age", () => {
+  it("counts the weeks since on the calendar, so old weeks aren't compared", async () => {
+    // Ten weeks with five factors, none of them from heart rate, then 26 weeks with nothing, then ten weeks more.
+    const store = new MemoryStore();
+    const first = "2026-01-05"; // a Monday
+    const on = Array.from({ length: 46 * 7 }, (_, i) => i).filter((i) => i < 10 * 7 || i >= 36 * 7);
+    await store.upsertMetrics(on.map((i) => ({ ...emptyMetrics(addDays(first, i)), steps: 7000, rhrBpm: 65, vo2maxRun: i < 10 * 7 ? 35 : 45, bodyFatPct: 23 })));
+    await store.putSteps(on.map((i) => ({ ts: localMidnight(addDays(first, i), TZ) + 3600, v: 20 })));
+    await store.upsertExercises(
+      on.map((i) => {
+        const startTs = localMidnight(addDays(first, i), TZ) + 9 * 3600;
+        return { id: `w-${i}`, day: addDays(first, i), startTs, endTs: startTs + 1800, type: "STRENGTH_TRAINING", name: null, calories: null, distanceM: null };
+      }),
+    );
+    const last = addDays(first, 46 * 7 - 1);
+    await runPipeline(store, PROFILE, { today: last });
+    const weeks = (await store.scoresIn({ from: first, to: last })).filter((r) => new Date(`${r.day}T00:00:00Z`).getUTCDay() === 0).map((r) => r.healthspan as HealthspanRow | null);
+    const back = weeks.slice(36);
+    expect(back.map((h) => h?.reason)).toEqual(Array(10).fill(null));
+    const pace = back.map((h) => (h?.reason === null ? h.paceOfAging : undefined));
+    expect(pace.slice(0, 7)).toEqual(Array(7).fill(null));
+    // The fitter VO2 max would read far under 1.0x beside the ten old weeks.
+    for (const p of pace.slice(7)) expect(p).toBeCloseTo(1, 1);
+  });
+});
+
 describe("Training load on sparse data", () => {
   it("a day with a scrap of heart rate has no known load; a covered day without a workout is a rest day", async () => {
     const load = async (i: number) => ((await store.getScores(dayAt(i)))!.training_load as TrainingLoadRow).cardio.load;

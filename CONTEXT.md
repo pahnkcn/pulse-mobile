@@ -47,3 +47,9 @@ _Avoid_: ACWR, injury risk
 **Still minute**:
 A waking minute without steps, outside a workout and outside the half hour after one. The daytime Stress a person sees is read from still minutes alone; Energy Bank counts moving minutes too, because moving costs energy.
 _Avoid_: resting minute, inactive minute
+
+### Age
+
+**Pace of Aging**:
+This week's Pulse Age factors compared with the person's own average over the last half year. 1.0x means nothing has changed, whatever their Pulse Age; each year the factors add or take off moves it by 1.0x.
+_Avoid_: aging rate, Pulse Age ratio

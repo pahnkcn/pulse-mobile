@@ -19,7 +19,7 @@ import { DEFAULT_SLEEP_GOAL_HOURS } from "@/core/engine/days";
 import { awakeSeconds, BLIND_S, type Drain, energyBand, energyStep, WARMUP_DAYS } from "@/core/engine/energyBank";
 import { loadDay, newLoadFold } from "@/core/engine/load";
 import { mean, popStats, roundHalfAway } from "@/core/engine/math";
-import { paceOf, pulseAge, type PulseAgeDay, references, WINDOW_DAYS } from "@/core/engine/pulseAge";
+import { PACE_WEEKS, paceOfAging, pulseAge, type PulseAgeDay, pulseAgeFactors, type PulseAgeWeek, references, WINDOW_DAYS } from "@/core/engine/pulseAge";
 import { known, recovery, type RecoveryBaselines, type RecoveryResult, zOf } from "@/core/engine/recovery";
 import {
   hasStages,
@@ -84,9 +84,13 @@ export const newEngineFold = () => ({
   ebLevel: null as number | null,
   ebDays: 0,
   sleepS: [] as number[],
-  /** Pulse Age: the last 28 days' inputs (with their VO2 max and lean %), and the week's result as of its Monday. */
+  /**
+   * Pulse Age: the last 28 days' inputs (with their VO2 max and lean %), the last Sunday's result, and what each factor
+   * gave on the last 26 Sundays, for Pace of Aging.
+   */
   ageDays: [] as { day: PulseAgeDay; vo2: number | null; vo2Run: boolean; lean: number | null }[],
   ageWeek: null as { day: string; row: HealthspanRow } | null,
+  ageWeeks: [] as PulseAgeWeek[],
 });
 
 const push = <T>(xs: T[], x: T, max: number) => {
@@ -594,30 +598,36 @@ const isSunday = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay() === 0
 /**
  * Pulse Age for day D. The study computes the week starting Monday W from the 28 days before W; the screens show a
  * week on its Sunday, so the value is stored on that Sunday, from the 28 days ending with it (the same days), with the
- * age at W, and every day after carries it until the next Sunday. Before the first Sunday, each day shows what its own
- * 28 days give. Fitbit's VO2 max and body-fat readings feed VO2 max and lean %; with no VO2 reading in the 28
- * days, the latest one from the last 90 days stands in. Pulse's local VO2 estimate reuses
+ * age at W, and every day after carries it until the next Sunday. While the last Sunday has no Pulse Age, or none has
+ * come yet, each day shows what its own 28 days give. Fitbit's VO2 max and body-fat readings feed VO2 max and lean %;
+ * with no VO2 reading in the 28 days, the latest one from the last 90 days stands in. Pulse's local VO2 estimate reuses
  * activity and resting HR, so it belongs to Fitness Age only. `halo` supplies Fitness Age and body composition.
  */
 export function scoreEnginePulseAge(f: Fold, d: Day, s: EngineSleep, halo: HealthspanRow, opts: PipelineOptions, data: Data): HealthspanRow {
   const e = f.engine;
   const fitnessEstimate = halo.fitnessEstimate;
   foldPulseAgeDay(f, d, s, data);
-  if (isSunday(d.day) || !e.ageWeek) {
+  if (isSunday(d.day) || e.ageWeek?.row.reason !== null) {
     const age = fractionalYears(opts.profile.birthDate, addDays(d.day, 1));
     // Fitbit writes VO2 max only after some GPS runs, so a quiet month carries the latest reading from 90 days.
     const inWindow = e.ageDays.flatMap((x) => (x.vo2 == null ? [] : [x.vo2]));
     const carried = inWindow.length ? undefined : f.hsRows.findLast((x) => (x.vo2maxRun ?? x.vo2maxDaily) != null && x.day >= addDays(d.day, -89));
     const vo2 = carried ? [(carried.vo2maxRun ?? carried.vo2maxDaily)!] : inWindow;
-    const r = pulseAge({
+    const input = {
       age,
       sex: opts.profile.sex,
       days: e.ageDays.map((x) => x.day),
       vo2,
       leanPct: e.ageDays.flatMap((x) => (x.lean == null ? [] : [x.lean])),
-    });
+    };
+    const factors = pulseAgeFactors(input);
+    const r = pulseAge(input, factors);
+    // Every Sunday takes its place in the half year, with or without a Pulse Age.
+    if (isSunday(d.day)) push(e.ageWeeks, r ? (Object.fromEntries(r.factors.flatMap((x) => (x.years == null ? [] : [[x.key, x.years]]))) as PulseAgeWeek) : {}, PACE_WEEKS);
+    const pace = r && isSunday(d.day) ? paceOfAging(e.ageWeeks) : null;
     const refs = references(age, opts.profile.sex);
-    const dataDays = e.ageDays.filter((x) => Object.values(x.day).some((v) => v != null)).length;
+    // `worn` is there on every day, so it says nothing about data.
+    const dataDays = e.ageDays.filter(({ day: { worn: _, ...x } }) => Object.values(x).some((v) => v != null)).length;
     const r2 = (v: number) => roundHalfAway(v, 2);
     const row: HealthspanRow = r
       ? {
@@ -625,8 +635,7 @@ export function scoreEnginePulseAge(f: Fold, d: Day, s: EngineSleep, halo: Healt
           age: r2(age),
           pulseAge: r2(r.pulseAge),
           deltaYears: r2(r.deltaYears),
-          paceOfAging: r2(paceOf(r.pulseAge, age)),
-          paceDaily: r2(paceOf(r.pulseAge, age)),
+          paceOfAging: pace && r2(pace.pace),
           paceAsOf: d.day,
           paceDays: dataDays,
           contributions: r.factors.flatMap((x) =>
@@ -639,10 +648,10 @@ export function scoreEnginePulseAge(f: Fold, d: Day, s: EngineSleep, halo: Healt
           dataDays,
           termsUsed: r.present,
           provisional: r.confidence < 0.5,
-          paceProvisional: r.confidence < 0.5,
+          paceProvisional: pace?.provisional ?? true,
           fitnessEstimate,
         }
-      : { reason: "calibrating", dataDays, fitnessEstimate };
+      : { reason: "calibrating", dataDays, wornDays: e.ageDays.filter((x) => x.day.worn).length, known: factors.flatMap((x) => (x.years == null ? [] : [x.key])), fitnessEstimate };
     if (isSunday(d.day)) e.ageWeek = { day: d.day, row };
     else return row;
   }
@@ -661,6 +670,7 @@ function foldPulseAgeDay(f: Fold, d: Day, s: EngineSleep, data: Data) {
     f.engine.ageDays,
     {
       day: {
+        worn: wornDay(d.s1),
         sleepHours: d.mainSession ? s.asleepS / 3600 : null,
         // Last night against the night before: averaged over the window, each pair of nights counts once.
         sri: f.sriPair == null ? null : sriOf(f.sriPair.same, f.sriPair.pairs),

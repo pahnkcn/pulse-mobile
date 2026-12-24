@@ -66,7 +66,8 @@ path, and Energy Bank on that Stress.
 
 The study lists 18 behaviours that look like bugs or quirks (`pulse-gaps.md` § Decisions for the user). The owner
 chose to fix them. Each fix needs a test that fails on the source behaviour. Fix 19 is Pulse's own correction after users
-compared Sleep Needed with WHOOP (issue #71). Fixes 20 and 21 are Pulse's own too (`docs/adr/0006`, `docs/adr/0007`).
+compared Sleep Needed with WHOOP (issue #71). Fixes 20 to 22 are Pulse's own too (`docs/adr/0006`, `docs/adr/0007`,
+`docs/adr/0008`).
 
 | # | Source behaviour | The Pulse engine |
 |---|---|---|
@@ -91,6 +92,7 @@ compared Sleep Needed with WHOOP (issue #71). Fixes 20 and 21 are Pulse's own to
 | 19 | Sleep Needed's strain term is relative (2 % per SD of the last 30 days), so a hard day adds almost nothing when it is ordinary for that person, and its debt repays a quarter | WHOOP's published structure: 1.7 h / (1 + e^((17 − S) / 3.5)) on the day's absolute strain (0–21), half the bank (at most an hour), and the need held to 6.5–11 h (issue #71). The range bounds what strain and debt add; it never overrides a goal the person set outside it (Settings › Goals takes 4–12 h) |
 | 20 | Cardio Load starts both averages at zero, counts a day the band was off as rest and compares about four days with about three weeks; Target Strain's base folds an unworn day as 0 | One Training Load over 7 and 42 days, each average taken over the measured days only, and the ratio averaged over a week (`src/core/engine/load.ts`). Target Strain's base weighs the worn days of the last 14 (`docs/adr/0006-one-training-load-from-observed-days.md`) |
 | 21 | Stress ranks every waking minute outside a workout, so walking reads as stress, and the day's average takes in sleep. Energy Bank jumps from charging to draining at a stress of 20 | The Stress on screen reads sitting-still minutes only, ranked among those of the last 30 days, and the day's average is waking time only. Energy Bank keeps the study's Stress, but its rate runs in a straight line between 10 and 30 (`docs/adr/0007-stress-reads-sitting-still-minutes.md`) |
+| 22 | Pulse Age's reference tables step at every decade, so a birthday moves it by up to 2.4 years. Pace of Aging is Pulse Age divided by age. Days off the wrist count as no cardio, and a first short strength session adds years | Table values stand at the middle of their age band with straight lines between them. Pace of Aging is 1.0x plus this week's years against their own mean over the last 26 weeks. Weekly minutes come from the worn days (14 needed for cardio), and strength never adds years (`docs/adr/0008-pulse-age-without-birthday-jumps.md`) |
 
 ## Phases
 
@@ -212,14 +214,14 @@ fitted one active-zone term, so Pulse has one cardio term too: Active Zone Minut
 once and minutes in zones 4–5 twice, on the reference study's moderate-activity curve (reference 150 a week). The
 weight applies once. Scoring the zone bands as two terms, each with the weight, counted cardio twice.
 VO2 max and sleep regularity keep unit weight, as do Pulse's strength and lean-mass terms. The published calibration
-covers the study's model. Pulse's nine-factor adaptation has no separate cohort calibration. [Lee et al., §4.1.3–4.1.5](https://arxiv.org/html/2611.08568v1#S4.SS1.SSS3)
+covers the study's model. Pulse's eight-factor adaptation has no separate cohort calibration. [Lee et al., §4.1.3–4.1.5](https://arxiv.org/html/2611.08568v1#S4.SS1.SSS3)
 
 Missing measurements lower confidence. A window without a strength session leaves strength unscored. Pulse Age
 uses VO2 max supplied by Health Connect. The local Fitness Age estimate already uses resting HR and activity.
 Resting HR credit plateaus 10 bpm below the age- and sex-specific reference. VO2 max credit continues above its reference.
 
 The Healthspan what-if plan compares each below-target habit with one sustained target, keeping other factors fixed.
-The targets are 8,000 daily steps (6,000 from age 60), 7.5 hours of sleep per night, 150 cardio minutes per
+The targets are 8,000 daily steps (falling from age 55 to 6,000 at 65), 7.5 hours of sleep per night, 150 cardio minutes per
 week and 40 minutes of strength per week. A target's rank is its modeled reduction in Pulse Age multiplied by the
 fraction of observed days or complete seven-day periods in which the person reached it. Each plan uses the displayed
 score's own 28-day window. The projected changes are individual scenarios and should be read separately.

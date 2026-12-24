@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deltaTone, dialColor, GOOD_DIRECTION, partColor, recoveryBand, sleepStatus, stressLevel } from "./bands";
+import { deltaTone, dialColor, GOOD_DIRECTION, paceBand, partColor, recoveryBand, sleepStatus, stressLevel } from "./bands";
 
 describe("partColor", () => {
   it("draws blood pressure as Health Monitor does: systolic rose, diastolic blue", () => {
@@ -31,6 +31,12 @@ describe("bands read the number on screen", () => {
   });
   it("Sleep Performance is optimal from 85, sufficient from 70", () => {
     expect([84.4, 84.5, 70, 69.4].map((v) => sleepStatus("sleep", v))).toEqual(["sufficient", "optimal", "sufficient", "poor"]);
+  });
+});
+
+describe("paceBand", () => {
+  it("is the normal rate closer than 0.3 to 1.0x", () => {
+    expect([-1, 0.7, 0.71, 1, 1.29, 1.3, 3].map(paceBand)).toEqual(["younger", "younger", "normal", "normal", "normal", "older", "older"]);
   });
 });
 

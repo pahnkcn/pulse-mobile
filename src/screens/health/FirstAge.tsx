@@ -1,22 +1,18 @@
 // "Build your first Pulse Age" (docs/onboarding.md, Baro's Age checklist): in place of Pace of Aging until the first
-// Pulse Age exists, what it is waiting for. The profile's optional height is asked here, where it is used.
+// Pulse Age exists, what it is waiting for: five of its factors, which for someone with a band alone means 14 worn days.
+// Body fat, the one factor a person can log, is asked for here.
 import { View } from "react-native";
 import { Check, ChevronRight, Circle } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
-import { heightText } from "@/lib/format";
+import { MIN_FACTORS, MIN_WORN_DAYS } from "@/core/engine/pulseAge";
 import type { HealthspanVM } from "@/queries/types";
-import { daysBetween } from "@/lib/time";
 import { Icon } from "@/ui/Icon";
 import { Press } from "@/ui/Press";
 import { CAPTION } from "@/ui/metrics/primitives";
 import { SectionShell } from "@/ui/shells/SectionShell";
-import { useOptionalShellCalendar } from "@/ui/shells/ShellStatus";
 import { Text } from "@/ui/Text";
-import { useScreen } from "../useScreen";
 import { push } from "@/ui/navigate";
 
-/** Days of data before the first Pulse Age (HealthspanScreen's "needs 20 days"). */
-const FIRST_AGE_DAYS = 20;
 const GROUPS = ["sleep", "strain", "fitness"] as const;
 
 function Row({ done, title, detail, onPress }: { done: boolean; title: string; detail: string; onPress?: () => void }) {
@@ -44,20 +40,19 @@ function Row({ done, title, detail, onPress }: { done: boolean; title: string; d
 
 export function FirstAge({ vm }: { vm: HealthspanVM }) {
   const { t } = useTranslation("health");
-  const height = useScreen(async (ctx) => ctx.profile.heightCm, ["firstAge"]).data ?? null;
-  const first = useOptionalShellCalendar()?.firstDay;
-  const days = first ? Math.max(0, daysBetween(first, vm.day) + 1) : 0;
+  const known = new Set(vm.known);
   return (
     <SectionShell variant="card" title={t("firstAge.title")} info={false}>
       <View className="gap-2">
-        <Row done={days >= FIRST_AGE_DAYS} title={t("firstAge.recordedDays")} detail={t("firstAge.daysOf", { done: Math.min(days, FIRST_AGE_DAYS), total: FIRST_AGE_DAYS })} />
+        <Row done={known.size >= MIN_FACTORS} title={t("firstAge.recordedDays")} detail={t("firstAge.measuresReady", { ready: Math.min(known.size, MIN_FACTORS), total: MIN_FACTORS })} />
+        <Row done={vm.wornDays >= MIN_WORN_DAYS} title={t("firstAge.wornDays")} detail={t("firstAge.daysOf", { done: Math.min(vm.wornDays, MIN_WORN_DAYS), total: MIN_WORN_DAYS })} />
         {GROUPS.map((group) => {
           const all = vm.contributors.filter((c) => c.group === group);
           if (!all.length) return null;
-          const ready = all.filter((c) => c.metric.value !== null).length;
+          const ready = all.filter((c) => known.has(c.key)).length;
           return <Row key={group} done={ready === all.length} title={t(`group.${group}`)} detail={t("firstAge.measuresReady", { ready, total: all.length })} />;
         })}
-        <Row done={height !== null} title={t("firstAge.height")} detail={height !== null ? heightText(height) : t("firstAge.heightHint")} onPress={() => push("/profile")} />
+        {!known.has("leanMass") && <Row done={false} title={t("firstAge.bodyFat")} detail={t("firstAge.bodyFatHint")} onPress={() => push("/log?kind=weight")} />}
       </View>
     </SectionShell>
   );
