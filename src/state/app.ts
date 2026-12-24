@@ -18,6 +18,7 @@ import { memoStore } from "@/data/memo";
 import { seedDemo } from "@/data/seed";
 import type { Store } from "@/data/store";
 import type { Profile, SyncState } from "@/data/types";
+import type { GoogleSyncResult } from "@/google/sync";
 import { askPermissions, availability, permissionState, type Availability, type PermissionState } from "@/health/connect";
 import { initI18n, type LanguageChoice } from "@/i18n/config";
 import { localeFor, readChoice, resolveChoice, saveChoice } from "@/i18n/language";
@@ -174,13 +175,14 @@ function run(scoreOnly = false): Promise<void> {
       if (r.warnings.length) console.log("[sync]", r.warnings.join("; "));
       if (!r.ran) console.log("[run] skipped:", r.skipped);
       const sync = await store.getSyncState();
-      patch({ status: "ready", progress: null, sync, warnings: r.ran && !r.unchanged ? r.warnings : state.warnings, onboarded: true });
+      // A run that only scored read nothing either, so the last read's warnings stand.
+      patch({ status: "ready", progress: null, sync, warnings: r.ran && !r.unchanged && !scoreOnly ? r.warnings : state.warnings, onboarded: true });
       // Not awaited: the band's battery takes seconds and the sync's spinner shouldn't wait for it. Nor the Google Health
-      // fetch (ECG, irregular rhythm), which runs only once connected, on the owner's own data (never into the sample
-      // data), and never opens a screen; loaded on demand.
+      // fetch (ECG, irregular rhythm, missing nights' HRV), which runs only once connected, on the owner's own data (never
+      // into the sample data), and never opens a screen; loaded on demand.
       if (!scoreOnly) {
         void refreshAirBattery();
-        if (source === "health_connect") void import("./google").then((g) => g.refreshGoogle(store, profile.timeZone)).then((got) => got && dataChanged()).catch(() => {});
+        if (source === "health_connect") void import("./google").then((g) => g.refreshGoogle(store, profile.timeZone)).then(googleFetched).catch(() => {});
       }
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
@@ -408,6 +410,24 @@ export async function connectHealth(): Promise<PermissionState | null> {
 export const refresh = (): Promise<void> => run();
 /** Rescores what the store holds without reading Health Connect (the dirty days only), then publishes it. */
 export const rescore = (): Promise<void> => run(true);
+
+/** After a Google Health fetch, quiet or from Settings: new HRV changes the scores, other records only what is shown. */
+export async function googleFetched(r: GoogleSyncResult | null): Promise<void> {
+  if (!r) return;
+  if (r.ok && r.hrvChanged) return rescoreHrv();
+  // The ECG and rhythm records are kept before HRV is asked for: a fetch that failed there may have brought some.
+  if (r.ok ? r.ecg + r.irn > 0 : r.stage === "daily-heart-rate-variability") dataChanged();
+}
+
+/** Rescores after Google Health's HRV came or went. */
+export async function rescoreHrv(): Promise<void> {
+  // What came or went shows at once; the scores follow when the run ends.
+  dataChanged();
+  // A run already under way may have read the nights before this: joined, it would leave them scored without it.
+  const joined = isSyncing();
+  await rescore();
+  if (joined) await rescore();
+}
 
 /** Re-reads the whole history window from Health Connect (for data an app shared late), then rescores. */
 export async function reimport(): Promise<void> {

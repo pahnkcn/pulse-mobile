@@ -29,6 +29,15 @@ describe("metricsWithLoggedBody", () => {
     ]);
   });
 
+  it("fills a day without HRV from Google Health, a day without a row too, and keeps Health Connect's own", async () => {
+    const store = openMemoryStore();
+    await store.upsertMetrics([{ ...emptyMetrics("2026-10-11"), hrvMs: 88 }, { ...emptyMetrics("2026-10-12"), rhrBpm: 52 }]);
+    await store.upsertHealthRecords(["2026-10-10", "2026-10-11", "2026-10-12"].map((day) => ({ id: `hrv:${day}`, kind: "hrv", ts: at(`${day}T00:00:00+07:00`), day, data: { ms: 214.4 } })));
+    expect((await metricsWithLoggedBody(store)).map((m) => [m.day, m.hrvMs, m.rhrBpm])).toEqual([["2026-10-10", 214.4, null], ["2026-10-11", 88, null], ["2026-10-12", 214.4, 52]]);
+    // The imported rows themselves stay as they came.
+    expect((await store.allMetrics()).map((m) => m.hrvMs)).toEqual([88, null]);
+  });
+
   it("puts logged blood oxygen on its day (Health Connect gets none from Google Health)", async () => {
     const store = openMemoryStore();
     await store.upsertMetrics([{ ...emptyMetrics("2026-10-06"), hrvMs: 50 }]);

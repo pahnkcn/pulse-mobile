@@ -240,8 +240,8 @@ export class MemoryStore implements Store {
   async dailyValues(range?: DayRange) {
     return copy([...this.values.values()].filter((v) => inRange(v.day, range)));
   }
-  async healthRecords(toDay?: string) {
-    const rows = [...this.records.values()].filter((r) => toDay === undefined || r.day <= toDay);
+  async healthRecords(toDay?: string, kind?: HealthRecord["kind"]) {
+    const rows = [...this.records.values()].filter((r) => (toDay === undefined || r.day <= toDay) && (kind === undefined || r.kind === kind));
     return copy(rows.sort((a, b) => b.ts - a.ts || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)));
   }
   async allBloodPressure(): Promise<BloodPressureReading[]> {

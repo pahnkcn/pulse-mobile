@@ -25,8 +25,9 @@ respiratory rate adds nothing. The weights (40, 30, 30) and the bands stay.
   days goes back to 4 nights, so it adapts fast and is Provisional until it holds 14 again. Someone who comes back with
   a resting heart rate 8 bpm higher and a fifth less HRV still reads low at first: simulated, 37 on average in the first
   week and 45 in the second, instead of 30 and 35.
-- The HRV and resting heart rate baselines take all Health Connect allows (HRV from 1 ms, resting heart rate up to 300
-  bpm), where halo's stop at 8 ms and at 30 to 120 bpm: a person who always reads outside would otherwise never get a
-  Recovery. The price is that a misread night also counts; it hardly moves the centre, but widens the spread for some
-  weeks.
+- The HRV and resting heart rate baselines take all their sources give (HRV from 1 to 1,000 ms, resting heart rate up to
+  300 bpm), where halo's stop at 8 to 250 ms and at 30 to 120 bpm: a person who always reads outside would otherwise never
+  get a Recovery. Health Connect itself stops at 200 ms; the nights above it come from the Google Health API
+  (`docs/google-health-api.md`). The price is that a misread night also counts; it hardly moves the centre, but widens the
+  spread for some weeks.
 - The respiratory penalty (from one deviation up, 5 points each, at most 10) is a design choice, not a published threshold.

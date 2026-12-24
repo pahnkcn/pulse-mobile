@@ -1,9 +1,14 @@
 // The phone's side of Google sign-in for the Google Health API: the current access token in memory only (never stored,
-// never logged), minted by Google Play services (modules/pulse-google). Scopes: ECG and irregular rhythm, read-only.
+// never logged), minted by Google Play services (modules/pulse-google). Scopes, all read-only: ECG, irregular rhythm, and
+// health metrics and measurements, the narrowest that covers HRV; Pulse reads nothing else with it (sync.ts).
 import { authorize, clearToken } from "../../modules/pulse-google";
 import { GoogleAuthError, type GoogleDeps } from "./client";
 
-export const GOOGLE_SCOPES = ["https://www.googleapis.com/auth/googlehealth.ecg.readonly", "https://www.googleapis.com/auth/googlehealth.irn.readonly"];
+export const GOOGLE_SCOPES = [
+  "https://www.googleapis.com/auth/googlehealth.ecg.readonly",
+  "https://www.googleapis.com/auth/googlehealth.irn.readonly",
+  "https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.readonly",
+];
 /** Tokens last an hour; a cached one is used for 50 minutes. */
 const TTL_MS = 50 * 60_000;
 let cached: { token: string; at: number } | null = null;

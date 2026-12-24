@@ -3,6 +3,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { MemoryStore } from "@/data/memory";
 import type { Profile } from "@/data/types";
+import type { GoogleSyncResult } from "@/google/sync";
 
 const fake = vi.hoisted(() => ({
   store: null as unknown as import("@/data/store").Store,
@@ -13,7 +14,7 @@ const fake = vi.hoisted(() => ({
     await store.setSyncState({ lastSyncTs: Math.floor(Date.now() / 1000), lastError: null });
     return { ran: true, warnings: [] as string[] };
   }),
-  refreshGoogle: vi.fn(async () => false),
+  refreshGoogle: vi.fn(async (): Promise<import("@/google/sync").GoogleSyncResult | null> => null),
   forgetGoogle: vi.fn(async () => {}),
   disconnectGoogle: vi.fn(async () => ({ revoked: true })),
 }));
@@ -51,7 +52,7 @@ vi.mock("./update", () => ({ checkForUpdate: async () => {} }));
 vi.mock("./google", () => ({ refreshGoogle: fake.refreshGoogle, forgetGoogleRecords: fake.forgetGoogle, disconnectGoogle: fake.disconnectGoogle }));
 vi.mock("@/live/workoutRecorder", () => ({ workoutRecorder: { settle: async () => {}, clearView: () => {} } }));
 
-const { appState, boot, dataVersion, exploreSample, isSyncing, refresh, reset } = await import("./app");
+const { appState, boot, dataVersion, exploreSample, googleFetched, isSyncing, refresh, rescore, reset } = await import("./app");
 const { seedDemo } = await import("@/data/seed");
 
 const PROFILE: Profile = { birthDate: "1990-01-01", sex: "male", maxHr: null, heightCm: 180, timeZone: "UTC" } as Profile;
@@ -87,6 +88,54 @@ describe("staying current without a pull", () => {
     fake.taskRun?.();
     await vi.waitFor(() => expect(appState().sync.lastSyncTs).toBe(ts));
     expect(dataVersion()).toBeGreaterThan(before);
+  });
+
+  it("keeps the last read's warnings through a run that only scores", async () => {
+    await vi.waitFor(() => expect(isSyncing()).toBe(false));
+    fake.runSync.mockResolvedValueOnce({ ran: true, warnings: ["skipped_records:Weight"] });
+    await refresh();
+    await rescore();
+    expect(appState().warnings).toEqual(["skipped_records:Weight"]);
+  });
+
+  it("rescores when Google Health brings a night's HRV, after a run already under way, and only then", async () => {
+    await vi.waitFor(() => expect(isSyncing()).toBe(false));
+    /** Whether each run since `from` only scored. */
+    const scoreOnly = (from: number) => (fake.runSync.mock.calls as unknown[][]).slice(from).map((c) => (c[3] as { scoreOnly?: boolean }).scoreOnly);
+    const HRV: GoogleSyncResult = { ok: true, ecg: 0, irn: 0, hrv: 1, hrvChanged: true, rejected: 0 };
+
+    let from = fake.runSync.mock.calls.length;
+    fake.refreshGoogle.mockResolvedValueOnce(HRV);
+    await refresh();
+    await vi.waitFor(() => expect(scoreOnly(from)).toEqual([false, true]));
+    await vi.waitFor(() => expect(isSyncing()).toBe(false));
+
+    // The run under way may have read the nights before the HRV came in: joining it isn't enough.
+    from = fake.runSync.mock.calls.length;
+    const running = refresh();
+    const before = dataVersion();
+    const fetched = googleFetched(HRV);
+    // The HRV itself shows at once, ahead of the scores.
+    expect(dataVersion()).toBe(before + 1);
+    await fetched;
+    await running;
+    expect(scoreOnly(from)).toEqual([false, true]);
+
+    // The same HRV again, or a reading that scores nothing, runs nothing; a reading is shown.
+    from = fake.runSync.mock.calls.length;
+    const shown = dataVersion();
+    await googleFetched({ ...HRV, hrvChanged: false });
+    expect(dataVersion()).toBe(shown);
+    await googleFetched({ ...HRV, hrvChanged: false, ecg: 1 });
+    expect(dataVersion()).toBe(shown + 1);
+    await googleFetched(null);
+    // A fetch that fails at HRV has kept the ECG readings before it; one that fails earlier has kept nothing.
+    const failed = { ok: false, problem: "network", status: null, authCode: null } as const;
+    await googleFetched({ ...failed, stage: "electrocardiogram" });
+    expect(dataVersion()).toBe(shown + 1);
+    await googleFetched({ ...failed, stage: "daily-heart-rate-variability" });
+    expect(dataVersion()).toBe(shown + 2);
+    expect(scoreOnly(from)).toEqual([]);
   });
 
   it("fetches Google Health on the owner's own data only, and a reset disconnects it", async () => {

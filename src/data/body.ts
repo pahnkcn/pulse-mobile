@@ -2,14 +2,18 @@
 // written only to Pulse's own log (Pulse never writes to Health Connect), so every reader of daily metrics overlays
 // them here. On a day with a logged value the latest logged one wins: it is the newest thing the person told Pulse.
 // Blood oxygen is typed in from the Fitbit app because the Google Health app doesn't share it with Health Connect.
+import { metricsWithGoogleHrv } from "./googleHrv";
 import type { Store } from "./store";
 import { emptyMetrics, type Metrics } from "./types";
 
 const ALL = Number.MAX_SAFE_INTEGER;
 
-/** `store.allMetrics()` with logged weight, body fat and blood oxygen applied; sorted by day like the store's own list. */
+/**
+ * `store.allMetrics()` with logged weight, body fat and blood oxygen applied, and Google Health's HRV on the nights Health
+ * Connect has none for (googleHrv.ts); sorted by day like the store's own list.
+ */
 export async function metricsWithLoggedBody(store: Store): Promise<Metrics[]> {
-  const [metrics, logged] = await Promise.all([store.allMetrics(), store.loggedEntries(0, ALL)]);
+  const [metrics, logged] = await Promise.all([metricsWithGoogleHrv(store), store.loggedEntries(0, ALL)]);
   const latest = new Map<string, { kg?: { v: number; ts: number }; pct?: { v: number; ts: number }; spo2?: { v: number; ts: number } }>();
   for (const e of logged) {
     const data = e.data as { kg?: unknown; pct?: unknown } | null;
