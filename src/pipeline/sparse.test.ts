@@ -8,6 +8,7 @@ import { addDays, localMidnight } from "@/lib/time";
 import { getHealthspan } from "@/queries/health";
 import type { QueryCtx } from "@/queries/ctx";
 import { runPipeline, type HealthspanRow, type Stage1Day, type TrainingLoadRow } from "@/pipeline";
+import { wornDay } from "./engine";
 
 const TZ = "UTC";
 const TODAY = "2026-10-07";
@@ -21,6 +22,8 @@ const RHR_DAY = 5;
 const SHORT_DAY = 20;
 /** Ten HR samples: too few for an Effort. */
 const SCRAP_DAY = 21;
+/** A swim from 12:00 to 13:00 with the band off, on a day worn otherwise. */
+const SWIM_DAY = 10;
 
 /** A day's minute HR: 78 bpm asleep to 07:00 (no session written), 92 awake, a 30-minute walk at 128 bpm at 18:00. */
 const bpmAt = (m: number) => (m < 420 ? 78 : m >= 1080 && m < 1110 ? 128 : 92);
@@ -38,6 +41,7 @@ async function build() {
     const steps: StepsMinute[] = [];
     for (let m = 0; m < 1440; m++) {
       const inShort = m >= 480 && m < 840;
+      if (i === SWIM_DAY && m >= 720 && m < 780) continue;
       if (i === SCRAP_DAY ? m >= 600 && m < 610 : i !== SHORT_DAY || inShort) hr.push({ ts: start + m * 60, bpm: bpmAt(m) });
       if (stepsAt(m)) steps.push({ ts: start + m * 60, v: stepsAt(m) });
     }
@@ -51,6 +55,8 @@ async function build() {
     });
   }
   await store.upsertMetrics(metrics);
+  const noon = localMidnight(dayAt(SWIM_DAY), TZ) + 12 * 3600;
+  await store.upsertExercises([{ id: "swim", day: dayAt(SWIM_DAY), startTs: noon, endTs: noon + 3600, type: "SWIMMING_POOL", name: null, calories: null, distanceM: null }]);
   return store;
 }
 
@@ -129,5 +135,19 @@ describe("Training load on sparse data", () => {
     expect((await s1(SHORT_DAY)).hrHours).toBeLessThan(12);
     expect(await load(SHORT_DAY)).toBeNull();
     expect(await load(SCRAP_DAY + 1)).toBe(0);
+  });
+
+  it("a workout without heart rate and a day that isn't over have no known load, however long the band was on", async () => {
+    const load = async (i: number) => ((await store.getScores(dayAt(i)))!.training_load as TrainingLoadRow).cardio.load;
+    for (const i of [SWIM_DAY, DAYS - 1]) {
+      expect(wornDay(await s1(i)), String(i)).toBe(true);
+      expect(await load(i), String(i)).toBeNull();
+    }
+    expect(await load(DAYS - 2)).toBe(0);
+  });
+
+  it("counts a day as worn from 12 hours with heart rate", () => {
+    const day = (hrHours?: number) => wornDay({ hrHours } as Stage1Day);
+    expect([day(12), day(11), day()]).toEqual([true, false, false]);
   });
 });
