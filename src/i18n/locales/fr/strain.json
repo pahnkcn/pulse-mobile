@@ -327,7 +327,7 @@
     "spokenAverage": "Moyenne sur 30 jours pour ce type d’activité {{value}}",
     "noHrBand": "Bracelet non porté, donc pas de fréquence cardiaque, de zones ni de Strain pour cette activité.",
     "noHrData": "Trop peu de données de fréquence cardiaque pour afficher fréquence cardiaque, zones ou Strain pour cette activité.",
-    "hrrNote": "De combien ta fréquence cardiaque a baissé 1 et 2 minutes après la fin de l’activité, depuis son pic de la dernière minute. Après 1 minute, une baisse de 12 bpm ou moins est faible. Affiché quand l’activité s’est terminée en zone 4 ou 5.",
+    "hrrNote": "De combien ta fréquence cardiaque a baissé 1 et 2 minutes après la fin de l’activité, depuis son pic de la dernière minute. Après 1 minute, une baisse de 12 bpm ou moins est faible. Affiché quand l’activité s’est terminée en zone 4 ou 5 et que ta fréquence cardiaque a baissé ensuite.",
     "hrrAfter1": "Après 1 minute",
     "hrrAfter2": "Après 2 minutes",
     "avgChip": "moy. {{value}}"

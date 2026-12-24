@@ -222,7 +222,7 @@ export type EngineDayAggs = Pick<DayAggs, "restingHRV" | "averageHRV" | "resting
 /**
  * Version 21: a workout on the Pulse engine: its cardio units and strain (a percent), Banister TRIMP on the 60-day
  * resting-HR baseline (null without one), peak EPOC and cardio focus, and heart-rate recovery one and two minutes after the
- * end (version 43; null when the workout ended below zone 4).
+ * end (version 43; null when the workout ended below zone 4 or heart rate didn't fall after it).
  */
 export type EngineWorkout = {
   units: number;

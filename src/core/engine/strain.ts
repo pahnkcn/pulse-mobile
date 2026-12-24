@@ -161,7 +161,8 @@ export const HRR_MAX_GAP_S = 60;
  * Heart-rate recovery as the exercise-test studies measure it (Cole 1999, Shetler 2001): the peak at the end less the heart
  * rate one and two minutes later, read off the line between the two readings around that moment. `xs`: raw readings in time
  * order, from a minute before `end` to HRR_MAX_GAP_S past two minutes after it. Null when the workout ended below zone 4 (a
- * cool-down inside it has already spent the drop) or no reading is near either moment.
+ * cool-down inside it has already spent the drop), no reading is near either moment, or heart rate had not fallen at one of
+ * them: the body was still working, so the recorded end is not where the effort stopped.
  */
 export function hrRecovery(xs: readonly { ts: number; bpm: number }[], end: number, z: Zones): HrRecovery | null {
   let peak = -Infinity;
@@ -178,7 +179,8 @@ export function hrRecovery(xs: readonly { ts: number; bpm: number }[], end: numb
     return roundHalfAway(peak - (a.bpm + ((b.bpm - a.bpm) * (t - a.ts)) / (b.ts - a.ts)));
   };
   const r = { peak, after1: fall(1), after2: fall(2) };
-  return r.after1 == null && r.after2 == null ? null : r;
+  const falls = [r.after1, r.after2].filter((f) => f != null);
+  return falls.length > 0 && falls.every((f) => f > 0) ? r : null;
 }
 
 // ── Cardio Load ─────────────────────────────────────────────────────────────

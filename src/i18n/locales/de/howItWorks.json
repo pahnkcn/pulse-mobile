@@ -431,7 +431,7 @@
     "s0R1Term": "Zonen",
     "s0R1Detail": "Deine Zonen auf Basis der maximalen Herzfrequenz: Zone 4 beginnt bei 80%.",
     "s1Title": "Wie gewichtet wird",
-    "s1P0": "Herzfrequenz-Erholung = der höchste Wert der letzten Minute minus deine Herzfrequenz 1 und 2 Minuten nach dem Ende. Sie wird nur gemessen, wenn das Workout in Zone 4 oder 5 geendet hat.",
+    "s1P0": "Herzfrequenz-Erholung = der höchste Wert der letzten Minute minus deine Herzfrequenz 1 und 2 Minuten nach dem Ende. Sie wird nur gemessen, wenn das Workout in Zone 4 oder 5 geendet hat und deine Herzfrequenz danach gefallen ist.",
     "s2Title": "Was die Bereiche bedeuten",
     "s2R0Term": "20 bpm oder mehr",
     "s2R0Detail": "Gut nach 1 Minute",

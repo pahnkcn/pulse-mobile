@@ -431,7 +431,7 @@
     "s0R1Term": "Zone",
     "s0R1Detail": "Le tue zone sulla frequenza cardiaca massima: Zone 4 inizia all’80%.",
     "s1Title": "Come viene pesato",
-    "s1P0": "Recupero della frequenza cardiaca = la lettura più alta dell’ultimo minuto, meno la tua frequenza cardiaca 1 e 2 minuti dopo la fine. Viene misurato solo se l’allenamento è finito in Zone 4 o 5.",
+    "s1P0": "Recupero della frequenza cardiaca = la lettura più alta dell’ultimo minuto, meno la tua frequenza cardiaca 1 e 2 minuti dopo la fine. Viene misurato solo se l’allenamento è finito in Zone 4 o 5 e la tua frequenza cardiaca è poi scesa.",
     "s2Title": "Che cosa significano le fasce",
     "s2R0Term": "20 bpm o più",
     "s2R0Detail": "Buono dopo 1 minuto",

@@ -341,7 +341,7 @@
     "spokenAverage": "Średnia z 30 dni dla tego rodzaju aktywności: {{value}}",
     "noHrBand": "Opaska nie była noszona, więc nie ma tętna, stref ani Strain dla tej aktywności.",
     "noHrData": "Za mało danych o tętnie, by pokazać tętno, strefy lub Strain dla tej aktywności.",
-    "hrrNote": "O ile spadło Twoje tętno 1 i 2 minuty po zakończeniu aktywności, licząc od szczytu z ostatniej minuty. Po 1 minucie spadek o 12 bpm lub mniej jest niski. Widoczne, gdy aktywność skończyła się w strefie 4 lub 5.",
+    "hrrNote": "O ile spadło Twoje tętno 1 i 2 minuty po zakończeniu aktywności, licząc od szczytu z ostatniej minuty. Po 1 minucie spadek o 12 bpm lub mniej jest niski. Widoczne, gdy aktywność skończyła się w strefie 4 lub 5, a Twoje tętno potem spadło.",
     "hrrAfter1": "Po 1 minucie",
     "hrrAfter2": "Po 2 minutach",
     "avgChip": "śr. {{value}}"

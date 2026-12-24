@@ -431,7 +431,7 @@
     "s0R1Term": "Strefy",
     "s0R1Detail": "Twoje strefy według tętna maksymalnego: Zone 4 zaczyna się przy 80%.",
     "s1Title": "Jak jest ważone",
-    "s1P0": "Spadek tętna po wysiłku = najwyższy odczyt z ostatniej minuty minus Twoje tętno 1 i 2 minuty po zakończeniu. Mierzony jest tylko wtedy, gdy trening skończył się w Zone 4 lub 5.",
+    "s1P0": "Spadek tętna po wysiłku = najwyższy odczyt z ostatniej minuty minus Twoje tętno 1 i 2 minuty po zakończeniu. Mierzony jest tylko wtedy, gdy trening skończył się w Zone 4 lub 5, a Twoje tętno potem spadło.",
     "s2Title": "Co znaczą progi",
     "s2R0Term": "20 bpm lub więcej",
     "s2R0Detail": "Dobre po 1 minucie",

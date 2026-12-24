@@ -431,7 +431,7 @@
     "s0R1Term": "Zones de FC",
     "s0R1Detail": "Tes zones sur la fréquence cardiaque max : la zone 4 commence à 80%.",
     "s1Title": "Comment c’est pondéré",
-    "s1P0": "Récupération de la fréquence cardiaque = le relevé le plus haut de la dernière minute, moins ta fréquence cardiaque 1 et 2 minutes après la fin. Elle n’est mesurée que si l’entraînement s’est terminé en zone 4 ou 5.",
+    "s1P0": "Récupération de la fréquence cardiaque = le relevé le plus haut de la dernière minute, moins ta fréquence cardiaque 1 et 2 minutes après la fin. Elle n’est mesurée que si l’entraînement s’est terminé en zone 4 ou 5 et que ta fréquence cardiaque a baissé ensuite.",
     "s2Title": "Ce que signifient les niveaux",
     "s2R0Term": "20 bpm ou plus",
     "s2R0Detail": "Bonne après 1 minute",

@@ -131,6 +131,12 @@ describe("heart-rate recovery", () => {
     expect(hrRecovery(intervals, 600, z)).toEqual({ peak: 158, after1: 8, after2: 12 });
     expect(hrRecovery([at(100, 175), at(560, 120), at(600, 118), at(660, 110), at(720, 105)], 600, z)).toBeNull();
   });
+  it("has no value when heart rate had not fallen a minute or two after the recorded end", () => {
+    expect(hrRecovery([at(600, 158), at(660, 165), at(720, 168)], 600, z)).toBeNull();
+    expect(hrRecovery([at(600, 158), at(660, 158), at(720, 140)], 600, z)).toBeNull();
+    expect(hrRecovery([at(600, 158), at(660, 150), at(720, 160)], 600, z)).toBeNull();
+    expect(hrRecovery([at(600, 158), at(660, 157), at(720, 156)], 600, z)).toEqual({ peak: 158, after1: 1, after2: 2 });
+  });
 });
 
 describe("minutes to a target", () => {

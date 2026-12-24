@@ -73,8 +73,8 @@ export async function getActivity(id: string, ctx: QueryCtx): Promise<ActivityVM
     tile("calories", i18n.t("strain:stat.calories"), e.calories, "kcal", same.map((x) => x.calories), "no_data"),
   ];
 
-  // Heart-rate recovery on the Pulse engine: the fall one and two minutes after the end (null when it ended below zone 4). A row
-  // stored before version 43 has another shape, with neither fall, until it is rescored: no card then.
+  // Heart-rate recovery on the Pulse engine: the fall one and two minutes after the end (null when it ended below
+  // zone 4 or didn't fall). A row stored before version 43 has another shape, with neither fall, until it is rescored: no card then.
   const fall = a?.engine?.hrr;
   const hrr: ActivityVM["hrr"] = fall && (fall.after1 ?? fall.after2) != null ? ok({ after1: fall.after1, after2: fall.after2, ...hrrWord(fall) }) : none("insufficient_hr_data");
   const maxHr = row?.s1?.maxHr ?? (await maxHrOf(ctx, e.day));

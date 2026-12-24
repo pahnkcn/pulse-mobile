@@ -3,7 +3,8 @@
 The reference study takes the largest fall between any two readings up to two minutes apart that start inside the
 workout, so a rest between intervals reads as recovery, and the app judged that number by the one-minute marks of the
 exercise-test studies. We measure what those studies measured: the peak of the workout's last minute less the heart rate
-one and two minutes later. A workout that ends below zone 4 gets no value.
+one and two minutes later. A workout that ends below zone 4 gets no value. Neither does one whose heart rate had not fallen
+at one of those moments: the effort went on past the recorded end, and "Low" would judge a recovery that had not started.
 
 ## Considered options
 

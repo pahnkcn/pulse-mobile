@@ -431,7 +431,7 @@
     "s0R1Term": "Zonas",
     "s0R1Detail": "Suas zonas calculadas sobre a frequência cardíaca máxima: a Zone 4 começa em 80%.",
     "s1Title": "Como é ponderado",
-    "s1P0": "Recuperação da frequência cardíaca = a leitura mais alta do último minuto, menos sua frequência cardíaca 1 e 2 minutos depois do fim. Só é medida quando o treino terminou na Zone 4 ou 5.",
+    "s1P0": "Recuperação da frequência cardíaca = a leitura mais alta do último minuto, menos sua frequência cardíaca 1 e 2 minutos depois do fim. Só é medida quando o treino terminou na Zone 4 ou 5 e sua frequência cardíaca caiu depois.",
     "s2Title": "O que significam as faixas",
     "s2R0Term": "20 bpm ou mais",
     "s2R0Detail": "Boa após 1 minuto",

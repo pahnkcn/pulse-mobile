@@ -313,7 +313,7 @@
     "spokenAverage": "30-Tage-Durchschnitt für diese Art von Aktivität {{value}}",
     "noHrBand": "Band nicht getragen, deshalb gibt es für diese Aktivität keine Herzfrequenz, Zonen oder Strain.",
     "noHrData": "Zu wenige Herzfrequenzdaten, um Herzfrequenz, Zonen oder Strain für diese Aktivität zu zeigen.",
-    "hrrNote": "Wie weit deine Herzfrequenz 1 und 2 Minuten nach dem Ende der Aktivität gefallen ist, gemessen am Höchstwert der letzten Minute. Nach 1 Minute sind 12 bpm oder weniger niedrig. Wird angezeigt, wenn die Aktivität in Zone 4 oder 5 geendet hat.",
+    "hrrNote": "Wie weit deine Herzfrequenz 1 und 2 Minuten nach dem Ende der Aktivität gefallen ist, gemessen am Höchstwert der letzten Minute. Nach 1 Minute sind 12 bpm oder weniger niedrig. Wird angezeigt, wenn die Aktivität in Zone 4 oder 5 geendet hat und deine Herzfrequenz danach gefallen ist.",
     "hrrAfter1": "Nach 1 Minute",
     "hrrAfter2": "Nach 2 Minuten",
     "avgChip": "Ø {{value}}"

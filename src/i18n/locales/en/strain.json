@@ -313,7 +313,7 @@
     "spokenAverage": "30-day average for this kind of activity {{value}}",
     "noHrBand": "Band not worn, so there's no heart rate, zones or strain for this activity.",
     "noHrData": "Too little heart-rate data to show heart rate, zones or strain for this activity.",
-    "hrrNote": "How far your heart rate fell 1 and 2 minutes after the activity ended, from its peak in the last minute. After 1 minute, 12 bpm or less is low. Shown when the activity ended in zone 4 or 5.",
+    "hrrNote": "How far your heart rate fell 1 and 2 minutes after the activity ended, from its peak in the last minute. After 1 minute, 12 bpm or less is low. Shown when the activity ended in zone 4 or 5 and your heart rate fell after it.",
     "hrrAfter1": "After 1 minute",
     "hrrAfter2": "After 2 minutes",
     "avgChip": "avg {{value}}"

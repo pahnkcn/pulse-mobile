@@ -327,7 +327,7 @@
     "spokenAverage": "Promedio de 30 días para este tipo de actividad {{value}}",
     "noHrBand": "No llevabas la pulsera, así que no hay frecuencia cardíaca, zonas ni Strain para esta actividad.",
     "noHrData": "Hay muy pocos datos de frecuencia cardíaca para mostrar frecuencia cardíaca, zonas o Strain de esta actividad.",
-    "hrrNote": "Cuánto bajó tu frecuencia cardíaca 1 y 2 minutos después de terminar la actividad, desde su pico en el último minuto. Tras 1 minuto, una bajada de 12 bpm o menos es baja. Se muestra cuando la actividad terminó en la zona 4 o 5.",
+    "hrrNote": "Cuánto bajó tu frecuencia cardíaca 1 y 2 minutos después de terminar la actividad, desde su pico en el último minuto. Tras 1 minuto, una bajada de 12 bpm o menos es baja. Se muestra cuando la actividad terminó en la zona 4 o 5 y tu frecuencia cardíaca bajó después.",
     "hrrAfter1": "Tras 1 minuto",
     "hrrAfter2": "Tras 2 minutos",
     "avgChip": "media {{value}}"
