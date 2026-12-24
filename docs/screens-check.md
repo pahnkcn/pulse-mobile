@@ -215,7 +215,7 @@ Open the web app at 390 px wide, light and dark, and the app side by side.
 - Measurements card: weight and body fat rows with the 30-day comparison.
 
 ### Stress Monitor (`/health/stress`)
-- The gauge and its caption ("Last updated hh:mm" or "Day average"), the insight card, the day chart (scrub with a finger), Total day (bars, per-level times, "typical" row), 30-day trend.
+- The gauge and its caption ("Last updated hh:mm" or "Waking average"), the insight card, the day chart (scrub with a finger; the line breaks only where nothing was measured for half an hour or more, as in a workout and the half hour after it), Total day (bars, per-level times, "typical" row), 30-day trend.
 - The info buttons open the same copy as the web.
 
 ### Fitness (`/health/fitness`)

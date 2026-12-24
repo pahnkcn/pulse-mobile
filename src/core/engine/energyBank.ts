@@ -1,10 +1,11 @@
 // Energy Bank, 1–100, a charge and drain state machine on the 6-minute stress slots. Reference study,
 // recovery-stress-energy.md § Energy Bank. Sleep charges toward the sleep goal; awake slots charge when raw stress is
-// under 20 and drain otherwise, faster the higher the stress; charging slows near the top and draining near the bottom.
+// low and drain when it is high, with no step between (docs/adr/0007); charging slows near the top and draining near the
+// bottom.
 // The level carries across midnight. Fix 3: instead of starting every history at 0, the machine warms up over the first
 // days (the pipeline shows it from the eighth).
 import { clamp } from "./math";
-import type { SlotContext } from "./stress";
+import { SLOT_S, type SlotContext } from "./stress";
 
 /** The level's band, for its colour: high above 75, medium above 50, low above 25, else very low. */
 export type EnergyBand = "very_low" | "low" | "medium" | "high";
@@ -23,27 +24,36 @@ export interface Drain {
 /** Days the machine runs before its level is shown. */
 export const WARMUP_DAYS = 7;
 export const DEFAULT_AWAKE_S = 57_600;
+/** Waking hours without a heart rate from which a day's level is an estimate: the drain in them is assumed. */
+export const BLIND_S = 3 * 3600;
+
+/** A waking slot charges at a raw stress of REST or less and drains at LOAD or more; between them the rate moves in a straight line. */
+export const REST = 10;
+export const LOAD = 30;
+
+const chargeK = (S: number) => Math.min(1, 0.93 ** (S - 5) + 0.1);
+const drainK = (S: number) => 1.0150359869003296 ** S - 0.89999997615;
+
+/** Points a second a waking slot adds (negative: takes) at raw stress `S`, 0 to 100, on a day awake for `awakeS` seconds. */
+export function awakeRate(S: number, awakeS: number): number {
+  const up = (15 / awakeS) * chargeK(Math.min(S, REST));
+  const down = (60 / awakeS) * drainK(Math.max(S, LOAD));
+  if (S <= REST) return up;
+  if (S >= LOAD) return -down;
+  return up - ((S - REST) / (LOAD - REST)) * (up + down);
+}
 
 /**
- * One slot's step from level `e`: sleep slots charge at 80 per sleep goal; awake, workout and exercise slots charge at
- * 15 per awake day when raw stress is under 20, else drain at 60 per awake day; without stress, 70 % of the rate.
+ * One slot's step from level `e`: a sleep slot charges at 80 per sleep goal, slower with stress; a waking one follows
+ * awakeRate; without stress, 70 % of the full rate (charging asleep, draining awake). Charging slows above 60 and
+ * draining below 40. The source switched from charging to draining at a stress of 20 (docs/adr/0007).
  */
 export function energyStep(e: number, a: { context: SlotContext; rawStress: number | null; sleepGoalS: number; awakeS: number }): number {
   const S = a.rawStress;
   const sleep = a.context === "otherSleep" || a.context === "remAndDeepSleep";
-  const charging = sleep || (S != null && S < 20);
-  const base = sleep ? 80 / a.sleepGoalS : (charging ? 15 : 60) / a.awakeS;
-  let delta: number;
-  if (S == null) delta = base * 0.7 * 360;
-  else if (charging) {
-    const k = Math.pow(0.93, S - 5) + 0.1;
-    delta = k <= 1 ? base * k * 360 : base * 360;
-  } else {
-    const k = S > 100 ? Math.pow(1.0115059614181519, S) + 0.40839999914 : Math.pow(1.0150359869003296, S) - 0.89999997615;
-    delta = base * k * 360;
-  }
-  const cap = Math.min(1, Math.pow(1.05, charging ? -(e - 60) : e - 40));
-  return clamp(e + (charging ? 1 : -1) * delta * cap, 1, 100);
+  const rate = sleep ? (80 / a.sleepGoalS) * (S == null ? 0.7 : chargeK(S)) : S == null ? (-60 / a.awakeS) * 0.7 : awakeRate(S, a.awakeS);
+  const cap = Math.min(1, 1.05 ** (rate > 0 ? 60 - e : e - 40));
+  return clamp(e + rate * SLOT_S * cap, 1, 100);
 }
 
 /**

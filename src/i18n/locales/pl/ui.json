@@ -245,7 +245,7 @@
     "summaryLatest": "Stres w ciągu dnia, ostatnia wartość {{value}}, {{level}}, o {{time}}."
   },
   "stress": {
-    "emptyFull": "Dziś nie oceniono jeszcze stresu. Stres jest mierzony poza treningami, co 6 minut.",
+    "emptyFull": "Dziś nie oceniono jeszcze stresu. Stres jest mierzony co 6 minut, gdy siedzisz bez ruchu lub śpisz.",
     "emptySpark": "Jeszcze nie oceniono stresu"
   },
   "hrChart": {
@@ -321,7 +321,7 @@
     "tonightTitle": "Dzisiejszy sen",
     "tonightBody": "Pory snu są wyliczane wstecz od Twojej typowej pory budzenia i wydajności snu. Peak daje 100% dzisiejszej potrzeby, Perform 85%, Get by 70%.",
     "energyTitle": "Energy Bank",
-    "energyIntro": "Energy Bank szacuje, ile masz energii w rezerwie, od 1 do 100. Sen ją ładuje, spokojne chwile w czuwaniu ładują ją trochę, a stres, także ten z treningu, ją zużywa. Poziom przechodzi z dnia na dzień i pojawia się od ósmego dnia. To szacunek, nie pomiar.",
+    "energyIntro": "Energy Bank szacuje, ile masz energii w rezerwie, od 1 do 100. Sen ją ładuje, spokojne chwile w czuwaniu ładują ją trochę, a ruch, treningi i stres ją zużywają. Poziom przechodzi z dnia na dzień i pojawia się od ósmego dnia. To szacunek, nie pomiar.",
     "energyHigh": "67-100: dużo w rezerwie.",
     "energyMid": "34-66: dozuj siły.",
     "energyLow": "1-33: kończy się.",

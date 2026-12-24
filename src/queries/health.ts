@@ -14,18 +14,20 @@ import {
   type DayRow,
   dayStartOf,
   finite,
+  hoursSoFar,
   lastStored,
   loadDays,
   loadSeries,
   maxHrOf,
   meanSd,
-  minutePoints,
   ms,
   nightReason,
   none,
   ok,
   type QueryCtx,
+  stressBy,
   stressNow,
+  stressPoints,
   todayOf,
   vitalReason,
   trendPoints,
@@ -74,7 +76,12 @@ export async function getHealthHub(ctx: QueryCtx): Promise<HealthHubVM> {
   const prevHs = (await loadDays(ctx, prevDay, prevDay)).get(prevDay)?.healthspan;
   const prevPace = prevHs && prevHs.reason === null ? prevHs.paceOfAging : null;
   const st = row?.stress;
-  const sameDays = [7, 14, 21, 28].map((k) => rows.get(addDays(today, -k))?.stress?.highMin).filter(finite);
+  // The same weekday's high stress by this time of day, not over its whole day.
+  const soFar = hoursSoFar(row, dayStartOf(ctx, today), true);
+  const sameDays = [7, 14, 21, 28].flatMap((k) => {
+    const s = rows.get(addDays(today, -k))?.stress;
+    return s?.average != null && s.hours ? [stressBy(s.hours, soFar).highMin] : [];
+  });
   const tl = fit.trainingLoad.value;
   return {
     day: today,
@@ -83,13 +90,13 @@ export async function getHealthHub(ctx: QueryCtx): Promise<HealthHubVM> {
       ? ok({ vitals: monitor.vitals.map((v) => ({ key: v.key, short: v.short, status: v.status })), inRange: monitor.count.value.inRange, total: VITALS.length })
       : none(monitor.count.reason ?? "no_data"),
     stress:
-      st && st.average != null
+      st && st.lowMin + st.mediumMin + st.highMin > 0
         ? ok(
             {
               highMin: st.highMin,
               typicalHighMin: sameDays.length ? meanSd(sameDays).mean : null,
               weekday: formatDay(today, { weekday: "short" }),
-              spark: minutePoints(stressSeries, dayStartOf(ctx, today), 2),
+              spark: stressPoints(stressSeries, dayStartOf(ctx, today)),
             },
             st.provisional,
           )
@@ -593,20 +600,25 @@ export async function getStress(day: string, ctx: QueryCtx): Promise<StressVM> {
   const st = row?.stress;
   const gauge = stressNow(row, isToday);
   const start = dayStartOf(ctx, day);
-  const sameStress = [7, 14, 21, 28].map((k) => rows.get(addDays(day, -k))?.stress).filter((x) => !!x && x.average != null);
-  const typicalOf = (pick: (x: NonNullable<DayRow["stress"]>) => number) => meanSd(sameStress.map((x) => pick(x!))).mean ?? 0;
+  const soFar = hoursSoFar(row, start, isToday);
+  const sameStress = [7, 14, 21, 28].flatMap((k) => {
+    const s = rows.get(addDays(day, -k))?.stress;
+    return s?.average != null && s.hours ? [stressBy(s.hours, soFar)] : [];
+  });
+  const typicalOf = (pick: (x: ReturnType<typeof stressBy>) => number) => meanSd(sameStress.map(pick)).mean ?? 0;
   const typical = sameStress.length ? typicalOf((x) => x.highMin) : null;
 
   const spans = daySpansOf(row, start, exs);
-  const scored = st && st.average != null;
+  // In the morning there is a night's line and a latest reading before there is an average.
+  const scored = st && (st.average != null || st.latest != null);
   const empty = row?.s1?.hrCount ? "no_data" : "band_not_worn";
 
   return {
     day,
     isToday,
     gauge,
-    insight: scored ? stressInsight(st, ctx.timeZone) : null,
-    chart: scored ? ok({ points: minutePoints(series, start, 2), spans, now: isToday && st.latest ? ms(st.latest.ts) : null }, st.provisional) : none(empty),
+    insight: st?.average != null ? stressInsight(st, ctx.timeZone) : null,
+    chart: scored ? ok({ points: stressPoints(series, start), spans, now: isToday && st.latest ? ms(st.latest.ts) : null }, st.provisional) : none(empty),
     levels: scored
       ? ok(
           {

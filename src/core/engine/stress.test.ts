@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { timeline } from "./context";
 import { awakeSeconds, energyStep } from "./energyBank";
-import { cdfOf, displayStress, gapFill, hrScore, hrvScore, slotContext, slotHr, slotsOf, slotStress, stressLevel } from "./stress";
+import { cdfOf, coolingDown, displayStress, gapFill, hrScore, hrvScore, slotContext, slotHr, slotsOf, slotStress, stillMinutes, stressLevel } from "./stress";
 
 describe("slots", () => {
   it("6-minute slots from local midnight: 240 a day, 230 on a 23-hour day (fix 15)", () => {
@@ -20,10 +20,28 @@ describe("slots", () => {
       exercise: [{ startTs: 7000, endTs: 8000 }],
     });
     expect(slotContext(tl, 0, 360)).toBe("otherSleep");
-    expect(slotContext(tl, 1440, 1800)).toBe("remAndDeepSleep");
+    expect(slotContext(tl, 1440, 1800)).toBe("otherSleep");
+    expect(slotContext(tl, 1800, 2160)).toBe("remAndDeepSleep");
     expect(slotContext(tl, 4800, 5160)).toBe("workout");
     expect(slotContext(tl, 7200, 7560)).toBe("exercise");
     expect(slotContext(tl, 4000, 4360)).toBe("awake");
+  });
+  it("a slot that only touches a workout, a night or a stage is outside it", () => {
+    const tl = timeline({ sessions: [{ id: "n", startTs: 0, endTs: 3600 }], segments: [{ sessionId: "n", startTs: 0, endTs: 3600, stage: "deep" }], workouts: [{ startTs: 7200, endTs: 10_800 }] });
+    expect(slotContext(tl, 3600, 3960)).toBe("awake");
+    expect(slotContext(tl, 6840, 7200)).toBe("awake");
+    expect(slotContext(tl, 7200, 7560)).toBe("workout");
+    expect(slotContext(tl, 10_800, 11_160)).toBe("awake");
+  });
+  it("a workout's cool-down lasts half an hour from its end", () => {
+    const tl = timeline({ sessions: [], segments: [], workouts: [{ startTs: 0, endTs: 3600 }] });
+    expect([3240, 3600, 5040, 5400].map((s) => coolingDown(tl, s))).toEqual([false, true, true, false]);
+  });
+  it("a slot is still when at least half its read minutes are, however few were read", () => {
+    expect(stillMinutes([70, 71, 72], [70, 71, 72, 90, 91, 92])).toEqual([70, 71, 72]);
+    expect(stillMinutes([70, 71], [70, 71, 90, 91, 92, 93])).toBeNull();
+    expect(stillMinutes([70], [70])).toEqual([70]); // a reading every 10 minutes
+    expect(stillMinutes([], [90])).toBeNull();
   });
   it("heart rate: median under 8 readings, else 15 % trimmed mean; gaps filled from both sides", () => {
     expect(slotHr([60, 70, 65])).toBe(65);
@@ -83,6 +101,15 @@ describe("Energy Bank", () => {
     expect(at(50, "awake", 10)).toBeGreaterThan(50);
     expect(at(50, "awake", 40)).toBeLessThan(50);
     expect(at(50, "awake", 90)).toBeLessThan(at(50, "awake", 40));
+  });
+  it("awake: no jump anywhere on the scale; calm turns into drain near 15", () => {
+    const step = (S: number) => at(50, "awake", S) - 50;
+    for (let S = 0; S < 100; S++) expect(Math.abs(step(S + 1) - step(S))).toBeLessThan(0.03);
+    expect(step(14)).toBeGreaterThan(0);
+    expect(step(15)).toBeLessThan(0);
+    // The source's rates still hold where it was sure: at rest, and from 30 up.
+    expect(step(5)).toBeCloseTo((15 / 57_600) * 360, 6);
+    expect(step(60)).toBeCloseTo(-(60 / 57_600) * (1.0150359869003296 ** 60 - 0.89999997615) * 360, 6);
   });
   it("stays within 1–100", () => {
     expect(at(1, "awake", 100)).toBe(1);

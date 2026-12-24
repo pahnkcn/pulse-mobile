@@ -211,7 +211,9 @@ describe("parity with the web app", () => {
     // the activities moved. Version 42's value was "3aeee0025401667e".
     // 44: one Training Load, weighed over the measured days only (docs/adr/0006); the lines below say what it moved. Version 43's
     // value was "132e47cfe60b7871".
-    "daily_scores.scoring_version": "426c4053c80e0fb3",
+    // 45: Stress on sitting-still minutes and Energy Bank without a step at 20 (docs/adr/0007); both columns and both series moved,
+    // nothing else. Version 44's value was "426c4053c80e0fb3".
+    "daily_scores.scoring_version": "9696bffbe9606c85",
     // Version 15: Activity Strain is the session's Banister TRIMP plus its muscular load through 5.05 · ln(1 + 0.09 · T)
     // (a seeded 45-minute strength session goes from 8.2 to 9.9 on 0–21), each activity stores its `cardioTrimp` and
     // `muscularTrimp`, and its zone seconds count Zone 1 from 40 % of the reserve. Version 14's value was "cb2d75373aaf4d20".
@@ -308,8 +310,13 @@ describe("parity with the web app", () => {
     // and awake minutes pay sleep pressure, TRIMP and stress. Rows gain `from`, `fromLevel` and `band`. The level at wake
     // averages 90 (was 71) and the day's last level 36 (was 28); today's wake 82.0 → 99.8, now 61.0 → 70.3. Version 17's
     // value was "ab6a00f26829217a".
-    "daily_scores.energy_bank": "e6d497db013e414c",
-    "daily_scores.stress": "d367480fb07ee9c7",
+    // Version 45: the waking rate moves in a straight line between a stress of 10 and 30 (the level at wake 65.9 → 65.2 on average,
+    // the day's last 29.4 → 28.5), a walk drains as activity, the two days the band was off for hours are provisional and those hours
+    // are no longer listed as a drain. Version 44's value was "e6d497db013e414c".
+    "daily_scores.energy_bank": "11c56c86e959d1ac",
+    // Version 45: waking, sitting-still slots only, an hour of them for an average (30.1 → 36.5 on average; high stress 117 → 63
+    // minutes a day), and rows gain `hours`. Version 44's value was "d367480fb07ee9c7".
+    "daily_scores.stress": "2e87f334fcdf8c6b",
     // The illness signal's SD is floored at half the baselines' σ floor (src/core/scoring/illness.ts illnessSdFloor),
     // which tempers a few days' scores (the seeded illness's 2026-08-03 scores 51 where it scored 69). The web's
     // value was "3a2163c7f92d4dab".
@@ -374,12 +381,14 @@ describe("parity with the web app", () => {
     // Version 16: the curve follows its start level (above). Version 15's value was "237320b091a7a358".
     // Version 17: likewise. Version 16's value was "081d84cb00f2d1a6". Version 18: the curve runs from midnight (the night's
     // recharge included) on the new rates. Version 17's value was "ea5921ebc2c6e657".
-    "intraday_series.energy_bank": "8ccf48581238829f",
+    // Version 45: follows the rates (above). Version 44's value was "8ccf48581238829f".
+    "intraday_series.energy_bank": "2429174e1d79754d",
     "intraday_series.hr": "5ca83bb68dad9033",
     "intraday_series.still_hr": "c0bf14266ee71abd",
     // New at version 38: Day Strain minute by minute (src/core/engine/dayLedger.ts), what the Strain chart draws.
     "intraday_series.strain": "1f26a188053cc74b",
-    "intraday_series.stress": "34660dca062d2b00",
+    // Version 45: empty while moving and for half an hour after a workout. Version 44's value was "34660dca062d2b00".
+    "intraday_series.stress": "26964928b9e31bb4",
     // Each report's training balance is the period's last ACWR, so it follows training_load. The web's was "7c7cfdf8c1583777".
     // Version 15: its Strain averages and training balance follow the recalibrated Strain. Version 14's was "1354f14bbf246252".
     // Version 16: Sleep Performance, Recovery and sleep-consistency averages follow the new sleep scoring. Version 15's

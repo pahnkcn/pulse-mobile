@@ -19,7 +19,7 @@ import { bandPaint, FadeFill, StrokePath } from "./paint";
 import { SpanFills, SpanHeads, type ChartSpan } from "./spans";
 
 export type StressSeries = {
-  /** 0-100 per reading; workout and exercise readings are null (gaps). */
+  /** 0-100 every two minutes while still or asleep; null through a break of half an hour or more: moving, just after a workout, or the band off (queries/common.ts stressPoints). */
   points: { t: number; value: number | null }[];
   spans?: ChartSpan[];
   /** Today only: the dashed "now" line. */

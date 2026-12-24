@@ -241,7 +241,7 @@
     "summaryLatest": "Estresse ao longo do dia, último valor {{value}}, {{level}}, às {{time}}."
   },
   "stress": {
-    "emptyFull": "Ainda sem estresse calculado hoje. O estresse é medido fora dos treinos, a cada 6 minutos.",
+    "emptyFull": "Ainda sem estresse calculado hoje. O estresse é medido a cada 6 minutos enquanto você está sentado e parado ou dormindo.",
     "emptySpark": "Ainda sem estresse calculado"
   },
   "hrChart": {
@@ -314,7 +314,7 @@
     "tonightTitle": "Sono de hoje à noite",
     "tonightBody": "Os horários de deitar são calculados de trás para frente a partir do seu horário típico de acordar e da sua eficiência de sono. Peak atinge 100% da necessidade de hoje, Perform 85%, Get by 70%.",
     "energyTitle": "Energy Bank",
-    "energyIntro": "O Energy Bank estima quanta energia você tem de reserva, de 1 a 100. O sono a recarrega, o tempo acordado e calmo a recarrega um pouco, e o estresse, inclusive o de um treino, a drena. O nível passa de um dia para o outro e aparece a partir do seu oitavo dia. É uma estimativa, não uma medição.",
+    "energyIntro": "O Energy Bank estima quanta energia você tem de reserva, de 1 a 100. O sono a recarrega, o tempo acordado e calmo a recarrega um pouco, e movimento, treinos e estresse a drenam. O nível passa de um dia para o outro e aparece a partir do seu oitavo dia. É uma estimativa, não uma medição.",
     "energyHigh": "67-100: muita reserva.",
     "energyMid": "34-66: dose o ritmo.",
     "energyLow": "1-33: ficando baixo.",

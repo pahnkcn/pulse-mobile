@@ -237,7 +237,7 @@
     "summaryLatest": "Stress im Tagesverlauf, zuletzt {{value}}, {{level}}, um {{time}}."
   },
   "stress": {
-    "emptyFull": "Heute noch kein Stress bewertet. Stress wird außerhalb von Workouts alle 6 Minuten gemessen.",
+    "emptyFull": "Heute noch kein Stress bewertet. Stress wird alle 6 Minuten gemessen, während du still sitzt oder schläfst.",
     "emptySpark": "Noch kein Stress bewertet"
   },
   "hrChart": {
@@ -307,7 +307,7 @@
     "tonightTitle": "Schlaf heute Nacht",
     "tonightBody": "Die Schlafenszeiten werden von deiner typischen Aufstehzeit und deiner Schlafeffizienz zurückgerechnet. Peak deckt 100% des heutigen Bedarfs, Perform 85%, Get by 70%.",
     "energyTitle": "Energy Bank",
-    "energyIntro": "Energy Bank schätzt, wie viel Energie du in Reserve hast, von 1 bis 100. Schlaf lädt sie auf, ruhige Wachzeit ein wenig, und Stress, auch der eines Workouts, entlädt sie. Der Stand wird von einem Tag zum nächsten übernommen und erscheint ab deinem achten Tag. Es ist eine Schätzung, keine Messung.",
+    "energyIntro": "Energy Bank schätzt, wie viel Energie du in Reserve hast, von 1 bis 100. Schlaf lädt sie auf, ruhige Wachzeit ein wenig, und Bewegung, Workouts und Stress entladen sie. Der Stand wird von einem Tag zum nächsten übernommen und erscheint ab deinem achten Tag. Es ist eine Schätzung, keine Messung.",
     "energyHigh": "67-100: viel in Reserve.",
     "energyMid": "34-66: teile dir deine Kraft ein.",
     "energyLow": "1-33: wird knapp.",

@@ -78,7 +78,7 @@
     "title": "Stress Monitor",
     "notWorn": "Sin usar",
     "noneScored": "Aún no hay estrés puntuado",
-    "dayAverage": "Promedio del día",
+    "dayAverage": "Promedio despierto",
     "lastUpdated": "Última actualización <t>{{time}}</t>"
   },
   "energy": {

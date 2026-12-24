@@ -126,7 +126,7 @@
     "rangeCount": "{{inRange}}/{{total}} within range",
     "noStress": "No stress scored yet today",
     "highStress": "Today’s high stress",
-    "vsTypical": "vs. typical {{weekday}}",
+    "vsTypical": "vs. {{weekday}} by now",
     "percentileForAge": "{{ordinal}} percentile for your age",
     "shortResp": "Resp",
     "shortTemp": "Temp",
@@ -179,11 +179,11 @@
     "monitorTitle": "About Health Monitor",
     "monitorBody": "Health Monitor compares last night’s vitals with your usual range from the last 30 nights. Several changing at once can be an early sign of illness. Pulse is not a medical device; if you feel unwell, talk to a doctor.",
     "stressTitle": "About Stress Monitor",
-    "stressIntro": "Stress Monitor shows how hard your body is working, from 0 to 100, every few minutes. It compares your heart rate with your usual awake heart rate, and at night your HRV with its usual level.",
+    "stressIntro": "Stress Monitor shows how hard your body is working while you sit still, from 0 to 100, every few minutes. It compares your heart rate with your usual one at rest in the daytime, and at night your HRV with its usual level.",
     "stressLow": "Low, 0 - 29: you might be feeling calm, relaxed or sleepy.",
     "stressMedium": "Medium, 30 - 59: neutral, alert or mildly activated.",
     "stressHigh": "High, 60 - 100: excited, stressed or highly activated.",
-    "stressNote": "Workouts and exercise are left out, so a run never counts as stress. Stress is provisional until your data spans 30 days.",
+    "stressNote": "Walking, workouts and the half hour after a workout are left out, so moving never counts as stress. Stress is provisional until your data spans 30 days.",
     "fitnessTitle": "About Fitness",
     "fitnessBody": "VO2 max is the most oxygen your body can use during hard exercise. Pulse ranks it against people of your age and sex from the FRIEND registry. Training Load compares your last week of workouts with your last six; 1.45 and above is more than double your usual.",
     "healthspanTitle": "About Healthspan",
@@ -239,14 +239,14 @@
     "levelAria": "{{word}}: {{duration}}",
     "levelAriaTypical": "{{word}}: {{duration}}, typical {{typical}}",
     "lastUpdated": "Last updated {{time}}",
-    "dayAverage": "Day average",
+    "dayAverage": "Waking average",
     "trendLabel": "Stress",
     "chartInfoTitle": "Stress throughout the day",
-    "chartInfoBody": "Body activation every 6 minutes, from 0 to 100. Workouts and exercise appear as excluded periods rather than stress scores.",
+    "chartInfoBody": "Body activation every 6 minutes, from 0 to 100, while you sit still or sleep. The line runs across short breaks. A gap of half an hour or more means you were moving, had just worked out, or your band was off.",
     "levelsInfoTitle": "Time at each stress level",
-    "levelsInfoBody": "Time outside workouts at low, medium and high stress. The faded bar is your usual split on this weekday.",
+    "levelsInfoBody": "Waking time spent still at low, medium and high stress. The faded bar is your usual split on this weekday, up to the same time today.",
     "trendInfoTitle": "Daily stress trend",
-    "trendInfoBody": "Average activation across each day's scored time over the last 30 days. Days without enough data remain gaps.",
+    "trendInfoBody": "Average activation across each day’s waking, still time over the last 30 days. Days with less than an hour of it are left as gaps.",
     "emptyDay": "No stress scored on this day."
   },
   "whatIf": {
@@ -337,9 +337,9 @@
     "noResult": "No rhythm result came with this recording."
   },
   "stressInsight": {
-    "leadLow": "Most of your time was in low stress.",
-    "leadMedium": "Most of your time was in medium stress.",
-    "leadHigh": "Most of your time was in high stress.",
+    "leadLow": "Most of your time sitting still was in low stress.",
+    "leadMedium": "Most of your time sitting still was in medium stress.",
+    "leadHigh": "Most of your time sitting still was in high stress.",
     "longest_one": "Your longest high-stress stretch started at {{at}} and lasted {{count}} minute.",
     "longest_other": "Your longest high-stress stretch started at {{at}} and lasted {{count}} minutes.",
     "none": "You had no long stretch of high stress."
@@ -409,6 +409,7 @@
     "higher": "{{points}}% above usual",
     "lower": "{{points}}% below usual",
     "same": "About usual",
-    "versusBody": "Compared with this hour on your recent days."
+    "versusBody": "Compared with this hour on your recent days.",
+    "estimate": "Estimate: for 3 hours or more of this day there was no heart rate and no recorded sleep, so Pulse assumed a typical drain."
   }
 }

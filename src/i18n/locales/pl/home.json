@@ -80,7 +80,7 @@
     "title": "Stress Monitor",
     "notWorn": "Nie noszono",
     "noneScored": "Jeszcze nie oceniono stresu",
-    "dayAverage": "Średnia dnia",
+    "dayAverage": "Średnia z czuwania",
     "lastUpdated": "Ostatnia aktualizacja <t>{{time}}</t>"
   },
   "energy": {

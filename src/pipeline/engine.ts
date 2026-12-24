@@ -16,7 +16,7 @@ import type { BaselineState, MetricCfg } from "@/core/scoring/types";
 import { type Agg, baseline, calibrated, chanMerge, mergeHist, STRESS_CALIBRATION_DAYS } from "@/core/engine/baselines";
 import { spanMinutes, timeline } from "@/core/engine/context";
 import { DEFAULT_SLEEP_GOAL_HOURS } from "@/core/engine/days";
-import { awakeSeconds, type Drain, energyBand, energyStep, WARMUP_DAYS } from "@/core/engine/energyBank";
+import { awakeSeconds, BLIND_S, type Drain, energyBand, energyStep, WARMUP_DAYS } from "@/core/engine/energyBank";
 import { loadDay, newLoadFold } from "@/core/engine/load";
 import { mean, popStats, roundHalfAway } from "@/core/engine/math";
 import { paceOf, pulseAge, type PulseAgeDay, references, WINDOW_DAYS } from "@/core/engine/pulseAge";
@@ -33,14 +33,30 @@ import {
   stageSums,
 } from "@/core/engine/sleep";
 import { STRENGTH_TYPES, targetBase, targetRange } from "@/core/engine/strain";
-import { cdfOf, displayStress, gapFill, HRV_LOOKBACK_S, SLOT_S, type SlotContext, slotContext, slotHr, slotsOf, slotStress, stressLevel } from "@/core/engine/stress";
+import {
+  cdfOf,
+  COOL_DOWN_S,
+  coolingDown,
+  displayStress,
+  gapFill,
+  HRV_LOOKBACK_S,
+  isSleepSlot,
+  SLOT_S,
+  type SlotContext,
+  slotContext,
+  slotHr,
+  slotsOf,
+  slotStress,
+  stillMinutes,
+  stressLevel,
+} from "@/core/engine/stress";
 import { type Data, touching } from "./data";
 import { RHR_GAP_DAYS } from "./restingHr";
 import type { Day, Fold, Inputs, scorePlanner } from "./scores";
 import type { BaselineSummary, CardioLoadRow, EnergyBankRow, HealthMonitorRow, HealthspanRow, PipelineOptions, RecoveryRow, SleepPlannerRow, SleepRow, Stage1Day, StrainTargetRow, StressRow } from "./types";
 
 /** Aggregates kept per day for the pooled baselines (oldest first, at most BASELINE_DAYS). */
-type DayAggRow = { averageHRV: Agg | null; inactiveHR: Agg | null };
+type DayAggRow = { averageHRV: Agg | null; inactiveHR: Agg | null; stillHR: Agg | null };
 
 /** The engine's part of the stage-2 fold: plain arrays (the checkpoint clones it), bounded in length. */
 export const newEngineFold = () => ({
@@ -284,7 +300,7 @@ export function foldEngineDay(f: Fold, d: Day, s: EngineSleep, strain: number | 
     resp: learn(e.base.resp, d.dm?.respBpm ?? null, respCfg),
     temp: learn(e.base.temp, tempDelta(d), healthMonitorConfig.skinTempDevCfg),
   };
-  push(e.aggs, { averageHRV: a?.averageHRV ?? null, inactiveHR: a?.inactiveHR ?? null }, 60);
+  push(e.aggs, { averageHRV: a?.averageHRV ?? null, inactiveHR: a?.inactiveHR ?? null, stillHR: a?.stillHR ?? null }, 60);
   if (d.rhr != null && d.cache.sessionRhr != null) push(e.rhrGaps, d.rhr - d.cache.sessionRhr, RHR_GAP_DAYS);
   push(e.asleepS, s.asleepS, 7);
   e.prevStrain = strain;
@@ -370,9 +386,13 @@ export function scoreEngineStrainTarget(f: Fold, recoveryValue: number | null): 
 type Slot = { ts: number; context: SlotContext; display: number | null; raw: number | null };
 
 /**
- * Day D's slots on its local-midnight grid (stress.ts): heart rate per slot from the minute series (median or trimmed
- * mean for Stress, the mean for Energy Bank, gaps filled from neighbours), the latest HRV within 36 minutes (a workout's
- * mean HRV in a workout slot), against the 30 days' HRV and awake heart rate up to and including D.
+ * Day D's slots on its local-midnight grid (stress.ts), against the 30 days' HRV and heart rate up to and including D.
+ * - `display`, the Stress people see: a sleeping slot's heart rate, or a waking slot's sitting-still minutes, on the
+ *   still minutes' distribution. A slot of movement or of a workout's cool-down has none; a slot without a reading takes
+ *   its neighbours'.
+ * - `raw`, for Energy Bank: every slot's mean heart rate on the whole waking day's distribution, movement included, for
+ *   walking about does cost energy.
+ * The HRV is the latest within 36 minutes (a workout's mean HRV in a workout slot).
  */
 function slotsOfDay(f: Fold, d: Day, data: Data, inputs: Inputs): { slots: Slot[]; referenceHr: number | null } {
   const e = f.engine;
@@ -381,39 +401,44 @@ function slotsOfDay(f: Fold, d: Day, data: Data, inputs: Inputs): { slots: Slot[
   const tl = timeline({
     sessions,
     segments: sessions.flatMap((s) => (inputs.segments.get(s.id) ?? []).map((g) => ({ ...g }))),
-    workouts: touching(data.exercises, d.start, d.end),
+    workouts: touching(data.exercises, d.start - COOL_DOWN_S, d.end),
   });
-  const recent = [...e.aggs.slice(-29), { averageHRV: a?.averageHRV ?? null, inactiveHR: a?.inactiveHR ?? null }];
+  const recent: DayAggRow[] = [...e.aggs.slice(-29), { averageHRV: a?.averageHRV ?? null, inactiveHR: a?.inactiveHR ?? null, stillHR: a?.stillHR ?? null }];
   const hrvBase = chanMerge(recent.flatMap((x) => (x.averageHRV ? [x.averageHRV] : [])));
-  const inactive = recent.flatMap((x) => (x.inactiveHR ? [x.inactiveHR] : []));
-  const hist = mergeHist(inactive.flatMap((x) => (x.hist ? [x.hist] : [])));
-  const cdf = hist.length ? cdfOf(hist) : null;
-  const referenceHr = chanMerge(inactive)?.avg ?? null;
+  const pooled = (key: "inactiveHR" | "stillHR") => {
+    const aggs = recent.flatMap((x) => x[key] ?? []);
+    const hist = mergeHist(aggs.flatMap((x) => (x.hist ? [x.hist] : [])));
+    return { cdf: hist.length ? cdfOf(hist) : null, mean: chanMerge(aggs)?.avg ?? null };
+  };
+  const awake = pooled("inactiveHR");
+  const still = pooled("stillHR");
   const hrv: [number, number][] = [...e.hrvPrev, ...(a?.hrv ?? []).map(([o, ms]): [number, number] => [d.start + o, ms])];
-  const minutes = inputs.hrSeries?.get(d.day) ?? [];
   const starts = slotsOf(d.start, d.end);
-  const perSlot = starts.map((s) => {
-    const lo = Math.round((s - d.start) / 60);
-    return minutes.slice(lo, lo + SLOT_S / 60).filter((v): v is number => v != null);
-  });
-  const medianHr = gapFill(perSlot.map(slotHr));
-  const meanHr = gapFill(perSlot.map((xs) => mean(xs)));
+  const contexts = starts.map((s) => slotContext(tl, s, s + SLOT_S));
+  const perSlot = (minutes: (number | null)[]) =>
+    starts.map((s) => {
+      const lo = Math.round((s - d.start) / 60);
+      return minutes.slice(lo, lo + SLOT_S / 60).filter((v): v is number => v != null);
+    });
+  const all = perSlot(inputs.hrSeries?.get(d.day) ?? []);
+  const sitting = perSlot(inputs.stillHr.get(d.day) ?? []);
+  const meanHr = gapFill(all.map((xs) => mean(xs)));
+  // Movement and cool-down stay empty; only a slot nothing was read in is filled.
+  const readable = starts.map((s, i) => (contexts[i] !== "awake" ? slotHr(all[i]) : coolingDown(tl, s) ? null : slotHr(stillMinutes(sitting[i], all[i]) ?? [])));
+  const shownHr = gapFill(readable).map((v, i) => (readable[i] == null && (all[i].length || coolingDown(tl, starts[i])) ? null : v));
   const slots = starts.map((s, i): Slot => {
     const end = s + SLOT_S;
-    const context = slotContext(tl, s, end);
-    const inSlot = hrv.filter(([t]) => t >= s && t < end).map(([, ms]) => ms);
+    const context = contexts[i];
     const latest = hrv.findLast(([t]) => t > s - HRV_LOOKBACK_S && t < end)?.[1] ?? null;
-    const reading = context === "workout" ? mean(inSlot) : latest;
     const ebReading = context === "workout" ? mean(hrv.filter(([t]) => t >= s - HRV_LOOKBACK_S && t < end).map(([, ms]) => ms)) : latest;
-    const raw = slotStress({ hr: medianHr[i], cdf, hrv: reading, hrvBase });
     return {
       ts: s,
       context,
-      display: displayStress(raw, context),
-      raw: slotStress({ hr: meanHr[i], cdf, hrv: ebReading, hrvBase }),
+      display: displayStress(slotStress({ hr: shownHr[i], cdf: still.cdf, hrv: latest, hrvBase }), context),
+      raw: slotStress({ hr: meanHr[i], cdf: awake.cdf, hrv: ebReading, hrvBase }),
     };
   });
-  return { slots, referenceHr };
+  return { slots, referenceHr: still.mean };
 }
 
 /** Per-minute values from per-slot ones (each minute takes its slot's), for the stored series. */
@@ -428,22 +453,30 @@ function perMinute(d: Day, slots: Slot[], pick: (s: Slot, i: number) => number |
   return out;
 }
 
+/** Waking, still slots a day needs for an average: an hour. */
+const MIN_WAKING_SLOTS = 10;
+
 /** The engine's Stress row and series for day D (0–100), and the slots Energy Bank runs on. */
 export function scoreEngineStress(f: Fold, d: Day, data: Data, inputs: Inputs) {
   const e = f.engine;
   const { slots, referenceHr } = slotsOfDay(f, d, data, inputs);
   const shown = slots.filter((s) => s.display != null);
+  // The day's numbers are its waking ones: asleep the score is near 0, so a long night would hide a hard day.
+  const waking = shown.filter((s) => !isSleepSlot(s.context));
   const today = daysBetween("1970-01-01", d.day);
-  const average = shown.length ? mean(shown.map((s) => s.display!)) : null;
+  const average = waking.length >= MIN_WAKING_SLOTS ? mean(waking.map((s) => s.display!)) : null;
   if (average != null) {
     if (e.stressFirst == null) e.stressFirst = today;
     e.stressDays++;
   }
-  const mins = (lvl: "low" | "medium" | "high") => shown.filter((s) => stressLevel(s.display!) === lvl).length * (SLOT_S / 60);
+  const LEVELS = ["low", "medium", "high"] as const;
+  const hours = Array.from({ length: Math.ceil((d.end - d.start) / 3600) }, (): [number, number, number] => [0, 0, 0]);
+  for (const s of waking) hours[Math.floor((s.ts - d.start) / 3600)][LEVELS.indexOf(stressLevel(s.display!))] += SLOT_S / 60;
+  const mins = (i: 0 | 1 | 2) => hours.reduce((a, h) => a + h[i], 0);
   let longestHigh: StressRow["longestHigh"] = null;
   let run: number | null = null;
   slots.forEach((s, i) => {
-    const high = s.display != null && s.display >= 60;
+    const high = !isSleepSlot(s.context) && s.display != null && s.display >= 60;
     if (high && run == null) run = i;
     if ((!high || i === slots.length - 1) && run != null) {
       const endI = high ? i + 1 : i;
@@ -453,15 +486,17 @@ export function scoreEngineStress(f: Fold, d: Day, data: Data, inputs: Inputs) {
     }
   });
   const last = shown.at(-1);
+  const r1 = (x: number | null) => (x == null ? null : roundHalfAway(x, 1));
   const row: StressRow = {
     provisional: average != null && !calibrated(e.stressFirst ?? today, today, e.stressDays, STRESS_CALIBRATION_DAYS),
-    average: average == null ? null : roundHalfAway(average, 1),
-    lowMin: mins("low"),
-    mediumMin: mins("medium"),
-    highMin: mins("high"),
+    average: r1(average),
+    lowMin: mins(0),
+    mediumMin: mins(1),
+    highMin: mins(2),
+    hours,
     latest: last ? { ts: last.ts, value: roundHalfAway(last.display!, 1) } : null,
     longestHigh,
-    referenceHr: referenceHr == null ? null : roundHalfAway(referenceHr, 1),
+    referenceHr: r1(referenceHr),
   };
   e.hrvPrev = (d.s1.engine?.hrv ?? []).map(([o, ms]): [number, number] => [d.start + o, ms]);
   return { row, series: perMinute(d, slots, (s) => s.display), slots };
@@ -486,6 +521,8 @@ export function scoreEngineEnergyBank(f: Fold, d: Day, data: Data, slots: Slot[]
   const before: (number | null)[] = [];
   let charged = 0;
   let drained = 0;
+  /** Waking seconds without a heart rate. */
+  let blindS = 0;
   const drains: Drain[] = [];
   const names = new Map(touching(data.exercises, d.start, d.end).map((x) => [x, x.name ?? "Workout"]));
   for (const s of slots) {
@@ -494,19 +531,24 @@ export function scoreEngineEnergyBank(f: Fold, d: Day, data: Data, slots: Slot[]
       continue;
     }
     before.push(level);
+    if (s.raw == null && !isSleepSlot(s.context)) blindS += SLOT_S;
     const next = energyStep(level, { context: s.context, rawStress: s.raw, sleepGoalS, awakeS });
     const delta = next - level;
     if (delta > 0) charged += delta;
     else if (delta < 0) {
       drained -= delta;
       const w = s.context === "workout" ? [...names].find(([x]) => x.endTs > s.ts && x.startTs < s.ts + SLOT_S) : undefined;
-      const kind: Drain["kind"] = w ? "workout" : s.raw != null && s.raw >= 60 ? "stress" : "activity";
-      const label = w ? w[1] : kind === "stress" ? "Stress" : "Activity";
-      const lastDrain = drains.at(-1);
-      if (lastDrain && lastDrain.label === label && lastDrain.end === s.ts) {
-        lastDrain.end = s.ts + SLOT_S;
-        lastDrain.amount -= delta;
-      } else drains.push({ label, kind, start: s.ts, end: s.ts + SLOT_S, amount: -delta });
+      // Without a heart rate nothing says what the person did: the assumed drain counts, but isn't listed.
+      if (w || s.raw != null) {
+        // A walk drains as activity; only a still, tense stretch is stress.
+        const kind: Drain["kind"] = w ? "workout" : s.display != null && s.display >= 60 ? "stress" : "activity";
+        const label = w ? w[1] : kind === "stress" ? "Stress" : "Activity";
+        const lastDrain = drains.at(-1);
+        if (lastDrain && lastDrain.label === label && lastDrain.end === s.ts) {
+          lastDrain.end = s.ts + SLOT_S;
+          lastDrain.amount -= delta;
+        } else drains.push({ label, kind, start: s.ts, end: s.ts + SLOT_S, amount: -delta });
+      }
     }
     level = next;
   }
@@ -522,7 +564,7 @@ export function scoreEngineEnergyBank(f: Fold, d: Day, data: Data, slots: Slot[]
     row: {
       value: r1(level),
       reason: null,
-      provisional: false,
+      provisional: blindS >= BLIND_S,
       startLevel: r1(before[wakeI] ?? fromLevel),
       wake,
       until,

@@ -18,6 +18,7 @@ import type { TrainingReadiness } from "@/core/algorithms/trainingReadiness";
 import type { TrainingStatus } from "@/core/algorithms/trainingStatus";
 import type { RestingHrSource } from "./restingHr";
 import type { RecoveryBand } from "@/core/scoring/recovery";
+import type { Agg } from "@/core/engine/baselines";
 import type { DayAggs } from "@/core/engine/days";
 import type { LearnedMaxHr } from "@/core/engine/maxHr";
 import type { PulseAgePlanItem } from "@/core/engine/pulseAge";
@@ -124,8 +125,14 @@ import type { HrRecovery } from "@/core/engine/strain";
  * ratio averaged over a week. Training Readiness, Training Status and Recovery Time read it too, in place of halo's
  * second model, which is no longer stored. The Strain Target's base counts each measured day once and leaves the others
  * out; stage 1 keeps the hours with heart rate (`hrHours`).
+ * 45: Stress reads sitting-still minutes only, ranked among the still minutes of the last 30 days (stage 1 keeps them as
+ * `stillHR`), with none while moving or in the half hour after a workout, and the day's numbers count waking time alone, an
+ * hour of it at least for an average (docs/adr/0007). Energy Bank keeps every minute, but its rate moves in a straight line
+ * between a stress of 10 and one of 30 in place of a jump at 20, a day with 3 waking hours or more without a heart rate is
+ * an estimate, and such hours are no longer listed as a drain. A slot that only touches a workout, a night or a stage is
+ * outside it.
  */
-export const SCORING_VERSION = 44;
+export const SCORING_VERSION = 45;
 
 export type PipelineOptions = {
   timeZone: string;
@@ -225,6 +232,8 @@ export type EngineDayAggs = Pick<DayAggs, "restingHRV" | "averageHRV" | "resting
   load?: number;
   /** Version 22: the day's HRV samples as [seconds after local midnight, ms], for Stress and Energy Bank in stage 2. */
   hrv?: [number, number][];
+  /** Version 45: the day's sitting-still minutes with their histogram (awake, no steps within two minutes, no workout or its cool-down), for Stress. */
+  stillHR?: Agg | null;
 };
 
 /**
@@ -338,12 +347,19 @@ export type SleepRow = {
   bankMin?: number;
 };
 
+/**
+ * Stress, 0–100 (the training scorer's own row keeps halo's 0–3). Since version 45 every field but `latest` counts waking,
+ * sitting-still slots only.
+ */
 export type StressRow = {
   provisional: boolean;
+  /** Null under an hour of waking, still time. */
   average: number | null;
   lowMin: number;
   mediumMin: number;
   highMin: number;
+  /** Low, medium and high minutes in each hour since local midnight, so today compares with other days by the same time. */
+  hours?: [number, number, number][];
   latest: { ts: number; value: number } | null;
   longestHigh: { start: number; minutes: number } | null;
   referenceHr: number | null;

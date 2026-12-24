@@ -126,7 +126,7 @@
     "rangeCount": "{{inRange}}/{{total}} dentro da faixa",
     "noStress": "Ainda sem estresse calculado hoje",
     "highStress": "Estresse alto de hoje",
-    "vsTypical": "vs. o normal de {{weekday}}",
+    "vsTypical": "vs. {{weekday}} a esta hora",
     "percentileForAge": "{{ordinal}} percentil para a sua idade",
     "shortResp": "Resp.",
     "shortTemp": "Temp.",
@@ -180,11 +180,11 @@
     "monitorTitle": "Sobre o Health Monitor",
     "monitorBody": "O Health Monitor compara os sinais vitais da noite passada com sua faixa habitual das últimas 30 noites. Mudanças em vários ao mesmo tempo podem ser um sinal precoce de doença. O Pulse não é um dispositivo médico; se você não estiver bem, fale com um médico.",
     "stressTitle": "Sobre o Stress Monitor",
-    "stressIntro": "O Stress Monitor mostra, a cada poucos minutos, o quanto seu corpo está trabalhando, de 0 a 100. Ele compara sua frequência cardíaca com a habitual acordado e, à noite, sua HRV com o nível habitual dela.",
+    "stressIntro": "O Stress Monitor mostra, a cada poucos minutos, o quanto seu corpo está trabalhando enquanto você está sentado e parado, de 0 a 100. Ele compara sua frequência cardíaca com a habitual em repouso durante o dia e, à noite, sua HRV com o nível habitual dela.",
     "stressLow": "Baixo, 0 - 29: você pode estar calmo, relaxado ou com sono.",
     "stressMedium": "Médio, 30 - 59: neutro, alerta ou levemente ativado.",
     "stressHigh": "Alto, 60 - 100: animado, estressado ou muito ativado.",
-    "stressNote": "Treinos e exercícios ficam de fora, então uma corrida nunca conta como estresse. O estresse é provisório até seus dados cobrirem 30 dias.",
+    "stressNote": "Caminhadas, treinos e a meia hora depois de um treino ficam de fora, então se mexer nunca conta como estresse. O estresse é provisório até seus dados cobrirem 30 dias.",
     "fitnessTitle": "Sobre o condicionamento",
     "fitnessBody": "O VO2 max é a maior quantidade de oxigênio que seu corpo consegue usar em um esforço intenso. O Pulse o compara com pessoas da sua idade e sexo do registro FRIEND. O Training Load compara seus treinos da última semana com os das últimas seis; a partir de 1,45 é mais do que o dobro do habitual.",
     "healthspanTitle": "Sobre o Healthspan",
@@ -240,14 +240,14 @@
     "levelAria": "{{word}}: {{duration}}",
     "levelAriaTypical": "{{word}}: {{duration}}, típico {{typical}}",
     "lastUpdated": "Atualizado às {{time}}",
-    "dayAverage": "Média do dia",
+    "dayAverage": "Média acordado",
     "trendLabel": "Estresse",
     "chartInfoTitle": "Estresse ao longo do dia",
-    "chartInfoBody": "Ativação do corpo a cada 6 minutos, de 0 a 100. Treinos e exercícios aparecem como períodos excluídos, não como pontuações de estresse.",
+    "chartInfoBody": "Ativação do corpo a cada 6 minutos, de 0 a 100, enquanto você está sentado e parado ou dormindo. A linha passa por cima das pausas curtas. Uma lacuna de meia hora ou mais significa que você estava em movimento, tinha acabado de treinar ou estava sem a pulseira.",
     "levelsInfoTitle": "Tempo em cada nível de estresse",
-    "levelsInfoBody": "Tempo fora de treinos com estresse baixo, médio e alto. A barra clara é sua divisão habitual neste dia da semana.",
+    "levelsInfoBody": "Tempo acordado e parado com estresse baixo, médio e alto. A barra clara é sua divisão habitual neste dia da semana, hoje até o mesmo horário.",
     "trendInfoTitle": "Tendência diária de estresse",
-    "trendInfoBody": "Ativação média do tempo avaliado de cada dia nos últimos 30 dias. Dias sem dados suficientes ficam como lacunas.",
+    "trendInfoBody": "Ativação média do tempo acordado e parado de cada dia nos últimos 30 dias. Dias com menos de uma hora ficam como lacunas.",
     "emptyDay": "Nenhum estresse registrado neste dia."
   },
   "whatIf": {
@@ -338,9 +338,9 @@
     "noResult": "Nenhum resultado de ritmo veio com este registro."
   },
   "stressInsight": {
-    "leadLow": "Você passou a maior parte do tempo com estresse baixo.",
-    "leadMedium": "Você passou a maior parte do tempo com estresse médio.",
-    "leadHigh": "Você passou a maior parte do tempo com estresse alto.",
+    "leadLow": "Sentado e parado, você passou a maior parte do tempo com estresse baixo.",
+    "leadMedium": "Sentado e parado, você passou a maior parte do tempo com estresse médio.",
+    "leadHigh": "Sentado e parado, você passou a maior parte do tempo com estresse alto.",
     "longest_one": "Seu maior período de estresse alto começou às {{at}} e durou {{count}} minuto.",
     "longest_many": "Seu maior período de estresse alto começou às {{at}} e durou {{count}} de minutos.",
     "longest_other": "Seu maior período de estresse alto começou às {{at}} e durou {{count}} minutos.",
@@ -411,6 +411,7 @@
     "higher": "{{points}}% acima do habitual",
     "lower": "{{points}}% abaixo do habitual",
     "same": "Como sempre",
-    "versusBody": "Comparado com este horário nos seus últimos dias."
+    "versusBody": "Comparado com este horário nos seus últimos dias.",
+    "estimate": "Estimativa: por 3 horas ou mais deste dia não houve frequência cardíaca nem sono registrado, então o Pulse supôs um gasto típico."
   }
 }

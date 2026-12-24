@@ -126,7 +126,7 @@
     "rangeCount": "{{inRange}}/{{total}} dentro del rango",
     "noStress": "Aún no hay estrés medido hoy",
     "highStress": "Estrés alto de hoy",
-    "vsTypical": "vs. {{weekday}} típico",
+    "vsTypical": "vs. {{weekday}} a esta hora",
     "percentileForAge": "Percentil {{ordinal}} para tu edad",
     "shortResp": "Resp.",
     "shortTemp": "Temp.",
@@ -180,11 +180,11 @@
     "monitorTitle": "Acerca de Health Monitor",
     "monitorBody": "Health Monitor compara las constantes de anoche con tu rango habitual de las últimas 30 noches. Que cambien varias a la vez puede ser una señal temprana de enfermedad. Pulse no es un dispositivo médico; si te encuentras mal, habla con un médico.",
     "stressTitle": "Acerca de Stress Monitor",
-    "stressIntro": "Stress Monitor muestra cada pocos minutos cuánto trabaja tu cuerpo, de 0 a 100. Compara tu frecuencia cardíaca con la habitual en vigilia y, por la noche, tu HRV con su nivel habitual.",
+    "stressIntro": "Stress Monitor muestra cada pocos minutos cuánto trabaja tu cuerpo mientras estás sentado sin moverte, de 0 a 100. Compara tu frecuencia cardíaca con la habitual en reposo durante el día y, por la noche, tu HRV con su nivel habitual.",
     "stressLow": "Bajo, 0 - 29: quizá te sientes en calma, relajado o con sueño.",
     "stressMedium": "Medio, 30 - 59: neutral, alerta o con activación leve.",
     "stressHigh": "Alto, 60 - 100: emocionado, estresado o muy activado.",
-    "stressNote": "Los entrenamientos y el ejercicio se excluyen, así que una carrera nunca cuenta como estrés. El estrés es preliminar hasta que tus datos abarquen 30 días.",
+    "stressNote": "Caminar, los entrenamientos y la media hora posterior se excluyen, así que moverte nunca cuenta como estrés. El estrés es preliminar hasta que tus datos abarquen 30 días.",
     "fitnessTitle": "Acerca de la condición física",
     "fitnessBody": "El VO2 max es la mayor cantidad de oxígeno que tu cuerpo puede usar en un esfuerzo intenso. Pulse lo compara con personas de tu edad y sexo del registro FRIEND. Training Load compara tus entrenamientos de la última semana con los de las últimas seis; desde 1,45 es más del doble de lo habitual.",
     "healthspanTitle": "Acerca de Healthspan",
@@ -240,14 +240,14 @@
     "levelAria": "{{word}}: {{duration}}",
     "levelAriaTypical": "{{word}}: {{duration}}, típico {{typical}}",
     "lastUpdated": "Última actualización {{time}}",
-    "dayAverage": "Promedio del día",
+    "dayAverage": "Promedio despierto",
     "trendLabel": "Estrés",
     "chartInfoTitle": "Estrés a lo largo del día",
-    "chartInfoBody": "Activación del cuerpo cada 6 minutos, de 0 a 100. Los entrenamientos y el ejercicio aparecen como periodos excluidos y no como puntuaciones de estrés.",
+    "chartInfoBody": "Activación del cuerpo cada 6 minutos, de 0 a 100, mientras estás sentado sin moverte o duermes. La línea pasa por encima de las pausas cortas. Un hueco de media hora o más significa que te movías, acababas de entrenar o no llevabas la pulsera.",
     "levelsInfoTitle": "Tiempo en cada nivel de estrés",
-    "levelsInfoBody": "Tiempo fuera de entrenamientos con estrés bajo, medio y alto. La barra tenue es tu reparto habitual en este día de la semana.",
+    "levelsInfoBody": "Tiempo despierto y sin moverte con estrés bajo, medio y alto. La barra tenue es tu reparto habitual en este día de la semana, hoy hasta la misma hora.",
     "trendInfoTitle": "Tendencia diaria del estrés",
-    "trendInfoBody": "Activación promedio en el tiempo puntuado de cada día durante los últimos 30 días. Los días sin datos suficientes quedan como huecos.",
+    "trendInfoBody": "Activación promedio en el tiempo despierto y sin moverte de cada día durante los últimos 30 días. Los días con menos de una hora quedan como huecos.",
     "emptyDay": "No se registró estrés este día."
   },
   "whatIf": {
@@ -338,9 +338,9 @@
     "noResult": "Este registro no incluyó un resultado de ritmo."
   },
   "stressInsight": {
-    "leadLow": "La mayor parte de tu tiempo estuvo en estrés bajo.",
-    "leadMedium": "La mayor parte de tu tiempo estuvo en estrés medio.",
-    "leadHigh": "La mayor parte de tu tiempo estuvo en estrés alto.",
+    "leadLow": "La mayor parte de tu tiempo sentado sin moverte fue con estrés bajo.",
+    "leadMedium": "La mayor parte de tu tiempo sentado sin moverte fue con estrés medio.",
+    "leadHigh": "La mayor parte de tu tiempo sentado sin moverte fue con estrés alto.",
     "longest_one": "Tu tramo más largo de estrés alto empezó a las {{at}} y duró {{count}} minuto.",
     "longest_many": "Tu tramo más largo de estrés alto empezó a las {{at}} y duró {{count}} de minutos.",
     "longest_other": "Tu tramo más largo de estrés alto empezó a las {{at}} y duró {{count}} minutos.",
@@ -411,6 +411,7 @@
     "higher": "{{points}} % por encima de lo habitual",
     "lower": "{{points}} % por debajo de lo habitual",
     "same": "Como siempre",
-    "versusBody": "Comparado con esta hora en tus días recientes."
+    "versusBody": "Comparado con esta hora en tus días recientes.",
+    "estimate": "Estimación: durante 3 horas o más de este día no hubo frecuencia cardíaca ni sueño registrado, así que Pulse supuso un gasto típico."
   }
 }

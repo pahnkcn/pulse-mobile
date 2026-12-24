@@ -40,7 +40,7 @@ describe("Thai dates", () => {
     expect(formatDay("2026-01-16", DAY.monthDay)).toBe("16 ม.ค.");
     expect(formatDay("2026-01-14", DAY.long)).toBe("วันพุธที่ 14 มกราคม");
     expect(formatDay("2026-01", DAY.monthYear)).toBe("มกราคม 2569");
-    expect(i18n.t("health:hub.vsTypical", { weekday: formatDay("2026-01-14", { weekday: "short" }) })).toBe("เทียบกับวันพุธทั่วไป");
+    expect(i18n.t("health:hub.vsTypical", { weekday: formatDay("2026-01-14", { weekday: "short" }) })).toBe("เทียบกับวันพุธ ถึงเวลานี้");
     expect(dayPhrase("2026-01-14", "2026-01-20")).toBe("เมื่อวันพุธ 14 ม.ค.");
   });
 });

@@ -1,7 +1,7 @@
 // Energy Bank `/health/energy?d=`: the summary (level on its meter, where the day started, charged and drained), the
 // day's chart, how the level compares with recent days, what charged it and the biggest drains. Home's Energy Bank card
 // opens it; the design follows pulse-android's EnergyScreen.
-import type { ReactElement, ReactNode } from "react";
+import type { ReactElement } from "react";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Bed, Dumbbell, Footprints, HeartPulse, Moon, Wind, type LucideIcon } from "lucide-react-native";
@@ -13,9 +13,9 @@ import { Card } from "@/ui/Card";
 import { cn } from "@/ui/cn";
 import { Icon } from "@/ui/Icon";
 import { InsightCard } from "@/ui/metrics/InsightCard";
+import { CAPTION } from "@/ui/metrics/primitives";
 import { ReasonPlaceholder } from "@/ui/metrics/ReasonPlaceholder";
 import { DetailShell } from "@/ui/shells/DetailShell";
-import type { InfoContent } from "@/ui/shells/InfoButton";
 import { MetricState } from "@/ui/shells/MetricState";
 import { SectionShell } from "@/ui/shells/SectionShell";
 import { Skeleton } from "@/ui/Skeleton";
@@ -28,21 +28,6 @@ import { ErrorView } from "./ErrorView";
 
 const DRAIN_ICON: Record<EnergyDetailVM["drains"][number]["kind"], LucideIcon> = { workout: Dumbbell, activity: Footprints, stress: HeartPulse };
 const CHARGE_ICON: Record<EnergyDetailVM["charges"][number]["kind"], LucideIcon> = { sleep: Bed, nap: Moon, calm: Wind };
-
-/** The page's (i): Energy Bank's own, then what Provisional means (it was a line under the summary). */
-const INFO: InfoContent = {
-  get title() {
-    return ENERGY_INFO.title;
-  },
-  get body(): ReactNode {
-    return (
-      <>
-        {ENERGY_INFO.body}
-        <Text className="text-[15px] leading-[22px] text-foreground-body">{i18n.t("reasons:tag.provisionalExplain")}</Text>
-      </>
-    );
-  },
-};
 
 /** One row of Charged by or Biggest drains: the icon, what and when, and the change in percent (the level's own unit). */
 function Row({ icon, title, detail, amount, up, rule }: { icon: LucideIcon; title: string; detail: string; amount: number; up: boolean; rule: boolean }) {
@@ -87,12 +72,17 @@ export function EnergyScreen() {
     <DetailShell
       title={title}
       dateSwitcher={{ mode: "day" }}
-      info={INFO}
+      info={ENERGY_INFO}
       bodySkeleton={<ChartSkeleton />}
       summary={
         <Card className="px-4 py-4">
           <MetricState metric={vm.bank} skeleton={null} renderReason={reason}>
-            {(eb) => <EnergySummary eb={eb} timeZone={timeZone} />}
+            {(eb, meta) => (
+              <View className="gap-3">
+                <EnergySummary eb={eb} timeZone={timeZone} />
+                {meta.provisional && <Text className={CAPTION}>{t("energy.estimate")}</Text>}
+              </View>
+            )}
           </MetricState>
         </Card>
       }

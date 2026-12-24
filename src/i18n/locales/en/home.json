@@ -76,7 +76,7 @@
     "title": "Stress Monitor",
     "notWorn": "Not worn",
     "noneScored": "No stress scored yet",
-    "dayAverage": "Day average",
+    "dayAverage": "Waking average",
     "lastUpdated": "Last updated <t>{{time}}</t>"
   },
   "energy": {

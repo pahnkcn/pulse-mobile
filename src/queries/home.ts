@@ -260,7 +260,8 @@ export function energyBankVM(ctx: QueryCtx, row: DayRow | undefined, day: string
       charged: eb.charged,
       drained: eb.drained,
       curve,
-      drains: eb.topDrains.map((d) => ({ label: drainLabel(d.label), kind: d.kind, start: ms(d.start), amount: d.amount })),
+      // Under half a point shows as 0 %.
+      drains: eb.topDrains.filter((d) => d.amount >= 0.5).map((d) => ({ label: drainLabel(d.label), kind: d.kind, start: ms(d.start), amount: d.amount })),
       naps: eb.naps.map((n) => ({ start: ms(n.start), end: ms(n.end) })),
     },
     eb.provisional,

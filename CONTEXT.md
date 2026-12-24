@@ -41,3 +41,9 @@ _Avoid_: Breakdown, timeline
 **Training load**:
 How the last week of workout load compares with a person's own usual, the last six weeks. Both sides are averages of the measured days; a day the band was off is unknown, not rest. It describes how much a person trains, not what will happen to them.
 _Avoid_: ACWR, injury risk
+
+### Stress
+
+**Still minute**:
+A waking minute without steps, outside a workout and outside the half hour after one. The daytime Stress a person sees is read from still minutes alone; Energy Bank counts moving minutes too, because moving costs energy.
+_Avoid_: resting minute, inactive minute

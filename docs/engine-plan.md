@@ -66,7 +66,7 @@ path, and Energy Bank on that Stress.
 
 The study lists 18 behaviours that look like bugs or quirks (`pulse-gaps.md` § Decisions for the user). The owner
 chose to fix them. Each fix needs a test that fails on the source behaviour. Fix 19 is Pulse's own correction after users
-compared Sleep Needed with WHOOP (issue #71). Fix 20 is Pulse's own too (`docs/adr/0006`).
+compared Sleep Needed with WHOOP (issue #71). Fixes 20 and 21 are Pulse's own too (`docs/adr/0006`, `docs/adr/0007`).
 
 | # | Source behaviour | The Pulse engine |
 |---|---|---|
@@ -90,6 +90,7 @@ compared Sleep Needed with WHOOP (issue #71). Fix 20 is Pulse's own too (`docs/a
 | 18 | Float32 arithmetic | Doubles throughout |
 | 19 | Sleep Needed's strain term is relative (2 % per SD of the last 30 days), so a hard day adds almost nothing when it is ordinary for that person, and its debt repays a quarter | WHOOP's published structure: 1.7 h / (1 + e^((17 − S) / 3.5)) on the day's absolute strain (0–21), half the bank (at most an hour), and the need held to 6.5–11 h (issue #71). The range bounds what strain and debt add; it never overrides a goal the person set outside it (Settings › Goals takes 4–12 h) |
 | 20 | Cardio Load starts both averages at zero, counts a day the band was off as rest and compares about four days with about three weeks; Target Strain's base folds an unworn day as 0 | One Training Load over 7 and 42 days, each average taken over the measured days only, and the ratio averaged over a week (`src/core/engine/load.ts`). Target Strain's base weighs the worn days of the last 14 (`docs/adr/0006-one-training-load-from-observed-days.md`) |
+| 21 | Stress ranks every waking minute outside a workout, so walking reads as stress, and the day's average takes in sleep. Energy Bank jumps from charging to draining at a stress of 20 | The Stress on screen reads sitting-still minutes only, ranked among those of the last 30 days, and the day's average is waking time only. Energy Bank keeps the study's Stress, but its rate runs in a straight line between 10 and 30 (`docs/adr/0007-stress-reads-sitting-still-minutes.md`) |
 
 ## Phases
 

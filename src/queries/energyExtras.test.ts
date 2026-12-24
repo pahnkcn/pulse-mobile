@@ -43,10 +43,19 @@ describe("getEnergy", () => {
       expect(vm.charges.every((c) => c.amount > 0)).toBe(true);
       expect(vm.drains.length).toBeLessThanOrEqual(3);
       expect(vm.drains.map((d) => d.start)).toEqual([...vm.drains.map((d) => d.start)].sort((a, b) => a - b));
-      for (const d of vm.drains) expect(d.end).toBeGreaterThanOrEqual(d.start);
+      for (const d of vm.drains) {
+        expect(d.end).toBeGreaterThanOrEqual(d.start);
+        expect(Math.round(d.amount)).toBeGreaterThan(0);
+      }
     }
     expect(scored).toBeGreaterThan(20);
     expect((await getEnergy(addDays(TODAY, -5), ctx)).versusUsual).not.toBeNull();
+  });
+
+  it("lists no drain on the day the band came back at 23:52, and calls its level an estimate", async () => {
+    const vm = await getEnergy(addDays(TODAY, -22), ctx);
+    expect(vm.bank).toMatchObject({ reason: null, provisional: true });
+    expect(vm.drains).toEqual([]);
   });
 
   it("has nothing to list on a day without a score", async () => {

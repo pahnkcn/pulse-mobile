@@ -22,11 +22,12 @@ import { carriedRestingHr, estimateRestingHr, resolveRestingHr } from "./resting
 import { type EngineDayAggs, type EngineWorkout, type PipelineOptions, SCORING_VERSION, type Stage1Activity, type Stage1Day } from "./types";
 import type { Agg } from "@/core/engine/baselines";
 import { joinSpans, minuteHr, timeline, within } from "@/core/engine/context";
-import { baseline, BASELINE_DAYS } from "@/core/engine/baselines";
+import { baseline, BASELINE_DAYS, combinedAgg } from "@/core/engine/baselines";
 import { dayLedger } from "@/core/engine/dayLedger";
 import { maxHrOn } from "@/core/engine/maxHr";
 import { epoc, HRR_MAX_GAP_S, hrRecovery as engineHrr, segmentsOf, trimp, units, workoutStrain, zoneSeconds, zonesOf } from "@/core/engine/strain";
 import { dayAggregates } from "@/core/engine/days";
+import { coolingDown } from "@/core/engine/stress";
 import type { HrvSample } from "@/data/types";
 
 /** A baseline whose centre is set, so stress() scores every still minute; only the still mask is kept. */
@@ -221,7 +222,7 @@ export async function stage1(store: Store, data: Data, dirtyDays: string[], opts
         const key = stage1Key(data, b.day, opts, carried, floor, rhrBase, sitting);
         const segs = b.main ? segmentRows.filter((g) => g.sessionId === b.main!.id) : [];
         const r = stage1Day(data, b.day, b.start, b.end, b.main, segs, b.exs, between(hrAll, b.lo, b.hi), steps, key, carried, floor, opts);
-        const eng = engineDay(data, b, between(hrAll, b.lo, b.hi), between(hrvAll, b.lo, b.hi), segmentRows, between(stepsAll, b.start, b.end), rhrBase, r.s1, sitting, opts);
+        const eng = engineDay(data, b, between(hrAll, b.lo, b.hi), between(hrvAll, b.lo, b.hi), segmentRows, between(stepsAll, b.start, b.end), rhrBase, r.s1, sitting, r.still, opts);
         r.s1.engine = eng.day;
         for (const a of r.activities) a.engine = eng.workouts.get(a.id);
         if (eng.day.restingHR) rhrAggs.set(b.day, eng.day.restingHR);
@@ -262,7 +263,7 @@ const r4 = (a: Agg | null): Agg | null =>
  * (dayLedger.ts), the day's Training Load, and each workout's units, strain, TRIMP, EPOC and heart-rate recovery.
  * `rhrBase`: the 60-day resting-HR baseline TRIMP rests on (null without one: no TRIMP); EPOC falls back to the day's
  * resting HR. `sitting`: the sitting pulse of the days before; without any, the day's own, and until that has its half
- * hour, where a sedentary adult's sits above the resting HR.
+ * hour, where a sedentary adult's sits above the resting HR. `still`: the day's still minutes (stage1Day), for Stress.
  */
 function engineDay(
   data: Data,
@@ -274,6 +275,7 @@ function engineDay(
   rhrBase: number | null,
   s1: Stage1Day,
   sitting: number | null,
+  still: (number | null)[],
   opts: PipelineOptions,
 ): { day: EngineDayAggs; curve: (number | null)[]; workouts: Map<string, EngineWorkout> } {
   const sessions = touching(data.sessions, b.lo, b.hi);
@@ -322,6 +324,7 @@ function engineDay(
     averageHRV: r4(a.averageHRV),
     restingHR: r4(a.restingHR),
     inactiveHR: r4(a.inactiveHR),
+    stillHR: r4(combinedAgg(still.filter((v, m): v is number => v != null && !coolingDown(tl, b.start + m * 60)), true)),
     hrv: within(hrv, b.start, b.end).map((s): [number, number] => [s.ts - b.start, s.ms]),
     strain: led.curve.length > 0
       ? {
