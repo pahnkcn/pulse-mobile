@@ -30,7 +30,6 @@ import {
   sleepScore,
   type SleepSeg,
   stageSums,
-  tonightNeeded,
 } from "@/core/engine/sleep";
 import { loadConfidence, loadStatus, loadStep, STRENGTH_TYPES, targetBase, targetRange } from "@/core/engine/strain";
 import { cdfOf, displayStress, gapFill, HRV_LOOKBACK_S, SLOT_S, type SlotContext, slotContext, slotHr, slotsOf, slotStress, stressLevel } from "@/core/engine/stress";
@@ -53,9 +52,6 @@ export const newEngineFold = () => ({
   asleepS: [] as number[],
   /** The day before's Daily Strain (a percent), for the need's strain term. */
   prevStrain: null as number | null,
-  /** The last 30 nights' efficiency (%) and minutes to fall asleep, for tonight's need. */
-  effs: [] as number[],
-  lats: [] as number[],
   /** Sleep Scores of the last 60 days, the Sleep row's "typical night" in the drivers. */
   sleepScores: [] as number[],
   /** Cardio Load: ATL and CTL, the last 28 daily loads, whether each of the last 42 was active, the last 10 CTLs. */
@@ -119,7 +115,7 @@ export function scoreEngineSleep(f: Fold, d: Day, inputs: Inputs, opts: Pipeline
   const sleepingHr = d.s1.engine?.restingHR?.avg ?? null;
   const inactiveBase = baseline(e.aggs.map((a) => a.inactiveHR));
   const r = d.mainSession
-    ? sleepScore({ sums, staged, needS: need.needS, hrDip: hrDip(sleepingHr, inactiveBase?.avg ?? null), age: d.age.whole, sex: opts.profile.sex })
+    ? sleepScore({ sums, staged, needS: need.needS, goalS: need.goalS, hrDip: hrDip(sleepingHr, inactiveBase?.avg ?? null), age: d.age.whole, sex: opts.profile.sex })
     : null;
   const asleepToday = sums.asleep + d.naps.reduce((a, n) => a + n.asleepMin * 60, 0);
   const bankMin = sleepBank([...e.asleepS, asleepToday], goal);
@@ -264,12 +260,8 @@ function drivers(
   return out.sort((a, b) => Math.abs(b.deltaPoints) - Math.abs(a.deltaPoints));
 }
 
-/** Tonight's need from the engine: the goal, today's strain and half the bank, plus the usual efficiency loss and latency. */
-export function engineTonight(f: Fold, s: EngineSleep, strainToday: number | null) {
-  const e = f.engine;
-  const need = sleepNeeded(s.need.goalS / 3600, strainToday, s.bankMin);
-  return tonightNeeded(need, e.effs, e.lats);
-}
+/** Tonight's need: the goal, today's strain and half the bank. The planner adds the usual time awake when it sets bedtimes. */
+export const engineTonight = (s: EngineSleep, strainToday: number | null): SleepNeed => sleepNeeded(s.need.goalS / 3600, strainToday, s.bankMin);
 
 /**
  * Recovery's HRV and resting HR baselines: halo's, over all Health Connect allows (HRV from 1 ms, resting HR to 300 bpm), in
@@ -298,10 +290,6 @@ export function foldEngineDay(f: Fold, d: Day, s: EngineSleep, strain: number | 
   if (d.rhr != null && d.cache.sessionRhr != null) push(e.rhrGaps, d.rhr - d.cache.sessionRhr, RHR_GAP_DAYS);
   push(e.asleepS, s.asleepS, 7);
   e.prevStrain = strain;
-  if (d.main) {
-    push(e.effs, d.main.efficiency * 100, 30);
-    if (d.main.latencyMin != null) push(e.lats, d.main.latencyMin, 30);
-  }
   if (s.score != null) push(e.sleepScores, s.score, 60);
   push(e.strainHist, strain, 15);
 }
@@ -311,7 +299,7 @@ export function foldEngineDay(f: Fold, d: Day, s: EngineSleep, strain: number | 
  * planner turns it into bedtimes through the usual efficiency and time to fall asleep, and its parts become the engine's.
  */
 export function enginePlan(f: Fold, d: Day, s: EngineSleep, planner: ReturnType<typeof scorePlanner>, strainToday: number | null) {
-  const t = engineTonight(f, s, strainToday);
+  const t = engineTonight(s, strainToday);
   const wakeDay = addDays(d.day, 1);
   const plan: SleepPlan = {
     ...sleepPlan({ baselineNeedHours: t.needS / 3600, strain: null, debtMin: 0, napMin: 0, nights: f.wakeNights, wakeDay }),

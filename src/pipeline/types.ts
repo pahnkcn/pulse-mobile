@@ -111,8 +111,12 @@ import type { LoadStatus } from "@/core/engine/strain";
  * ±1 SD that pinned a third of the nights at 0 or 100. A low respiratory rate adds nothing. Provisional until HRV's and
  * resting HR's baselines hold 14 nights (was 60 days). A baseline's spread counts as wider while it holds few nights, and
  * one without a night for over 14 days reads as stale and goes back to 4.
+ * 42: Sleep Performance on published marks (docs/adr/0004): deep and REM against the sleep goal, not the night's need;
+ * efficiency from none at 70 % to full at 90 %, in place of a fifteenth power; an awakening is over 5 minutes and the first
+ * is free; the heart-rate dip from none at 10 %, in place of a cube. A sleep goal outside 6.5–11 h is no longer pulled into
+ * that range, in the night's need and in tonight's plan. The weights and the age targets stay.
  */
-export const SCORING_VERSION = 41;
+export const SCORING_VERSION = 42;
 
 export type PipelineOptions = {
   timeZone: string;
@@ -313,8 +317,9 @@ export type SleepRow = {
   /** Version 16: Sleep Stress, % of last night's asleep minutes in a high-stress state (sleepStress.ts); null without one. */
   stressPct?: number | null;
   /**
-   * Version 20, the Pulse engine's Sleep Score inputs (src/core/engine/sleep.ts): asleep, deep and REM time as shares of
-   * the need, the heart-rate dip, efficiency and the continuity factor; null where missing.
+   * Version 20, the Pulse engine's Sleep Score inputs (src/core/engine/sleep.ts): time asleep as a share of the need, deep
+   * and REM (since version 42) of the sleep goal, the heart-rate dip, efficiency and, as `continuity`, how many times the
+   * person was awake for more than 5 minutes (since version 42); null where missing.
    */
   components?: Record<"asleep" | "deep" | "rem" | "hrDip" | "efficiency" | "continuity", number | null>;
   /** Version 20: the 7-day Sleep Bank, minutes, signed (debtMin is its negative part). */

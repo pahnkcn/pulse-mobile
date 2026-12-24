@@ -51,6 +51,8 @@ describe("sleepPlan need: baseline + strain + debt − naps (WHOOP's patent)", (
     expect(sleepPlan(input({ napMin: 200 })).needMin).toBe(390);
     expect(sleepPlan(input({ baselineNeedHours: 8.5, strain: 21, debtMin: 300 })).needMin).toBeCloseTo(8.5 * 60 + strainNeedMin(21) + 60, 8);
     expect(sleepPlan(input({ baselineNeedHours: 10.5, strain: 21, debtMin: 300 })).needMin).toBe(660);
+    // A baseline already outside the range stays: the engine passes the need of the person's own goal.
+    for (const h of [5, 12]) expect(sleepPlan(input({ baselineNeedHours: h, strain: null })).needMin).toBe(h * 60);
   });
 });
 

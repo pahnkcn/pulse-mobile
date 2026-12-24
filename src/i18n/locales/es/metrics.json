@@ -94,7 +94,7 @@
     "timeInZones": "Minutos registrados agrupados por zona de frecuencia cardíaca. Las zonas más altas representan mayor esfuerzo cardiovascular.",
     "activities": "Actividades importadas de tu fuente conectada para el día elegido.",
     "lastNightsSleep": "Tu sesión principal de sueño comparada con tus 30 días anteriores.",
-    "hoursVsNeeded": "El sueño obtenido comparado con tu Sleep Need: una meta de 7,5 horas más un extra por Strain y Sleep Debt.",
+    "hoursVsNeeded": "El sueño obtenido comparado con tu Sleep Need: tu meta de sueño más un extra por Strain y Sleep Debt.",
     "sleepConsistency": "Qué tan parecidos son los horarios en que duermes en los últimos 7 días.",
     "restorativeSleep": "Tiempo en sueño profundo y REM, las fases agrupadas aquí como sueño reparador.",
     "sleepEfficiency": "Tiempo dormido como porcentaje de la duración de la sesión principal de sueño.",

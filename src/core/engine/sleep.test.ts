@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { autoSleepGoal, continuityFactor, defaultSleepGoal, hrDip, sleepBank, sleepNeeded, sleepScore, sleepTargets, stageSums, strainNeedS, tonightNeeded, type SleepSeg } from "./sleep";
+import { autoSleepGoal, continuity, defaultSleepGoal, hrDip, sleepBank, sleepNeeded, sleepScore, sleepTargets, stageSums, strainNeedS, type SleepSeg } from "./sleep";
 
 const H = 3600;
 /** Consecutive segments from [stage, hours] pairs, from t = 0. */
@@ -13,15 +13,15 @@ function night(...parts: [SleepSeg["stage"], number][]): SleepSeg[] {
 }
 
 describe("stage sums", () => {
-  it("drops awake edges, counts each interior awake as an interruption", () => {
-    const s = stageSums(night(["awake", 0.25], ["light", 2], ["awake", 0.1], ["deep", 1], ["rem", 1], ["awake", 0.5]));
-    expect(s.total).toBeCloseTo(4.1 * H);
-    expect(s.asleep).toBe(4 * H);
-    expect(s.interruptions).toBe(1);
+  it("drops awake edges; an awakening is a stretch of more than 5 minutes, touching segments counted as one", () => {
+    const s = stageSums(night(["awake", 0.25], ["light", 2], ["awake", 0.1], ["deep", 1], ["awake", 3 / 60], ["awake", 3 / 60], ["light", 0.5], ["awake", 2 / 60], ["rem", 1], ["awake", 0.5]));
+    expect(s.asleep / H).toBeCloseTo(4.5);
+    expect(s.awake / 60).toBeCloseTo(14); // 6 + (3 + 3) + 2 minutes, the edges left out
+    expect(s.awakenings).toBe(2);
     expect(stageSums(night(["awake", 1]))).toMatchObject({ total: 0, asleep: 0 });
   });
-  it("continuity", () => {
-    expect([5, 6, 12, 13, 30].map(continuityFactor)).toEqual([1, 0.98, 0.65, 0.6, 0.4]);
+  it("continuity: one awakening is free, each further one costs a quarter", () => {
+    expect([0, 1, 2, 3, 5, 9].map(continuity)).toEqual([1, 1, 0.75, 0.5, 0, 0]);
   });
   it("targets by age and sex, defaults without either", () => {
     expect(sleepTargets(25, "male")).toEqual({ deep: 0.15, rem: 0.2, hrDip: 0.3 });
@@ -32,31 +32,42 @@ describe("stage sums", () => {
 });
 
 describe("Sleep Score", () => {
+  const who = { age: 25, sex: "male" } as const;
   it("a night at every target scores 100", () => {
     const sums = stageSums(night(["light", 5.2], ["deep", 1.2], ["rem", 1.6]));
-    expect(sleepScore({ sums, staged: true, needS: 8 * H, hrDip: 0.3, age: 25, sex: "male" }).score).toBe(100);
+    expect(sleepScore({ sums, staged: true, needS: 8 * H, goalS: 8 * H, hrDip: 0.3, ...who }).score).toBe(100);
   });
-  it("golden: 6 h against an 8 h need, six short wakes, no heart-rate dip (dropped and renormalized)", () => {
-    const parts: [SleepSeg["stage"], number][] = [["light", 3.9 - 0.5]];
-    for (let i = 0; i < 6; i++) parts.push(["awake", 0.5 / 6], ["light", 0.5 / 6]);
-    parts.push(["deep", 0.9], ["rem", 1.2]);
-    const sums = stageSums(night(...parts));
-    expect(sums.asleep / H).toBeCloseTo(6);
-    expect(sums.interruptions).toBe(6);
-    const r = sleepScore({ sums, staged: true, needS: 8 * H, hrDip: null, age: 25, sex: "male" });
-    expect(r.score).toBeCloseTo(52.1762, 3); // continuity 0.98^10
+  it("golden: 6 h against an 8 h need and a 7.5 h goal, three awakenings, no heart-rate dip (dropped and renormalized)", () => {
+    const sums = stageSums(night(["light", 1.9], ["awake", 1 / 6], ["deep", 0.9], ["awake", 1 / 6], ["light", 2], ["awake", 1 / 6], ["rem", 1.2]));
+    const r = sleepScore({ sums, staged: true, needS: 8 * H, goalS: 7.5 * H, hrDip: null, ...who });
+    // 0.35·0.75³ + 0.2·(0.12/0.15)² + 0.2·(0.16/0.2)² + 0.075·1 (efficiency 6/6.5) + 0.075·0.5, over 0.9
+    expect(r.score).toBeCloseTo(57.3507, 3);
     expect(r.components.hrDip).toBeNull();
-    expect(r.components.efficiency?.value).toBeCloseTo(0.47533, 4);
+    expect(r.components.continuity).toEqual({ input: 3, value: 0.5 });
+  });
+  it("a hard day raises what is asked of time asleep, not of deep and REM", () => {
+    const sums = stageSums(night(["light", 4.8], ["deep", 1.1], ["rem", 1.6]));
+    const at = (needH: number) => sleepScore({ sums, staged: true, needS: needH * H, goalS: 7.5 * H, hrDip: 0.3, ...who });
+    expect(at(9).components.deep).toEqual(at(7.5).components.deep);
+    expect(at(9).components.rem).toEqual(at(7.5).components.rem);
+    expect(at(9).score!).toBeLessThan(at(7.5).score!);
+  });
+  it("short wakes cost almost nothing: ten of one minute score as a night without them", () => {
+    const parts: [SleepSeg["stage"], number][] = [["deep", 1.2], ["rem", 1.6]];
+    for (let i = 0; i < 10; i++) parts.push(["awake", 1 / 60], ["light", 0.5]);
+    const sums = stageSums(night(...parts));
+    expect(sums.awakenings).toBe(0);
+    expect(sleepScore({ sums, staged: true, needS: 7.5 * H, goalS: 7.5 * H, hrDip: 0.3, ...who }).score).toBe(100);
   });
   it("no stages drops deep and REM; no sleep gives no score", () => {
     const sums = stageSums(night(["unspecified", 8]));
-    const r = sleepScore({ sums, staged: false, needS: 8 * H, hrDip: null, age: 25, sex: "male" });
+    const r = sleepScore({ sums, staged: false, needS: 8 * H, goalS: 8 * H, hrDip: null, ...who });
     expect(r.components.deep).toBeNull();
     expect(r.score).toBe(100);
-    expect(sleepScore({ sums: stageSums([]), staged: false, needS: 8 * H, hrDip: null, age: 25, sex: "male" }).score).toBeNull();
+    expect(sleepScore({ sums: stageSums([]), staged: false, needS: 8 * H, goalS: 8 * H, hrDip: null, ...who }).score).toBeNull();
   });
   it("more sleep never lowers the score", () => {
-    const at = (h: number) => sleepScore({ sums: stageSums(night(["light", h])), staged: false, needS: 8 * H, hrDip: 0.2, age: 40, sex: "female" }).score!;
+    const at = (h: number) => sleepScore({ sums: stageSums(night(["light", h])), staged: false, needS: 8 * H, goalS: 8 * H, hrDip: 0.2, age: 40, sex: "female" }).score!;
     for (let h = 4; h < 10; h += 0.5) expect(at(h + 0.5)).toBeGreaterThanOrEqual(at(h));
   });
   it("heart-rate dip", () => {
@@ -98,14 +109,12 @@ describe("Sleep Needed", () => {
     const hard = sleepNeeded(7.5, 80, 0);
     expect((hard.strainS - easy.strainS) / 60).toBeCloseTo(46.97, 1);
     expect(hard.needS).toBeCloseTo(27000 + hard.strainS + hard.debtS);
-    expect(sleepNeeded(12, 100, -500).needS).toBe(11 * 3600);
-    expect(sleepNeeded(4, null, 0).needS).toBe(6.5 * 3600);
+    expect(sleepNeeded(7.5, 100, -500).needS / 3600).toBeCloseTo(9.79, 2);
+    expect(sleepNeeded(10, 100, -500).needS).toBe(11 * 3600);
   });
-  it("tonight adds the usual efficiency loss and time to fall asleep, each at most an hour", () => {
-    const t = tonightNeeded(sleepNeeded(7.5, null, 0), [90], [15]);
-    expect(t.effS).toBeCloseTo(3000);
-    expect(t.latS).toBe(900);
-    expect(tonightNeeded(sleepNeeded(7.5, null, 0), [50], [120])).toMatchObject({ effS: 3600, latS: 3600 });
+  it("never overrides a goal set outside 6.5–11 h", () => {
+    expect(sleepNeeded(5, null, 0).needS).toBe(5 * 3600);
+    expect(sleepNeeded(12, null, 0).needS).toBe(12 * 3600);
   });
 });
 

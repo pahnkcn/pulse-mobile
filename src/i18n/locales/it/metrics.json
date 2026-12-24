@@ -94,7 +94,7 @@
     "timeInZones": "Minuti registrati raggruppati per zona di frequenza cardiaca. Le zone più alte indicano uno sforzo cardiovascolare maggiore.",
     "activities": "Attività importate dalla tua fonte collegata per il giorno selezionato.",
     "lastNightsSleep": "La tua sessione di sonno principale a confronto con i 30 giorni precedenti.",
-    "hoursVsNeeded": "Il sonno ottenuto a confronto con il tuo fabbisogno di sonno: un obiettivo di 7,5 ore più un extra per lo sforzo e il debito di sonno.",
+    "hoursVsNeeded": "Il sonno ottenuto a confronto con il tuo fabbisogno di sonno: il tuo obiettivo di sonno più un extra per lo sforzo e il debito di sonno.",
     "sleepConsistency": "Quanto concordano gli orari in cui dormi negli ultimi 7 giorni.",
     "restorativeSleep": "Tempo trascorso in sonno profondo e REM, le fasi raggruppate qui come sonno rigenerante.",
     "sleepEfficiency": "Tempo di sonno come percentuale della durata della sessione di sonno principale.",

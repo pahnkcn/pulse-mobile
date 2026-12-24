@@ -94,7 +94,7 @@
     "timeInZones": "Zapisane minuty pogrupowane według strefy tętna. Wyższe strefy oznaczają większy wysiłek sercowo-naczyniowy.",
     "activities": "Aktywności zaimportowane z połączonego źródła za wybrany dzień.",
     "lastNightsSleep": "Twoja główna sesja snu na tle poprzednich 30 dni.",
-    "hoursVsNeeded": "Uzyskany sen w porównaniu z Sleep Need: cel 7,5 godziny plus dodatek za Strain i Sleep Debt.",
+    "hoursVsNeeded": "Uzyskany sen w porównaniu z Sleep Need: Twój cel snu plus dodatek za Strain i Sleep Debt.",
     "sleepConsistency": "Jak bardzo zgadzają się pory, w których śpisz, w ostatnich 7 dniach.",
     "restorativeSleep": "Czas w śnie głębokim i REM, fazach zgrupowanych tu jako sen regenerujący.",
     "sleepEfficiency": "Czas snu jako procent czasu trwania głównej sesji snu.",
