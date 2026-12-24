@@ -76,7 +76,8 @@ export function changeNoise(values: readonly (number | null)[], n1: number, n2 =
   if (v.length < NOISE_MIN_DAYS || !n1 || !n2) return null;
   const m = v.reduce((a, b) => a + b, 0) / v.length;
   const sumSq = v.reduce((a, x) => a + (x - m) ** 2, 0);
-  if (sumSq === 0) return 0;
+  // The same value every day: two averages of it differ by floating-point rounding alone.
+  if (sumSq < 1e-9) return 1e-6;
   let cross = 0;
   for (let i = 1; i < values.length; i++) if (values[i] !== null && values[i - 1] !== null) cross += (values[i]! - m) * (values[i - 1]! - m);
   const r = Math.min(0.8, Math.max(0, cross / sumSq));

@@ -120,6 +120,10 @@ describe("changeNoise", () => {
   it("sees a real change of one SD over a month", () => {
     expect(falseAlarms(30, 0.3, 5)).toBeGreaterThan(0.75);
   });
+  it("sees no change in a value that never moved, whatever its averages round to", () => {
+    // VO2 max can stand still for weeks, and the means of 7 and of 28 such days still differ in the last binary digit.
+    for (let v = 30; v < 60; v += 0.1) expect(Math.abs(avg(Array(7).fill(v)) - avg(Array(28).fill(v))), `${v}`).toBeLessThanOrEqual(changeNoise(Array(67).fill(v), 7, 28)!);
+  });
   it("says nothing with under two weeks of days, and skips gaps", () => {
     expect(changeNoise(noisy(1, 13), 7)).toBeNull();
     expect(changeNoise([...noisy(1, 20), null, null, ...noisy(2, 20)], 7)).toBeGreaterThan(0);

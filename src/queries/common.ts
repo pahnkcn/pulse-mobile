@@ -261,11 +261,9 @@ export function priorStats(rows: Map<string, DayRow>, day: string, pick: (r: Day
   return usualOf(xs);
 }
 
-const NIGHT_BASELINE = { hrv: "hrv", rhr: "rhr", resp: "resp" } as const;
-
 /** A dashboard metric's usual. A night vital's is the baseline Recovery and Health Monitor judge it by, which is no 30-day average: `label` names it. */
 export function usualFor(rows: Map<string, DayRow>, day: string, key: string, pick: (r: DayRow) => number | null | undefined): { mean: number | null; sd?: number; label?: string } {
-  const b = key in NIGHT_BASELINE ? rows.get(day)?.recovery?.baselines[NIGHT_BASELINE[key as keyof typeof NIGHT_BASELINE]] : null;
+  const b = key === "hrv" || key === "rhr" || key === "resp" ? rows.get(day)?.recovery?.baselines[key] : null;
   return b && b.nValid >= USUAL_MIN_DAYS ? { mean: b.mean, sd: b.sd, label: i18n.t("ui:keyStat.usual") } : priorStats(rows, day, pick);
 }
 
