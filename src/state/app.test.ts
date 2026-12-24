@@ -52,7 +52,7 @@ vi.mock("./update", () => ({ checkForUpdate: async () => {} }));
 vi.mock("./google", () => ({ refreshGoogle: fake.refreshGoogle, forgetGoogleRecords: fake.forgetGoogle, disconnectGoogle: fake.disconnectGoogle }));
 vi.mock("@/live/workoutRecorder", () => ({ workoutRecorder: { settle: async () => {}, clearView: () => {} } }));
 
-const { appState, boot, dataVersion, exploreSample, googleFetched, isSyncing, refresh, reset } = await import("./app");
+const { appState, boot, dataVersion, exploreSample, googleFetched, isSyncing, refresh, rescore, reset } = await import("./app");
 const { seedDemo } = await import("@/data/seed");
 
 const PROFILE: Profile = { birthDate: "1990-01-01", sex: "male", maxHr: null, heightCm: 180, timeZone: "UTC" } as Profile;
@@ -88,6 +88,14 @@ describe("staying current without a pull", () => {
     fake.taskRun?.();
     await vi.waitFor(() => expect(appState().sync.lastSyncTs).toBe(ts));
     expect(dataVersion()).toBeGreaterThan(before);
+  });
+
+  it("keeps the last read's warnings through a run that only scores", async () => {
+    await vi.waitFor(() => expect(isSyncing()).toBe(false));
+    fake.runSync.mockResolvedValueOnce({ ran: true, warnings: ["skipped_records:Weight"] });
+    await refresh();
+    await rescore();
+    expect(appState().warnings).toEqual(["skipped_records:Weight"]);
   });
 
   it("rescores when Google Health brings a night's HRV, after a run already under way, and only then", async () => {

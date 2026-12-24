@@ -175,7 +175,8 @@ function run(scoreOnly = false): Promise<void> {
       if (r.warnings.length) console.log("[sync]", r.warnings.join("; "));
       if (!r.ran) console.log("[run] skipped:", r.skipped);
       const sync = await store.getSyncState();
-      patch({ status: "ready", progress: null, sync, warnings: r.ran && !r.unchanged ? r.warnings : state.warnings, onboarded: true });
+      // A run that only scored read nothing either, so the last read's warnings stand.
+      patch({ status: "ready", progress: null, sync, warnings: r.ran && !r.unchanged && !scoreOnly ? r.warnings : state.warnings, onboarded: true });
       // Not awaited: the band's battery takes seconds and the sync's spinner shouldn't wait for it. Nor the Google Health
       // fetch (ECG, irregular rhythm, missing nights' HRV), which runs only once connected, on the owner's own data (never
       // into the sample data), and never opens a screen; loaded on demand.
