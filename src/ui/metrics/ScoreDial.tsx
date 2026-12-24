@@ -73,8 +73,10 @@ const COMPACT = { d: 64, ring: 5, value: 40, tracking: 0 } as const;
 const INSET = 2;
 
 const DIAL_LABEL = "text-xs font-bold uppercase leading-4 tracking-[0.1em]";
-/** The web's TRIM on the 12 px labels under the value (the band word, the caption, the label). */
+/** The web's TRIM on the 12 px labels under the value (the band word, the label). */
 const LABEL_TRIM = capTrim(12);
+/** The caption has small letters: a 16 px line, or Android cuts the tails of g and p. The margins take the extra 4 px back. */
+const CAPTION_TRIM = { lineHeight: 16, marginTop: LABEL_TRIM.marginTop - 2, marginBottom: LABEL_TRIM.marginBottom - 2 };
 const STATUS_LIT = { poor: "bg-warning", sufficient: "bg-foreground-secondary", optimal: "bg-optimal" } as const;
 
 type Resolved = { label: string; max: number; color: string; unit?: string; text: string; word?: { text: string; className: string } };
@@ -237,7 +239,7 @@ export function ScoreDial(props: ScoreDialProps) {
           </Text>
         )}
         {gauge && !compact && r.word && <Text className={cn(DIAL_LABEL, r.word.className)} style={{ ...LABEL_TRIM, marginTop: 8 * cqi + LABEL_TRIM.marginTop }}>{r.word.text}</Text>}
-        {gauge && !compact && !!props.caption && <Text className="text-xs font-medium text-foreground-secondary" style={{ ...LABEL_TRIM, marginTop: 5 * cqi + LABEL_TRIM.marginTop }}>{props.caption}</Text>}
+        {gauge && !compact && !!props.caption && <Text className="text-xs font-medium text-foreground-secondary" style={{ ...CAPTION_TRIM, marginTop: 5 * cqi + CAPTION_TRIM.marginTop }}>{props.caption}</Text>}
         {lg && !gauge && (
           <>
             <Text className={cn(DIAL_LABEL, "max-w-36 text-center")} style={{ ...LABEL_TRIM, marginTop: 9 * cqi + LABEL_TRIM.marginTop }}>{r.label}</Text>

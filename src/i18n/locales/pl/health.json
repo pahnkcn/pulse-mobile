@@ -126,7 +126,7 @@
     "rangeCount": "{{inRange}}/{{total}} w normie",
     "noStress": "Dziś nie oceniono jeszcze stresu",
     "highStress": "Dzisiejszy wysoki stres",
-    "vsTypical": "vs. typowy {{weekday}}",
+    "vsTypical": "vs. {{weekday}} o tej porze",
     "percentileForAge": "{{ordinal}} percentyl dla Twojego wieku",
     "shortResp": "Odd.",
     "shortTemp": "Temp.",
@@ -181,11 +181,11 @@
     "monitorTitle": "O Health Monitor",
     "monitorBody": "Health Monitor porównuje parametry życiowe z ostatniej nocy z Twoim zwykłym zakresem z ostatnich 30 nocy. Zmiana kilku naraz może być wczesnym sygnałem choroby. Pulse nie jest wyrobem medycznym; jeśli źle się czujesz, porozmawiaj z lekarzem.",
     "stressTitle": "O Stress Monitor",
-    "stressIntro": "Stress Monitor co kilka minut pokazuje, jak ciężko pracuje Twój organizm, w skali od 0 do 100. Porównuje tętno z Twoim zwykłym tętnem w czasie czuwania, a nocą HRV z jego zwykłym poziomem.",
+    "stressIntro": "Stress Monitor co kilka minut pokazuje, jak ciężko pracuje Twój organizm, gdy siedzisz bez ruchu, w skali od 0 do 100. Porównuje tętno z Twoim zwykłym tętnem w spoczynku w ciągu dnia, a nocą HRV z jego zwykłym poziomem.",
     "stressLow": "Niski, 0 - 29: możesz czuć się spokojnie, odprężony lub senny.",
     "stressMedium": "Średni, 30 - 59: neutralnie, czujnie lub lekko pobudzony.",
     "stressHigh": "Wysoki, 60 - 100: podekscytowanie, stres lub silne pobudzenie.",
-    "stressNote": "Treningi i ćwiczenia są pomijane, więc bieg nigdy nie liczy się jako stres. Stres jest wstępny, dopóki dane nie obejmą 30 dni.",
+    "stressNote": "Chodzenie, treningi i pół godziny po treningu są pomijane, więc ruch nigdy nie liczy się jako stres. Stres jest wstępny, dopóki dane nie obejmą 30 dni.",
     "fitnessTitle": "O kondycji",
     "fitnessBody": "VO2 max to największa ilość tlenu, jaką Twój organizm może zużyć podczas ciężkiego wysiłku. Pulse porównuje go z osobami w Twoim wieku i tej samej płci z rejestru FRIEND. Training Load porównuje treningi z ostatniego tygodnia z ostatnimi sześcioma; od 1,45 to ponad dwa razy więcej niż zwykle.",
     "healthspanTitle": "O Healthspan",
@@ -241,14 +241,14 @@
     "levelAria": "{{word}}: {{duration}}",
     "levelAriaTypical": "{{word}}: {{duration}}, typowo {{typical}}",
     "lastUpdated": "Ostatnia aktualizacja: {{time}}",
-    "dayAverage": "Średnia dnia",
+    "dayAverage": "Średnia z czuwania",
     "trendLabel": "Stres",
     "chartInfoTitle": "Stres w ciągu dnia",
-    "chartInfoBody": "Pobudzenie ciała co 6 minut, od 0 do 100. Treningi i ćwiczenia pojawiają się jako okresy wyłączone, a nie wyniki stresu.",
+    "chartInfoBody": "Pobudzenie ciała co 6 minut, od 0 do 100, gdy siedzisz bez ruchu lub śpisz. Linia biegnie przez krótkie przerwy. Przerwa pół godziny lub dłuższa oznacza ruch, czas tuż po treningu albo zdjętą opaskę.",
     "levelsInfoTitle": "Czas na każdym poziomie stresu",
-    "levelsInfoBody": "Czas poza treningami przy niskim, średnim i wysokim stresie. Blady pasek to Twój zwykły podział w ten dzień tygodnia.",
+    "levelsInfoBody": "Czas czuwania bez ruchu przy niskim, średnim i wysokim stresie. Blady pasek to Twój zwykły podział w ten dzień tygodnia, dziś do tej samej godziny.",
     "trendInfoTitle": "Dzienny trend stresu",
-    "trendInfoBody": "Średnie pobudzenie z ocenionego czasu każdego dnia z ostatnich 30 dni. Dni bez wystarczających danych pozostają przerwami.",
+    "trendInfoBody": "Średnie pobudzenie z czasu czuwania bez ruchu każdego dnia z ostatnich 30 dni. Dni, w których było go mniej niż godzinę, pozostają przerwami.",
     "emptyDay": "Brak zmierzonego stresu w tym dniu."
   },
   "whatIf": {
@@ -339,9 +339,9 @@
     "noResult": "Do tego zapisu nie dołączono wyniku rytmu."
   },
   "stressInsight": {
-    "leadLow": "Większość czasu upłynęła w niskim stresie.",
-    "leadMedium": "Większość czasu upłynęła w średnim stresie.",
-    "leadHigh": "Większość czasu upłynęła w wysokim stresie.",
+    "leadLow": "Większość czasu siedzenia bez ruchu upłynęła w niskim stresie.",
+    "leadMedium": "Większość czasu siedzenia bez ruchu upłynęła w średnim stresie.",
+    "leadHigh": "Większość czasu siedzenia bez ruchu upłynęła w wysokim stresie.",
     "longest_one": "Najdłuższy okres wysokiego stresu zaczął się o {{at}} i trwał {{count}} minutę.",
     "longest_few": "Najdłuższy okres wysokiego stresu zaczął się o {{at}} i trwał {{count}} minuty.",
     "longest_many": "Najdłuższy okres wysokiego stresu zaczął się o {{at}} i trwał {{count}} minut.",
@@ -413,6 +413,7 @@
     "higher": "{{points}}% powyżej zwykłego",
     "lower": "{{points}}% poniżej zwykłego",
     "same": "Jak zwykle",
-    "versusBody": "W porównaniu z tą godziną w ostatnich dniach."
+    "versusBody": "W porównaniu z tą godziną w ostatnich dniach.",
+    "estimate": "Szacunek: przez 3 godziny tego dnia lub dłużej nie było tętna ani zapisanego snu, więc Pulse przyjął typowe zużycie."
   }
 }

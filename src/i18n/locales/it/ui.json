@@ -241,7 +241,7 @@
     "summaryLatest": "Stress durante il giorno, ultimo valore {{value}}, {{level}}, alle {{time}}."
   },
   "stress": {
-    "emptyFull": "Ancora nessuno stress calcolato oggi. Lo stress è misurato fuori dagli allenamenti, ogni 6 minuti.",
+    "emptyFull": "Ancora nessuno stress calcolato oggi. Lo stress è misurato ogni 6 minuti mentre stai seduto fermo o dormi.",
     "emptySpark": "Ancora nessuno stress calcolato"
   },
   "hrChart": {
@@ -314,7 +314,7 @@
     "tonightTitle": "Il sonno di stanotte",
     "tonightBody": "Gli orari per andare a letto si calcolano a ritroso dal tuo orario di risveglio tipico e da quanto dormi in modo efficiente. Peak ti dà il 100% del bisogno di stanotte, Perform l’85%, Get by il 70%.",
     "energyTitle": "Energy Bank",
-    "energyIntro": "Energy Bank stima quanta energia hai di riserva, da 1 a 100. Il sonno la ricarica, il tempo sveglio e calmo la ricarica un poco, e lo stress, compreso quello di un allenamento, la consuma. Il livello passa da un giorno all’altro e compare dall’ottavo giorno. È una stima, non una misura.",
+    "energyIntro": "Energy Bank stima quanta energia hai di riserva, da 1 a 100. Il sonno la ricarica, il tempo sveglio e calmo la ricarica un poco, e il movimento, gli allenamenti e lo stress la consumano. Il livello passa da un giorno all’altro e compare dall’ottavo giorno. È una stima, non una misura.",
     "energyHigh": "67-100: molta riserva.",
     "energyMid": "34-66: dosa le energie.",
     "energyLow": "1-33: stai finendo le energie.",

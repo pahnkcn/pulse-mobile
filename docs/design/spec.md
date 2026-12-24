@@ -1120,14 +1120,15 @@ Purpose: another app's Energy Bank in the reference app's language: intraday res
 - Lines: `splitByBand(points, [33, 67])` → three `Line type="monotone" strokeWidth={2} dot={false}` in `--recovery-red`, `--recovery-yellow`, `--recovery-green`. One `Area` under the full series `fill="var(--color-foreground)" fillOpacity={0.06}`.
 - Annotations: the three biggest drains as `ReferenceDot` at their start (`r={3} fill="var(--color-warning)"`) with `label={{ value: "−18 Run", position: "top", fill: "var(--color-warning)", fontSize: 11 }}`; naps as `ReferenceArea` `--sleep` 12% labelled "Nap"; "now" dot `r={4}` in the current band colour.
 
-States: loading (`h-[140px]` skeleton); empty: "Energy Bank starts once you wake up."; reason (no Recovery or no sleep yet): ReasonPlaceholder md; provisional: inherits Recovery's provisional flag (tag on the card header); value as anatomy.
+States: loading (`h-[140px]` skeleton); empty: "Energy Bank starts once you wake up."; reason (no Recovery or no sleep yet): ReasonPlaceholder md; provisional: three hours or more of the day had neither heart rate nor recorded sleep, so the level is an estimate. Only the Energy Bank screen says so, in one line under the hero; Home's card does not. Value as anatomy.
 
 Home's Energy Bank card is the summary: the level on its meter, "Woke at", the chart and Charged / Drained, with no drain
 list. The whole card opens **Energy Bank** (`/health/energy?d=`, `src/screens/health/EnergyScreen.tsx`, after
-pulse-android's EnergyScreen): the same summary as the hero (with the provisional note), "Higher / Lower than usual /
+pulse-android's EnergyScreen): the same summary as the hero (with the estimate note under it when the day is provisional), "Higher / Lower than usual /
 About usual" against the same minute on up to 14 earlier days (three or more needed, ±3 points is "about"), the day's
 chart, **Charged by** (sleep up to waking, each nap, and calm time as the rest of the charge) and **Biggest drains** (the
-three largest, in time order, each with its icon, its span and the points it took). The view model is
+three largest, in time order, each with its icon, its span and the points it took; time without heart rate is never named
+as a drain, and one that would read 0% is left out). The view model is
 `getEnergy` in `src/queries/energyExtras.ts`.
 
 ### 5.10 StressChart (`charts/StressChart.tsx`)
@@ -1143,10 +1144,10 @@ Purpose: intraday stress 0-100 (6-minute slots, the Pulse engine) with level-col
      03:00        07:00        11:00        15:05
 ```
 
-- `full`: `ComposedChart` height 200 px; `YAxis domain={[0, 3]} ticks={[0, 1, 2, 3]} tickFormatter={(v) => v.toFixed(1)} width={28}`; horizontal grid only at 1 and 2. Lines from `splitByBand(points, [1, 2])` in `--stress-low`, `--stress-medium`, `--stress-high`, `strokeWidth={2}`. Spans like IntradayHrChart (sleep labelled "Sleep", workouts labelled with the activity). Excluded movement minutes are `null` (gaps). "Now" `ReferenceLine` dashed and a `ReferenceDot` at the latest point.
+- `full`: `ComposedChart` height 200 px; `YAxis domain={[0, 3]} ticks={[0, 1, 2, 3]} tickFormatter={(v) => v.toFixed(1)} width={28}`; horizontal grid only at 1 and 2. Lines from `splitByBand(points, [1, 2])` in `--stress-low`, `--stress-medium`, `--stress-high`, `strokeWidth={2}`. Spans like IntradayHrChart (sleep labelled "Sleep", workouts labelled with the activity). Only minutes spent still or asleep carry a value (`docs/adr/0007`). The line runs across breaks shorter than 30 minutes; a break of 30 minutes or more is a gap (`null`), and it means the person was moving, had just worked out, or the band was off (`stressPoints`, `src/queries/common.ts`). "Now" `ReferenceLine` dashed and a `ReferenceDot` at the latest point.
 - `spark`: height 44 px, no axes, grid, tooltip or labels; same banded lines at `strokeWidth={1.5}`; latest point `ReferenceDot r={3}`. Used on Home and the Health hub.
 
-States: loading (skeleton at the height); empty: "No still minutes to score yet today. Stress is measured only while you are not moving."; reason `band_not_worn` via ReasonPlaceholder; provisional: "Provisional" tag on the parent card when the daytime baseline is young; value as anatomy.
+States: loading (skeleton at the height); empty: "No stress scored yet today. Stress is measured every 6 minutes while you sit still or sleep."; reason `band_not_worn` via ReasonPlaceholder; provisional: "Provisional" tag on the parent card when the daytime baseline is young; value as anatomy.
 
 ### 5.11 DayStrip (`metrics/DayStrip.tsx`)
 
@@ -1929,7 +1930,7 @@ Four cards, each a SectionShell `card` whose whole surface links to the detail s
 |---|---|---|---|
 | Healthspan → `/health/healthspan` | left: `29.9` (stat value tile role) + "Pulse Age" (stat-label); delta line "2.3 years younger" (`text-optimal`, body-strong); right: "Pace of Aging" (stat-label) over `0.8x` (`font-numeric text-xl font-bold`) | caption "Updated weekly" | under 20 days: value with "Provisional" tag; no data: "Healthspan needs 20 days of data." |
 | Health Monitor → `/health/monitor` | five vital icons in a row (`Wind`, `Droplet`, `Heart`, `Activity`, `Thermometer`), each over a 20 px status square (`bg-optimal/15 text-optimal` `Check`, or `bg-warning/15 text-warning` `TriangleAlert`) with stat-label abbreviations "Resp", "SpO2", "RHR", "HRV", "Temp"; footer inset row "5/5 metrics within range" with a `Check` chip | as left | no readings: icons with `--`, "No readings from last night" |
-| Stress Monitor → `/health/stress` | left: "Today's high stress" (stat-label) over `0:24` (stat value tile) + " hrs"; status chip "▼ vs. typical Thu" (neutral/optimal/warning by direction); right: StressChart `spark` | n/a | "No still minutes yet today" |
+| Stress Monitor → `/health/stress` | left: "Today's high stress" (stat-label) over `0:24` (stat value tile) + " hrs"; status chip "▼ vs. Thu by now" (neutral/optimal/warning by direction), against the same weekday up to the same time of day, so a day that isn't over never reads low for that alone; right: StressChart `spark`. The card shows from the day's first still minutes, before there is an average | n/a | "No stress scored yet today" |
 | Fitness → `/health/fitness` | `48.2` + " ml/kg/min" (stat value tile + unit); category word "Excellent" (stat-label, `text-optimal` for Excellent and Superior, `text-foreground` for Good, `text-warning` for Fair and Poor); caption "78th percentile for your age"; right: "Training load" over ACWR `1.12` + status chip | n/a | no VO2 max: "No VO2 max yet. Fitbit estimates it from runs and resting heart rate." |
 
 Below the grid, a caption (centred, muted): "Estimates for personal insight, not medical advice."
@@ -1955,7 +1956,7 @@ Phone, 390:
 │ ┌────────────────────────────────────────┐ │
 │ │STRESS MONITOR                        > │ │
 │ │TODAY'S HIGH STRESS      ╱╲_╱╲___╱╲_●   │ │
-│ │0:24 hrs [▼ vs. typical Thu]            │ │
+│ │0:24 hrs [▼ vs. Thu by now]             │ │
 │ └────────────────────────────────────────┘ │
 │ ┌────────────────────────────────────────┐ │
 │ │FITNESS                               > │ │
@@ -2186,14 +2187,14 @@ Shell: `DetailShell title="Stress Monitor" dateSwitcher={{ mode: "day" }} info={
 
 | Slot | Component | Copy | Empty / reason |
 |---|---|---|---|
-| hero | ScoreDial `gauge lg` | today: latest value + level word + caption "Last updated 15:05"; past days: day average + "Day average" | reason `band_not_worn`; empty "No still minutes to score yet today." |
+| hero | ScoreDial `gauge lg` | today: latest value + level word + caption "Last updated 15:05"; past days: the average of the still, waking time + "Waking average", from an hour of it on; under that, no value | reason `band_not_worn`; empty "No stress scored yet today." |
 | summary | none | | |
-| insight | InsightCard | e.g. "Most of your time was in low stress. Your longest high-stress stretch started at 14:20 and lasted 38 minutes." | hidden when empty |
-| primary | SectionShell `card` "Today" (past: the date) + StressChart `full` | n/a | StressChart empty copy |
-| secondary 1 | SectionShell `card` "Time in each level" + ZoneBars `stacked` (minutes; low, medium, high) + caption "vs. your typical {weekday}: {delta}" | legend labels "Low (0-29)", "Medium (30-59)", "High (60-100)" | "No still minutes to score yet today." |
-| secondary 2 | SectionShell `card` "30-day trend" + TrendChart (daily average stress as bars, coloured by level; fixed range `m`, toggle hidden) | header "Average" | TrendChart empty |
+| insight | InsightCard | e.g. "Most of your time sitting still was in low stress. Your longest high-stress stretch started at 14:20 and lasted 38 minutes." | hidden when empty, and until the day has an average |
+| primary | SectionShell `card` "Today" (past: the date) + StressChart `full`; the night's line shows in the morning, before the day has an average | n/a | StressChart empty copy |
+| secondary 1 | SectionShell `card` "Time in each level" + ZoneBars `stacked` (minutes; low, medium, high) + caption "vs. your typical {weekday}: {delta}". Waking, still time only; today's typical {weekday} counts up to the same time of day | legend labels "Low (0-29)", "Medium (30-59)", "High (60-100)" | "No stress scored yet today." |
+| secondary 2 | SectionShell `card` "30-day trend" + TrendChart (the waking average of each day as bars, coloured by level; fixed range `m`, toggle hidden; a day with under an hour of still time is a gap) | header "Average" | TrendChart empty |
 
-Info sheet "About Stress Monitor": "Stress Monitor scores how activated your body is, from 0 to 3, by comparing your heart rate with your daytime resting baseline." Three rows with swatches: "Low, 0.0 - 0.9: you might be feeling calm, relaxed or sleepy." "Medium, 1.0 - 1.9: neutral, alert or mildly activated." "High, 2.0 - 3.0: excited, stressed or highly activated." Then: "Pulse only scores still minutes. Movement, workouts and sleep are left out, so a walk never counts as stress."
+Info sheet "About Stress Monitor": "Stress Monitor shows how hard your body is working while you sit still, from 0 to 100, every few minutes. It compares your heart rate with your usual one at rest in the daytime, and at night your HRV with its usual level." Three rows with swatches: "Low, 0 - 29: you might be feeling calm, relaxed or sleepy." "Medium, 30 - 59: neutral, alert or mildly activated." "High, 60 - 100: excited, stressed or highly activated." Then: "Walking, workouts and the half hour after a workout are left out, so moving never counts as stress. Stress is provisional until your data spans 30 days."
 
 Phone, 390:
 
@@ -2207,7 +2208,7 @@ Phone, 390:
 │           │     MEDIUM      │              │
 │           │ Last updated 15:05 │           │
 │          0.0               3.0             │
-│ ╭ Most of your time was in low stress… ─╮ │
+│ ╭ Most of your time sitting still was… ─╮ │
 │ ┌ TODAY ─────────────────────────────────┐ │
 │ │[stress line 200, sleep + run spans]    │ │
 │ └────────────────────────────────────────┘ │

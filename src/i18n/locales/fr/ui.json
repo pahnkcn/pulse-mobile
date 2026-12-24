@@ -241,7 +241,7 @@
     "summaryLatest": "Stress au fil de la journée, dernière valeur {{value}}, {{level}}, à {{time}}."
   },
   "stress": {
-    "emptyFull": "Aucun stress calculé pour l’instant aujourd’hui. Le stress est mesuré hors entraînements, toutes les 6 minutes.",
+    "emptyFull": "Aucun stress calculé pour l’instant aujourd’hui. Le stress est mesuré toutes les 6 minutes quand tu es assis sans bouger ou que tu dors.",
     "emptySpark": "Aucun stress calculé pour l’instant"
   },
   "hrChart": {
@@ -314,7 +314,7 @@
     "tonightTitle": "Sommeil de ce soir",
     "tonightBody": "Les heures de coucher sont calculées à rebours depuis ton heure de réveil habituelle et ton efficacité de sommeil. Pic couvre 100% du besoin de ce soir, Performance 85%, Tenir 70%.",
     "energyTitle": "Energy Bank",
-    "energyIntro": "Energy Bank estime l’énergie qu’il te reste en réserve, de 1 à 100. Le sommeil la recharge, le calme éveillé la recharge un peu, et le stress, y compris celui d’un entraînement, la vide. Le niveau se reporte d’un jour à l’autre, et s’affiche dès ton huitième jour. C’est une estimation, pas une mesure.",
+    "energyIntro": "Energy Bank estime l’énergie qu’il te reste en réserve, de 1 à 100. Le sommeil la recharge, le calme éveillé la recharge un peu, et le mouvement, les entraînements et le stress la vident. Le niveau se reporte d’un jour à l’autre, et s’affiche dès ton huitième jour. C’est une estimation, pas une mesure.",
     "energyHigh": "67-100 : beaucoup en réserve.",
     "energyMid": "34-66 : dose ton effort.",
     "energyLow": "1-33 : tu t’épuises.",

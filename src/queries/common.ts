@@ -264,6 +264,25 @@ export function minutePoints(series: (number | null)[] | null, dayStart: number,
   return out;
 }
 
+/** A break shorter than this, in minutes, is a few steps about the room: the Stress line runs across it. */
+const STRESS_JOIN_MIN = 30;
+
+/** The day's Stress line, a point every two minutes; null only through a break of STRESS_JOIN_MIN or more. */
+export function stressPoints(series: (number | null)[] | null, dayStart: number): TimePoint[] {
+  const out: TimePoint[] = [];
+  let gap: TimePoint[] = [];
+  for (const p of minutePoints(series, dayStart, 2)) {
+    if (p.v == null) {
+      gap.push(p);
+      continue;
+    }
+    if (!out.length || gap.length * 2 >= STRESS_JOIN_MIN) out.push(...gap);
+    out.push(p);
+    gap = [];
+  }
+  return [...out, ...gap];
+}
+
 export const dayStartOf = (ctx: QueryCtx, day: string) => localMidnight(day, ctx.timeZone);
 
 // ── Activities and plans ─────────────────────────────────────────────────────
@@ -424,7 +443,18 @@ export function strainMetric(row: DayRow | undefined): Metric<number> {
 export function stressNow(row: DayRow | undefined, isToday: boolean): Metric<{ value: number; level: "low" | "medium" | "high"; at: number | null; dayAverage: boolean }> {
   const st = row?.stress;
   if (!row?.s1 || row.s1.hrCount === 0) return none("band_not_worn");
+  // Before the person has been awake for a while there is a latest reading but no average yet.
+  if (isToday && st?.latest) return ok({ value: st.latest.value, level: stressLevel(st.latest.value), at: ms(st.latest.ts), dayAverage: false }, st.provisional);
   if (!st || st.average == null) return none("no_data");
-  if (isToday && st.latest) return ok({ value: st.latest.value, level: stressLevel(st.latest.value), at: ms(st.latest.ts), dayAverage: false }, st.provisional);
   return ok({ value: st.average, level: stressLevel(st.average), at: null, dayAverage: true }, st.provisional);
 }
+
+/** A day's waking minutes at each level in its first `hours` hours: what another day had by the time today has reached. */
+export function stressBy(hoursOf: NonNullable<StressRow["hours"]>, hours: number) {
+  const sum = (i: 0 | 1 | 2) => hoursOf.reduce((a, h, k) => a + h[i] * Math.min(1, Math.max(0, hours - k)), 0);
+  return { lowMin: sum(0), mediumMin: sum(1), highMin: sum(2) };
+}
+
+/** How far into its day a row's heart rate reaches, in hours: all of a past day, today up to the last reading. */
+export const hoursSoFar = (row: DayRow | undefined, start: number, isToday: boolean) =>
+  isToday && row?.s1?.lastHrTs != null ? (row.s1.lastHrTs + 60 - start) / 3600 : 25;

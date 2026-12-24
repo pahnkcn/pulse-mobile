@@ -126,7 +126,7 @@
     "rangeCount": "{{inRange}}/{{total}} dans la plage",
     "noStress": "Aucun stress calculé pour l’instant aujourd’hui",
     "highStress": "Stress élevé du jour",
-    "vsTypical": "vs {{weekday}} habituel",
+    "vsTypical": "vs {{weekday}} à cette heure",
     "percentileForAge": "{{ordinal}} percentile pour ton âge",
     "shortResp": "Resp.",
     "shortTemp": "Temp.",
@@ -180,11 +180,11 @@
     "monitorTitle": "À propos de Health Monitor",
     "monitorBody": "Health Monitor compare les constantes de la nuit dernière à ta plage habituelle des 30 dernières nuits. Si plusieurs changent à la fois, cela peut être un signe précoce de maladie. Pulse n’est pas un dispositif médical ; si tu ne te sens pas bien, consulte un médecin.",
     "stressTitle": "À propos de Stress Monitor",
-    "stressIntro": "Stress Monitor montre toutes les quelques minutes à quel point ton corps travaille, de 0 à 100. Il compare ta fréquence cardiaque à ta fréquence habituelle à l’éveil et, la nuit, ta HRV à son niveau habituel.",
+    "stressIntro": "Stress Monitor montre toutes les quelques minutes à quel point ton corps travaille quand tu es assis sans bouger, de 0 à 100. Il compare ta fréquence cardiaque à ta fréquence habituelle au repos en journée et, la nuit, ta HRV à son niveau habituel.",
     "stressLow": "Faible, 0 - 29 : tu te sens peut-être calme, détendu ou somnolent.",
     "stressMedium": "Moyen, 30 - 59 : neutre, alerte ou légèrement activé.",
     "stressHigh": "Élevé, 60 - 100 : excité, stressé ou très activé.",
-    "stressNote": "Les entraînements et l’exercice sont exclus, donc une course ne compte jamais comme du stress. Le stress reste provisoire tant que tes données ne couvrent pas 30 jours.",
+    "stressNote": "La marche, les entraînements et la demi-heure qui les suit sont exclus, donc bouger ne compte jamais comme du stress. Le stress reste provisoire tant que tes données ne couvrent pas 30 jours.",
     "fitnessTitle": "À propos de la forme",
     "fitnessBody": "La VO2 max est la plus grande quantité d’oxygène que ton corps peut utiliser lors d’un effort intense. Pulse la compare aux personnes de ton âge et de ton sexe du registre FRIEND. Training Load compare tes entraînements de la dernière semaine à ceux des six dernières ; à partir de 1,45, c’est plus du double de ta normale.",
     "healthspanTitle": "À propos de Healthspan",
@@ -240,14 +240,14 @@
     "levelAria": "{{word}} : {{duration}}",
     "levelAriaTypical": "{{word}} : {{duration}}, habituel {{typical}}",
     "lastUpdated": "Dernière mise à jour {{time}}",
-    "dayAverage": "Moyenne du jour",
+    "dayAverage": "Moyenne à l’éveil",
     "trendLabel": "Stress",
     "chartInfoTitle": "Stress au fil de la journée",
-    "chartInfoBody": "Activation du corps toutes les 6 minutes, de 0 à 100. Les entraînements et l’exercice apparaissent comme des périodes exclues plutôt que comme des scores de stress.",
+    "chartInfoBody": "Activation du corps toutes les 6 minutes, de 0 à 100, quand tu es assis sans bouger ou que tu dors. La ligne passe par-dessus les courtes pauses. Un trou d’une demi-heure ou plus signifie que tu bougeais, que tu venais de t’entraîner ou que tu ne portais pas ton bracelet.",
     "levelsInfoTitle": "Temps à chaque niveau de stress",
-    "levelsInfoBody": "Temps hors entraînements en stress faible, moyen et élevé. La barre pâle est ta répartition habituelle ce jour de la semaine.",
+    "levelsInfoBody": "Temps éveillé passé sans bouger en stress faible, moyen et élevé. La barre pâle est ta répartition habituelle ce jour de la semaine, aujourd’hui jusqu’à la même heure.",
     "trendInfoTitle": "Tendance quotidienne du stress",
-    "trendInfoBody": "Activation moyenne sur le temps évalué de chaque jour sur les 30 derniers jours. Les jours sans assez de données restent vides.",
+    "trendInfoBody": "Activation moyenne sur le temps éveillé passé sans bouger de chaque jour sur les 30 derniers jours. Les jours qui en comptent moins d’une heure restent vides.",
     "emptyDay": "Aucun stress mesuré ce jour-là."
   },
   "whatIf": {
@@ -338,9 +338,9 @@
     "noResult": "Aucun résultat de rythme n’accompagnait cet enregistrement."
   },
   "stressInsight": {
-    "leadLow": "Tu as passé l’essentiel de ton temps en stress faible.",
-    "leadMedium": "Tu as passé l’essentiel de ton temps en stress moyen.",
-    "leadHigh": "Tu as passé l’essentiel de ton temps en stress élevé.",
+    "leadLow": "Assis sans bouger, tu as passé l’essentiel de ton temps en stress faible.",
+    "leadMedium": "Assis sans bouger, tu as passé l’essentiel de ton temps en stress moyen.",
+    "leadHigh": "Assis sans bouger, tu as passé l’essentiel de ton temps en stress élevé.",
     "longest_one": "Ta plus longue période de stress élevé a commencé à {{at}} et a duré {{count}} minute.",
     "longest_many": "Ta plus longue période de stress élevé a commencé à {{at}} et a duré {{count}} de minutes.",
     "longest_other": "Ta plus longue période de stress élevé a commencé à {{at}} et a duré {{count}} minutes.",
@@ -411,6 +411,7 @@
     "higher": "{{points}} % au-dessus de l’habitude",
     "lower": "{{points}} % en dessous de l’habitude",
     "same": "Comme d’habitude",
-    "versusBody": "Comparé à cette heure-ci lors de tes derniers jours."
+    "versusBody": "Comparé à cette heure-ci lors de tes derniers jours.",
+    "estimate": "Estimation : pendant 3 heures ou plus de cette journée, il n’y avait ni fréquence cardiaque ni sommeil enregistré, donc Pulse a supposé une dépense typique."
   }
 }

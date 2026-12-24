@@ -241,7 +241,7 @@
     "summaryLatest": "Estrés a lo largo del día, último valor {{value}}, {{level}}, a las {{time}}."
   },
   "stress": {
-    "emptyFull": "Aún no hay estrés medido hoy. El estrés se mide fuera de los entrenamientos, cada 6 minutos.",
+    "emptyFull": "Aún no hay estrés medido hoy. El estrés se mide cada 6 minutos mientras estás sentado sin moverte o duermes.",
     "emptySpark": "Aún no hay estrés medido"
   },
   "hrChart": {
@@ -314,7 +314,7 @@
     "tonightTitle": "Sueño de esta noche",
     "tonightBody": "Las horas de acostarte se calculan a partir de tu hora típica de despertar y de qué tan eficiente es tu sueño. Máximo cubre el 100% de lo que necesitas esta noche, Rendir el 85% y Salir del paso el 70%.",
     "energyTitle": "Energy Bank",
-    "energyIntro": "Energy Bank estima cuánta energía tienes en reserva, de 1 a 100. El sueño la recarga, el tiempo despierto y tranquilo la recarga un poco, y el estrés, incluido el de un entrenamiento, la agota. El nivel pasa de un día al siguiente y aparece desde tu octavo día. Es una estimación, no una medición.",
+    "energyIntro": "Energy Bank estima cuánta energía tienes en reserva, de 1 a 100. El sueño la recarga, el tiempo despierto y tranquilo la recarga un poco, y el movimiento, los entrenamientos y el estrés la agotan. El nivel pasa de un día al siguiente y aparece desde tu octavo día. Es una estimación, no una medición.",
     "energyHigh": "67-100: mucha reserva.",
     "energyMid": "34-66: dosifica tu energía.",
     "energyLow": "1-33: quedan pocas reservas.",

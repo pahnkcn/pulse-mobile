@@ -80,7 +80,7 @@
     "title": "Stress Monitor",
     "notWorn": "Не надето",
     "noneScored": "Стресс пока не оценён",
-    "dayAverage": "Среднее за день",
+    "dayAverage": "Среднее за бодрствование",
     "lastUpdated": "Обновлено <t>{{time}}</t>"
   },
   "energy": {

@@ -126,7 +126,7 @@
     "rangeCount": "{{inRange}}/{{total}} im Bereich",
     "noStress": "Heute noch kein Stress bewertet",
     "highStress": "Hoher Stress heute",
-    "vsTypical": "vs. typischer {{weekday}}",
+    "vsTypical": "vs. {{weekday}} bis jetzt",
     "percentileForAge": "{{ordinal}} Perzentil für dein Alter",
     "shortResp": "Atmung",
     "shortTemp": "Temp.",
@@ -179,11 +179,11 @@
     "monitorTitle": "Über Health Monitor",
     "monitorBody": "Health Monitor vergleicht die Vitalwerte der letzten Nacht mit deinem üblichen Bereich aus den letzten 30 Nächten. Ändern sich mehrere zugleich, kann das ein frühes Zeichen einer Krankheit sein. Pulse ist kein Medizinprodukt; wenn du dich unwohl fühlst, sprich mit einer Ärztin oder einem Arzt.",
     "stressTitle": "Über Stress Monitor",
-    "stressIntro": "Stress Monitor zeigt alle paar Minuten, wie stark dein Körper arbeitet, von 0 bis 100. Er vergleicht deine Herzfrequenz mit deiner üblichen Herzfrequenz im Wachzustand und nachts deine HRV mit ihrem üblichen Niveau.",
+    "stressIntro": "Stress Monitor zeigt alle paar Minuten, wie stark dein Körper arbeitet, während du still sitzt, von 0 bis 100. Er vergleicht deine Herzfrequenz mit deiner üblichen in Ruhe am Tag und nachts deine HRV mit ihrem üblichen Niveau.",
     "stressLow": "Niedrig, 0 - 29: Du fühlst dich vielleicht ruhig, entspannt oder müde.",
     "stressMedium": "Mittel, 30 - 59: neutral, wach oder leicht aktiviert.",
     "stressHigh": "Hoch, 60 - 100: aufgeregt, gestresst oder stark aktiviert.",
-    "stressNote": "Workouts und Sport bleiben außen vor, ein Lauf zählt also nie als Stress. Stress ist vorläufig, bis deine Daten 30 Tage umfassen.",
+    "stressNote": "Gehen, Workouts und die halbe Stunde nach einem Workout bleiben außen vor, Bewegung zählt also nie als Stress. Stress ist vorläufig, bis deine Daten 30 Tage umfassen.",
     "fitnessTitle": "Über Fitness",
     "fitnessBody": "VO2 max ist die größte Menge Sauerstoff, die dein Körper bei harter Belastung nutzen kann. Pulse vergleicht sie mit Menschen deines Alters und Geschlechts aus dem FRIEND-Register. Training Load vergleicht deine Trainings der letzten Woche mit denen der letzten sechs; ab 1,45 ist es mehr als das Doppelte deiner üblichen Belastung.",
     "healthspanTitle": "Über Healthspan",
@@ -239,14 +239,14 @@
     "levelAria": "{{word}}: {{duration}}",
     "levelAriaTypical": "{{word}}: {{duration}}, typisch {{typical}}",
     "lastUpdated": "Zuletzt aktualisiert {{time}}",
-    "dayAverage": "Tagesdurchschnitt",
+    "dayAverage": "Durchschnitt im Wachzustand",
     "trendLabel": "Stress",
     "chartInfoTitle": "Stress im Tagesverlauf",
-    "chartInfoBody": "Körperliche Aktivierung alle 6 Minuten, von 0 bis 100. Workouts und Sport erscheinen als ausgeschlossene Zeiträume statt als Stress-Scores.",
+    "chartInfoBody": "Körperliche Aktivierung alle 6 Minuten, von 0 bis 100, während du still sitzt oder schläfst. Die Linie läuft über kurze Pausen hinweg. Eine Lücke von einer halben Stunde oder mehr heißt: Du warst in Bewegung, hattest gerade trainiert oder dein Band nicht an.",
     "levelsInfoTitle": "Zeit auf jeder Stressstufe",
-    "levelsInfoBody": "Zeit außerhalb von Trainings mit niedrigem, mittlerem und hohem Stress. Der blasse Balken ist deine übliche Verteilung an diesem Wochentag.",
+    "levelsInfoBody": "Still verbrachte Wachzeit mit niedrigem, mittlerem und hohem Stress. Der blasse Balken ist deine übliche Verteilung an diesem Wochentag, heute bis zur selben Uhrzeit.",
     "trendInfoTitle": "Täglicher Stresstrend",
-    "trendInfoBody": "Durchschnittliche Aktivierung über die bewertete Zeit jedes Tages der letzten 30 Tage. Tage ohne genug Daten bleiben Lücken.",
+    "trendInfoBody": "Durchschnittliche Aktivierung über die still verbrachte Wachzeit jedes Tages der letzten 30 Tage. Tage mit weniger als einer Stunde davon bleiben Lücken.",
     "emptyDay": "An diesem Tag kein Stress erfasst."
   },
   "whatIf": {
@@ -337,9 +337,9 @@
     "noResult": "Zu dieser Aufzeichnung kam kein Rhythmusergebnis."
   },
   "stressInsight": {
-    "leadLow": "Die meiste Zeit warst du auf niedrigem Stress.",
-    "leadMedium": "Die meiste Zeit warst du auf mittlerem Stress.",
-    "leadHigh": "Die meiste Zeit warst du auf hohem Stress.",
+    "leadLow": "Beim Stillsitzen warst du die meiste Zeit auf niedrigem Stress.",
+    "leadMedium": "Beim Stillsitzen warst du die meiste Zeit auf mittlerem Stress.",
+    "leadHigh": "Beim Stillsitzen warst du die meiste Zeit auf hohem Stress.",
     "longest_one": "Dein längster Abschnitt mit hohem Stress begann um {{at}} und dauerte {{count}} Minute.",
     "longest_other": "Dein längster Abschnitt mit hohem Stress begann um {{at}} und dauerte {{count}} Minuten.",
     "none": "Du hattest keinen langen Abschnitt mit hohem Stress."
@@ -409,6 +409,7 @@
     "higher": "{{points}} % über üblich",
     "lower": "{{points}} % unter üblich",
     "same": "Wie sonst",
-    "versusBody": "Verglichen mit dieser Uhrzeit an deinen letzten Tagen."
+    "versusBody": "Verglichen mit dieser Uhrzeit an deinen letzten Tagen.",
+    "estimate": "Schätzung: An diesem Tag fehlten für 3 Stunden oder mehr Herzfrequenz und aufgezeichneter Schlaf, daher hat Pulse einen typischen Verbrauch angenommen."
   }
 }

@@ -1,5 +1,6 @@
 // Stress, 0–100, on 6-minute slots. Reference study, recovery-stress-energy.md § Stress. Each slot's heart rate is placed
-// on the person's 30-day awake heart-rate distribution (a percentile mapped through a curve onto 0–100); where an HRV
+// on a 30-day heart-rate distribution of the person's own (a percentile mapped through a curve onto 0–100): their
+// sitting-still minutes for the Stress people see, every waking minute for Energy Bank (docs/adr/0007). Where an HRV
 // reading from the last 36 minutes exists (at night: Fitbit writes one every 5 minutes), 40 % of the score comes from
 // that HRV against the 30-day HRV baseline. Slots are on the LOCAL midnight grid (fix 15; the source used UTC midnight).
 import type { Agg } from "./baselines";
@@ -19,14 +20,26 @@ export function slotsOf(dayStart: number, dayEnd: number): number[] {
   return out;
 }
 
-/** Any span overlapping [s, e] (inclusive, as the source). Timelines here hold one day's spans, so a scan is enough. */
-const overlaps = (xs: readonly Span[], s: number, e: number) => xs.some((x) => x.endTs >= s && x.startTs <= e);
+/** Any span overlapping [s, e), half-open on both sides: a workout that ends at 10:00 leaves the slot from 10:00 alone. */
+const overlaps = (xs: readonly Span[], s: number, e: number) => xs.some((x) => x.endTs > s && x.startTs < e);
+
+/** The heart takes a while to settle: still minutes this long after a workout are its cool-down, not stress. */
+export const COOL_DOWN_S = 30 * 60;
+/** Whether a slot starts inside the cool-down of a workout that ended before it. */
+export const coolingDown = (tl: Timeline, s: number): boolean => tl.workouts.some((w) => w.endTs <= s && s - w.endTs < COOL_DOWN_S);
+
+/**
+ * The slot's still minutes when it is mostly still: at least half the minutes that hold a reading (sparse heart rate may
+ * hold one). Else null: the person was moving.
+ */
+export const stillMinutes = (still: readonly number[], minutes: readonly number[]): readonly number[] | null =>
+  still.length > 0 && still.length * 2 >= minutes.length ? still : null;
 
 /** A slot's context by overlap: workout, then exercise, then sleep (REM/deep over other), then awake. */
 export function slotContext(tl: Timeline, s: number, e: number): SlotContext {
   if (overlaps(tl.workouts, s, e)) return "workout";
   if (overlaps(tl.exercise, s, e)) return "exercise";
-  const stages = tl.stages.filter((g) => g.endTs >= s && g.startTs <= e && g.stage !== "awake");
+  const stages = tl.stages.filter((g) => g.endTs > s && g.startTs < e && g.stage !== "awake");
   if (stages.some((g) => g.stage === "rem" || g.stage === "deep")) return "remAndDeepSleep";
   if (stages.length || overlaps(tl.unspecified, s, e)) return "otherSleep";
   return "awake";

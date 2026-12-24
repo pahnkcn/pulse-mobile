@@ -237,7 +237,7 @@
     "summaryLatest": "Stress through the day, latest {{value}}, {{level}}, at {{time}}."
   },
   "stress": {
-    "emptyFull": "No stress scored yet today. Stress is measured outside workouts, every 6 minutes.",
+    "emptyFull": "No stress scored yet today. Stress is measured every 6 minutes while you sit still or sleep.",
     "emptySpark": "No stress scored yet"
   },
   "hrChart": {
@@ -307,7 +307,7 @@
     "tonightTitle": "Tonight’s sleep",
     "tonightBody": "Bedtimes are worked back from your typical wake time and how efficiently you sleep. Peak gets you 100% of tonight’s need, Perform 85%, Get by 70%.",
     "energyTitle": "Energy Bank",
-    "energyIntro": "Energy Bank estimates how much energy you have in reserve, from 1 to 100. Sleep charges it, calm awake time charges it a little, and stress, including the stress of a workout, drains it. The level carries over from one day to the next, and shows from your eighth day. It is an estimate, not a measurement.",
+    "energyIntro": "Energy Bank estimates how much energy you have in reserve, from 1 to 100. Sleep charges it, calm awake time charges it a little, and moving about, workouts and stress drain it. The level carries over from one day to the next, and shows from your eighth day. It is an estimate, not a measurement.",
     "energyHigh": "67-100: plenty in reserve.",
     "energyMid": "34-66: pace yourself.",
     "energyLow": "1-33: running low.",
