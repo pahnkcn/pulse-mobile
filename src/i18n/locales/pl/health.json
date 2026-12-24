@@ -62,7 +62,7 @@
     "target": "Cel dla Twojego wieku: {{value}}",
     "source": "Źródło: {{source}}.",
     "viewTrend": "Zobacz trend",
-    "openProfile": "Dodaj w Profilu"
+    "logBodyFat": "Zapisz tkankę tłuszczową"
   },
   "orb": {
     "ariaDelta": "Pulse Age {{age}}, {{delta}} niż Twój wiek",
@@ -73,11 +73,12 @@
   },
   "firstAge": {
     "title": "Zbuduj swój pierwszy Pulse Age",
-    "recordedDays": "Zapisane dni",
-    "daysOf": "{{done}} z {{total}} dni",
+    "recordedDays": "Potrzebne pomiary",
     "measuresReady": "Gotowe pomiary: {{ready}} z {{total}}",
-    "height": "Wzrost",
-    "heightHint": "Opcjonalne. Dodaje beztłuszczową masę ciała.",
+    "wornDays": "Dni z opaską noszoną co najmniej 12 godzin",
+    "daysOf": "{{done}} z {{total}} dni",
+    "bodyFat": "Tkanka tłuszczowa",
+    "bodyFatHint": "Opcjonalne. Zapisz ją razem z wagą, aby dodać beztłuszczową masę ciała.",
     "rowAria": "{{title}}: {{detail}}",
     "rowAriaDone": "{{title}}: {{detail}}, gotowe"
   },
@@ -117,7 +118,7 @@
     "reading": "Na żywo, {{ago}}"
   },
   "hub": {
-    "noHealthspan": "Pulse Age pojawi się po około 3 tygodniach danych.",
+    "noHealthspan": "Pulse Age pojawi się, gdy gotowe będzie 5 z 8 pomiarów, zwykle w ciągu 2 tygodni noszenia opaski.",
     "noReading": "brak odczytu",
     "inRange": "w normie",
     "outRange": "poza normą",
@@ -173,8 +174,8 @@
     "nextUpdate_few": "Następna aktualizacja za {{count}} dni",
     "nextUpdate_many": "Następna aktualizacja za {{count}} dni",
     "nextUpdate_other": "Następna aktualizacja za {{count}} dnia",
-    "paceProvisional": "Pace of Aging korzysta z 6-miesięcznego okna. Staje się dokładniejszy wraz z historią.",
-    "paceNormal": "Porównuje Twoje ostatnie 30 dni z Twoim 6-miesięcznym Pulse Age.",
+    "paceProvisional": "Staje się dokładniejszy, gdy zbierze się 6 miesięcy historii.",
+    "paceNormal": "Porównuje czynniki Pulse Age z tego tygodnia z Twoją własną średnią z ostatnich 6 miesięcy. 1,0x oznacza, że nic się nie zmieniło.",
     "yourAgeRef": "Twój wiek"
   },
   "info": {
@@ -189,7 +190,7 @@
     "fitnessTitle": "O kondycji",
     "fitnessBody": "VO2 max to największa ilość tlenu, jaką Twój organizm może zużyć podczas ciężkiego wysiłku. Pulse porównuje go z osobami w Twoim wieku i tej samej płci z rejestru FRIEND. Training Load porównuje treningi z ostatniego tygodnia z ostatnimi sześcioma; od 1,45 to ponad dwa razy więcej niż zwykle.",
     "healthspanTitle": "O Healthspan",
-    "healthspanBody": "Pulse Age szacuje, na ile lat zachowuje się Twój organizm, na podstawie dziewięciu nawyków i parametrów z 28 dni kończących się w każdą niedzielę. Pace of Aging pokazuje, jak szybko zmienia się Twój Pulse Age: ostatnie 30 dni wobec ostatnich 6 miesięcy. 1,0x to rok na rok; mniej znaczy wolniej. Oba to szacunki do Twojej wiadomości, nie ocena medyczna.",
+    "healthspanBody": "Pulse Age szacuje, na ile lat zachowuje się Twój organizm, na podstawie ośmiu nawyków i parametrów z 28 dni kończących się w każdą niedzielę. Pace of Aging porównuje ten tydzień z Twoją własną średnią z ostatnich 6 miesięcy: 1,0x oznacza, że nic się nie zmieniło, a niższa liczba oznacza wolniejsze starzenie. Oba to szacunki do Twojej wiadomości, nie ocena medyczna.",
     "hrTitle": "O tętnie",
     "hrBody1": "Opaska zapisuje tętno przez cały dzień. Aplikacja Google Health udostępnia je w Health Connect, a Pulse czyta je stamtąd.",
     "hrBody2": "Gdy ten ekran pokazuje dzisiaj, nowe odczyty pojawiają się mniej więcej co minutę, kilka minut za opaską.",
@@ -275,10 +276,10 @@
   "hsText": {
     "sleepHours": "Pulse Age porównuje średni czas snu z wartością 7,5 godziny. Zarówno krótki, jak i długi sen może zwiększyć szacowany wiek.",
     "sri": "Spanie o tych samych porach każdego dnia wiąże się z dłuższym życiem, niezależnie od długości snu. Punkt odniesienia to regularność 70: poniżej niej lata ubywają szybko, powyżej niewiele się odejmuje. To ta sama Sleep Consistency co na ekranie snu, uśredniona z okna.",
-    "cardio": "Cardio wiąże się z wyraźnie niższą śmiertelnością; punkt odniesienia to 150 minut tygodniowo, a korzyść wypłaszcza się znacznie powyżej. Pulse liczy raz Twoje minuty w Zone 2 i Zone 3 (60 do 80% tętna maksymalnego) i podwójnie minuty w Zone 4 i Zone 5, tak jak zalecenia liczą podwójnie intensywny wysiłek. Tygodniowa średnia z 28 dni.",
-    "strength": "Ćwiczenia wzmacniające mięśnie (trening siłowy, ciężary, kalistenika lub HIIT) wiążą się z niższą śmiertelnością. Punkt odniesienia to 10 minut tygodniowo, a korzyść wypłaszcza się powyżej około 40.",
-    "steps": "Więcej kroków dziennie wiąże się z niższą śmiertelnością. Punkt odniesienia to 8 000 dziennie (6 000 od 60. roku życia), a zaliczanie kończy się na 10 000 (8 000 od 60). Dni bez tętna lub kroków są pomijane, więc opaska zostawiona na ładowarce nie jest odczytywana jako leniwy dzień.",
-    "vo2max": "Wyższa wydolność krążeniowo-oddechowa to jeden z najsilniejszych predyktorów dłuższego życia. Punkt odniesienia pochodzi z tabeli dla Twojego wieku i płci; każdy ml/kg/min powyżej odejmuje około 0,4 roku, każdy poniżej dodaje tyle samo. Z odczytów VO2 max z Fitbit.",
+    "cardio": "Cardio wiąże się z wyraźnie niższą śmiertelnością; punkt odniesienia to 150 minut tygodniowo, a korzyść wypłaszcza się znacznie powyżej. Pulse liczy raz Twoje minuty w Zone 2 i Zone 3 (60 do 80% tętna maksymalnego) i podwójnie minuty w Zone 4 i Zone 5, tak jak zalecenia liczą podwójnie intensywny wysiłek. Średnia tygodniowa suma z 28 dni; dni bez opaski liczą się jak Twój przeciętny dzień.",
+    "strength": "Ćwiczenia wzmacniające mięśnie (trening siłowy, ciężary, kalistenika lub HIIT) wiążą się z niższą śmiertelnością. Zaliczanie zaczyna się od 10 minut tygodniowo, a korzyść wypłaszcza się powyżej około 40. Mniej niż 10 nigdy nie dodaje lat.",
+    "steps": "Więcej kroków dziennie wiąże się z niższą śmiertelnością. Punkt odniesienia to 8 000 dziennie do 55. roku życia i stopniowo spada do 6 000 w wieku 65 lat, a zaliczanie kończy się 2 000 powyżej. Dni bez tętna lub kroków są pomijane, więc opaska zostawiona na ładowarce nie jest odczytywana jako leniwy dzień.",
+    "vo2max": "Wyższa wydolność krążeniowo-oddechowa to jeden z najsilniejszych predyktorów dłuższego życia. Punkt odniesienia pochodzi z tabeli dla Twojego wieku i płci, z płynnym przejściem między grupami wiekowymi; każdy ml/kg/min powyżej odejmuje około 0,4 roku, każdy poniżej dodaje tyle samo. Z odczytów VO2 max z Fitbit.",
     "restingHr": "Pulse Age porównuje tętno spoczynkowe z wartością odniesienia dla Twojego wieku i płci. Maksymalna obniżka przypada na 10 bpm poniżej tej wartości.",
     "leanMass": "Część Twojej masy ciała bez tłuszczu, obliczona z odczytów tkanki tłuszczowej. Cel zależy od wieku i płci. Wynik poniżej celu dodaje lata do Pulse Age. W wieku 35 lat lub mniej osiągnięcie albo przekroczenie celu daje wkład 0,0 lat; nie obniża Pulse Age. Powyżej 35 lat przekroczenie celu może obniżyć Pulse Age, a efekt rośnie z wiekiem."
   },
@@ -290,7 +291,8 @@
     "vo2Estimate": "Szacowane z tętna spoczynkowego i aktywności",
     "vo2From": "z {{date}}",
     "vo2Needs": "Twoje urządzenie nie przesłało VO2 max od 90 dni. Fitbit zwykle zapisuje je po biegu na zewnątrz z GPS.",
-    "leanNeeds": "Wymaga tkanki tłuszczowej lub wzrostu",
+    "cardioNeeds": "Wymaga {{days}} dni z opaską noszoną co najmniej 12 godzin w ciągu ostatnich 28.",
+    "leanNeeds": "Wymaga pomiaru tkanki tłuszczowej. Zapisz ją razem z wagą albo użyj wagi, która udostępnia ją w Health Connect.",
     "leanBodyFat": "{{pct}}% tkanki tłuszczowej",
     "leanMass": "{{lean}} {{unit}} beztłuszczowej, {{fat}} {{unit}} tłuszczu",
     "leanIndex": "FFMI {{ffmi}}, FMI {{fmi}} kg/m²",
@@ -303,9 +305,9 @@
     "close": "Blisko Twojego wieku",
     "slower": "Starzenie wolniejsze",
     "faster": "Starzenie szybsze",
-    "steady": "Stabilnie i zdrowo",
-    "paceNone": "Pace of Aging pojawi się, gdy {{days}} z ostatnich 30 dni będzie miało dane.",
-    "paceIs": "Twój Pace of Aging to {{pace}}x, z ostatnich 30 dni wobec ostatnich 6 miesięcy.",
+    "steady": "Bez zmian",
+    "paceNone": "Pace of Aging pojawi się po {{weeks}} tygodniach z Pulse Age.",
+    "paceIs": "Twój Pace of Aging to {{pace}}x, z tego tygodnia wobec ostatnich 6 miesięcy.",
     "boost": "Największy zysk daje: {{label}}, wart {{years}} lat.",
     "adds": "{{label}} dodaje najwięcej, {{years}} lat.",
     "termsSome": "Uwzględnione dane · {{used}} z {{total}}. Brakujące dane wnoszą zero lat.",

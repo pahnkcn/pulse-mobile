@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { hazard, paceOf, PULSE_AGE_FACTORS, pulseAge, type PulseAgeDay, references } from "./pulseAge";
+import { hazard, paceOfAging, PULSE_AGE_FACTORS, pulseAge, type PulseAgeDay, type PulseAgeWeek, references } from "./pulseAge";
 
 const day = (o: Partial<PulseAgeDay> = {}): PulseAgeDay => ({
+  worn: true,
   sleepHours: null,
   sri: null,
   steps: null,
@@ -106,16 +107,76 @@ describe("pulseAge", () => {
   });
   it("omits changes with a missing source, no complete week, or a target already met", () => {
     const days = Array(6).fill({ ...atRef, sleepHours: 9.5, steps: 10000, zone13Min: 5, strengthMin: 0 });
-    expect(pulseAge({ age: 35, sex: "male", days, vo2: [], leanPct: [] })!.plan).toEqual([]);
+    expect(pulseAge({ age: 35, sex: "male", days, vo2: [refs.vo2max], leanPct: [] })!.plan).toEqual([]);
     // One observed week met its cardio target. The three unobserved weeks cannot establish a shortfall.
     const oneWeek = Array(7).fill({ ...atRef, zone13Min: 25, strengthMin: 0 });
-    expect(pulseAge({ age: 35, sex: "male", days: oneWeek, vo2: [], leanPct: [] })!.plan).toEqual([]);
+    expect(pulseAge({ age: 35, sex: "male", days: oneWeek, vo2: [refs.vo2max], leanPct: [] })!.plan).toEqual([]);
   });
   it("shows nothing below five factors", () => {
     expect(pulseAge({ age: 35, sex: "male", days: Array(28).fill(day({ sleepHours: 7, sri: 80, steps: 9000, restingHr: 60 })), vo2: [], leanPct: [] })).toBeNull();
   });
-  it("pace is Pulse Age over age within 0.6–1.6", () => {
-    expect(paceOf(30, 35)).toBeCloseTo(30 / 35);
-    expect(paceOf(80, 35)).toBe(1.6);
+  it("weekly minutes: a day the band was off counts as an average worn day, and a week needs fourteen worn days", () => {
+    const week = (days: PulseAgeDay[], key: "cardio" | "strength" = "cardio") => pulseAge({ age: 35, sex: "male", days, vo2: [refs.vo2max], leanPct: [] })!.factors.find((f) => f.key === key)!.value;
+    // Thirty minutes on six days of every seven.
+    const habit = Array.from({ length: 28 }, (_, i) => ({ ...atRef, zone13Min: i % 7 === 6 ? 0 : 30 }));
+    const off = { ...atRef, worn: false, zone13Min: null, strengthMin: null };
+    expect(week(habit)).toBeCloseTo(180);
+    // One whole week off the wrist: the same habit, the same number.
+    expect(week(habit.map((d, i) => (i >= 7 && i < 14 ? off : d)))).toBeCloseTo(180);
+    // A long ride recorded on a day the band was otherwise off still counts in full.
+    expect(week(habit.map((d, i) => (i === 7 ? { ...off, zone13Min: 200 } : i > 7 && i < 14 ? off : d)))).toBeGreaterThan(210);
+    expect(week(habit.map((d, i) => (i < 15 ? off : d)))).toBeNull();
+    // A new user's first fortnight is not divided by four weeks.
+    expect(week(habit.slice(14))).toBeCloseTo(180);
+  });
+  it("a strength session never adds years", () => {
+    const years = (minutes: number) => pulseAge({ age: 35, sex: "male", days: Array.from({ length: 28 }, (_, i) => ({ ...atRef, strengthMin: i === 0 ? minutes : 0 })), vo2: [], leanPct: [] })!.factors.find((f) => f.key === "strength")!.years;
+    expect(years(0)).toBeNull();
+    expect(years(20)).toBe(0); // 5 minutes a week
+    expect(years(120)).toBeLessThan(-1);
+  });
+});
+
+describe("age tables", () => {
+  it("no birthday moves a factor", () => {
+    const x = { sleepHours: 7, sri: 80, steps: 7000, cardio: 100, strength: 20, restingHr: 70, vo2max: 35, leanMass: 70 };
+    for (const sex of ["male", "female"] as const)
+      for (let age = 18; age < 80; age++)
+        for (const f of PULSE_AGE_FACTORS) {
+          const step = 10 * Math.log(hazard(f, x[f], age, sex) / hazard(f, x[f], age - 1 / 365, sex));
+          expect(Math.abs(step), `${f} at ${age}, ${sex}`).toBeLessThan(0.01);
+        }
+  });
+  it("keeps the study's body fat for people over 80", () => {
+    expect(references(85, "male").leanMass).toBeCloseTo(72.7);
+    expect(references(85, "female").leanMass).toBeCloseTo(63.1);
+  });
+});
+
+describe("Pace of Aging", () => {
+  const weeks = (n: number, of: (i: number) => PulseAgeWeek) => Array.from({ length: n }, (_, i) => of(i));
+  it("is 1.0x when nothing changes, whatever the Pulse Age", () => {
+    expect(paceOfAging(weeks(26, () => ({ sri: -2, vo2max: -4 })))).toEqual({ pace: 1, provisional: false });
+    expect(paceOfAging(weeks(26, () => ({ sri: 1, vo2max: 3 })))).toEqual({ pace: 1, provisional: false });
+  });
+  it("moves by 1.0x for each year the factors gain or lose", () => {
+    // Twenty-five weeks at 0, this week at −1.04: a year under the 26-week mean.
+    const at = (years: number) => paceOfAging(weeks(26, (i) => ({ vo2max: i === 25 ? years : 0 })))!.pace;
+    expect(at(-1.04)).toBeCloseTo(0, 5);
+    expect(at(1.04)).toBeCloseTo(2, 5);
+    expect(at(9)).toBe(3);
+  });
+  it("needs eight weeks, and is provisional until twenty-six", () => {
+    expect(paceOfAging(weeks(7, () => ({ sri: 0 })))).toBeNull();
+    expect(paceOfAging(weeks(8, () => ({ sri: 0 })))).toEqual({ pace: 1, provisional: true });
+  });
+  it("counts the half year on the calendar: weeks without a Pulse Age hold their place and count for nothing", () => {
+    // Ten old weeks at −5 years, nineteen weeks without a Pulse Age, then `back` weeks at 0.
+    const after = (back: number) => paceOfAging([...weeks(10, () => ({ sri: -5 })), ...weeks(19, () => ({})), ...weeks(back, () => ({ sri: 0 }))]);
+    expect(after(7)).toBeNull();
+    expect(after(8)).toEqual({ pace: 1, provisional: true });
+  });
+  it("a factor that has just appeared does not move it", () => {
+    expect(paceOfAging(weeks(26, (i) => (i >= 24 ? { sri: 0, strength: -1.7 } : { sri: 0 })))!.pace).toBe(1);
   });
 });

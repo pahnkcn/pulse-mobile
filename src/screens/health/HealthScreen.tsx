@@ -6,7 +6,8 @@ import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { i18n } from "@/i18n/config";
 import { Activity, Check, Heart, Stethoscope, Thermometer, TriangleAlert, Wind, type LucideIcon } from "lucide-react-native";
-import type { ChipTone } from "@/lib/bands";
+import { PACE_MIN_WEEKS, PACE_NOISE } from "@/core/engine/pulseAge";
+import { type ChipTone, paceBand } from "@/lib/bands";
 import { formatValue, hmm } from "@/lib/format";
 import { metricLabel } from "@/lib/metricLabels";
 import { getBloodPressureSummary } from "@/queries/bloodPressure";
@@ -53,7 +54,7 @@ const Chip = () => <Skeleton className="h-6 w-24 rounded-md" />;
 /** "Slower vs. last week" / "Faster vs. last week" / "No change vs. last week" (spec §6), from the week-on-week pace change. */
 function paceChip(delta: number | null) {
   if (delta === null) return null;
-  if (Math.abs(delta) < 0.05) return { tone: "neutral" as const, dir: "flat" as const, text: i18n.t("health:pace.noChange") };
+  if (Math.abs(delta) < PACE_NOISE) return { tone: "neutral" as const, dir: "flat" as const, text: i18n.t("health:pace.noChange") };
   return delta < 0 ? { tone: "optimal" as const, dir: "down" as const, text: i18n.t("health:pace.slower") } : { tone: "warning" as const, dir: "up" as const, text: i18n.t("health:pace.faster") };
 }
 
@@ -101,11 +102,12 @@ function AgeBlock({ m }: { m: HealthHubVM["healthspan"] }) {
                   max={3}
                   format="decimal1"
                   unit="x"
-                  describe={v.pace === null ? undefined : v.pace < 1 ? t("pace.younger") : v.pace > 1 ? t("pace.older") : t("pace.normal")}
+                  describe={v.pace === null ? undefined : t(`pace.${paceBand(v.pace)}`)}
                   ends={["−1.0x", "1.0x", "3.0x"]}
                   leading={<Slow />}
                   trailing={<Fast />}
                 />
+                {v.pace === null && <Text className={EMPTY}>{t("insight.paceNone", { weeks: PACE_MIN_WEEKS })}</Text>}
                 <CardButton href="/health/healthspan">{t("hub.goHealthspan")}</CardButton>
               </View>
             </SectionShell>

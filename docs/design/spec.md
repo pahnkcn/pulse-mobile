@@ -946,7 +946,7 @@ Variant `recovery` (Recovery contributors: HRV, resting HR, respiratory rate, sl
 - Line 2: the band track, `relative h-1.5 rounded-full bg-dial-track`; the normal band (mean ± 1 σ) `absolute inset-y-0 rounded-full bg-foreground/20` positioned with inline `left`/`width` percentages of the domain (mean ± 3 σ, values clamped); the marker `absolute top-1/2 size-2.5 -translate-1/2 rounded-full ring-2 ring-card` coloured by the delta tone (good `bg-optimal`, bad `bg-warning`, neutral `bg-foreground`).
 - Line 3: caption "Baseline 98 ± 11 ms".
 
-Variant `healthspan` (the nine Healthspan inputs) [healthspan-contributors]:
+Variant `healthspan` (the eight Healthspan inputs) [healthspan-contributors]:
 
 ```
  [CircleGauge] VO2 MAX                                    58 ml/kg/min
@@ -1271,7 +1271,7 @@ Two components the screens need that the plan's table does not list (§11, D4).
 - Ticks: `flex h-8 items-end justify-between` with 48 children `w-0.5 h-5 rounded-full` (DOM, not SVG). Marker variant: all ticks `bg-dial-track`; the three ticks nearest the value become `h-8 w-[3px] bg-foreground`; value label above (`font-numeric text-[22px] font-bold tabular-nums`, positioned at the value with inline `left: pct%`, `-translate-x-1/2`, clamped to the ends). Optional `bands` colour ticks in a range, toned `optimal` (`bg-optimal/60`), `warning` (`bg-warning/60`) or `alert` (`bg-recovery-red/60`); Training Load's are 0.8-1.25 optimal, 1.25-1.45 warning and 1.45 up alert.
 - Meter variant: ticks up to the value in the value's band colour, the rest `bg-dial-track`; the value label sits left of the ticks (`font-numeric text-2xl font-bold tabular-nums`).
 - End labels: caption role with `font-numeric`, `flex justify-between mt-1`. Leading/trailing slots hold "Slow"/"Fast" with `Turtle`/`Rabbit` 16 px.
-- `role="meter"` with `aria-valuemin`, `aria-valuemax`, `aria-valuenow`, `aria-valuetext` ("Pace of Aging 0.8 times: aging slower than your 6-month average"; "Energy 62 percent").
+- `role="meter"` with `aria-valuemin`, `aria-valuemax`, `aria-valuenow`, `aria-valuetext` ("Pace of Aging 0.6 times: aging slower"; "Energy 62 percent").
 - States: loading (`h-8` skeleton bar); reason: all ticks `bg-dial-track`, no marker, value label "--"; provisional: "Provisional" tag after the value label; value as anatomy.
 ### 5.16 CalendarPanel (`shells/CalendarPanel.tsx`)
 
@@ -1928,7 +1928,7 @@ Four cards, each a SectionShell `card` whose whole surface links to the detail s
 
 | Card | Content | Copy | Empty / reason |
 |---|---|---|---|
-| Healthspan → `/health/healthspan` | left: `29.9` (stat value tile role) + "Pulse Age" (stat-label); delta line "2.3 years younger" (`text-optimal`, body-strong); right: "Pace of Aging" (stat-label) over `0.8x` (`font-numeric text-xl font-bold`) | caption "Updated weekly" | under 20 days: value with "Provisional" tag; no data: "Healthspan needs 20 days of data." |
+| Healthspan → `/health/healthspan` | left: `29.9` (stat value tile role) + "Pulse Age" (stat-label); delta line "2.3 years younger" (`text-optimal`, body-strong); right: "Pace of Aging" (stat-label) over `0.8x` (`font-numeric text-xl font-bold`) | caption "Updated weekly" | few readings: value with "Provisional" tag; under 5 measures: "Pulse Age shows once 5 of its 8 measures are ready, usually within 2 weeks of wearing your band." |
 | Health Monitor → `/health/monitor` | five vital icons in a row (`Wind`, `Droplet`, `Heart`, `Activity`, `Thermometer`), each over a 20 px status square (`bg-optimal/15 text-optimal` `Check`, or `bg-warning/15 text-warning` `TriangleAlert`) with stat-label abbreviations "Resp", "SpO2", "RHR", "HRV", "Temp"; footer inset row "5/5 metrics within range" with a `Check` chip | as left | no readings: icons with `--`, "No readings from last night" |
 | Stress Monitor → `/health/stress` | left: "Today's high stress" (stat-label) over `0:24` (stat value tile) + " hrs"; status chip "▼ vs. Thu by now" (neutral/optimal/warning by direction), against the same weekday up to the same time of day, so a day that isn't over never reads low for that alone; right: StressChart `spark`. The card shows from the day's first still minutes, before there is an average | n/a | "No stress scored yet today" |
 | Fitness → `/health/fitness` | `48.2` + " ml/kg/min" (stat value tile + unit); category word "Excellent" (stat-label, `text-optimal` for Excellent and Superior, `text-foreground` for Good, `text-warning` for Fair and Poor); caption "78th percentile for your age"; right: "Training load" over ACWR `1.12` + status chip | n/a | no VO2 max: "No VO2 max yet. Fitbit estimates it from runs and resting heart rate." |
@@ -2017,7 +2017,7 @@ Shell: `DetailShell title="Healthspan" subtitle="Next update in {n} days" dateSw
 │ PACE OF AGING                              │ on the ground
 │ Slow            0.8x               Fast    │
 │ |||||||||||||||||█|||||||||||||||||||||    │
-│ ╭ Steady and healthy. Your Pace of… ────╮ │
+│ ╭ Holding steady. Your Pace of Aging… ──╮ │
 │ [The reference app AGE HISTORY]                        │
 │ Sleep          ▼ 6 month avg. ▲ 30 day avg.│
 │ [HOURS OF SLEEP  ▮▮▮▮▮▮▮▮▮▮▮▮  +0.3 years] │
@@ -2033,18 +2033,18 @@ Shell: `DetailShell title="Healthspan" subtitle="Next update in {n} days" dateSw
 
 | Slot | Component | Copy | Empty / reason |
 |---|---|---|---|
-| hero | Orb: `relative mx-auto grid size-60 place-content-center rounded-full bg-radial from-optimal/35 via-optimal/10 to-transparent ring-1 ring-optimal/60 md:size-70`; inside `29.9` (dial-hero role) + "Pulse Age" (dial-label) + delta "2.3 years younger" (`font-numeric` number + body, `text-optimal`; older `text-warning`; same `text-foreground-secondary`); under the orb caption "Your age: 32.2" | n/a | under 20 days: tag "Provisional" and caption "Healthspan firms up after 20 days of data."; no data: orb ring only, `--`, "Healthspan needs 20 days of data." |
-| summary | Card: "Pace of Aging" (card title) + TickScale `marker` −1.0x to 3.0x, leading "Slow" (`Turtle`), trailing "Fast" (`Rabbit`), end labels "−1.0x", "1.0x", "3.0x" | caption "Compares your last 30 days with your 6-month Pulse Age." | under 6 months: tag "Provisional" + caption "Pace of Aging uses a 6-month window. It firms up as history builds." |
-| insight | InsightCard with title | e.g. title "Steady and healthy", body "Your Pace of Aging slowed by 0.4x this week, mostly from more time in zones 1-3." | hidden when no data |
+| hero | Orb: `relative mx-auto grid size-60 place-content-center rounded-full bg-radial from-optimal/35 via-optimal/10 to-transparent ring-1 ring-optimal/60 md:size-70`; inside `29.9` (dial-hero role) + "Pulse Age" (dial-label) + delta "2.3 years younger" (`font-numeric` number + body, `text-optimal`; older `text-warning`; same `text-foreground-secondary`); under the orb caption "Your age: 32.2" | n/a | few readings: tag "Provisional" and caption "Pulse Age firms up as more of its inputs come in."; under 5 measures: orb ring only, `--`, and the checklist of `FirstAge.tsx` in place of Pace of Aging |
+| summary | Card: "Pace of Aging" (card title) + TickScale `marker` −1.0x to 3.0x, leading "Slow" (`Turtle`), trailing "Fast" (`Rabbit`), end labels "−1.0x", "1.0x", "3.0x" | info "Compares this week’s Pulse Age factors with your own average over the last 6 months. 1.0x means nothing has changed." Closer than 0.3 to 1.0x reads as the normal rate (`paceBand`) | under 8 weeks with a Pulse Age: `--`; under 26: tag "Provisional" + "It firms up once 6 months are behind it." (`docs/adr/0008`) |
+| insight | InsightCard with title | titles "Aging slower" / "Holding steady" / "Aging faster" at the same 0.3, or, without a pace, "Younger than your age" / "Close to your age" / "Older than your age"; body e.g. "Your Pace of Aging is 0.6x, from this week against your last 6 months. Your biggest boost is VO2 max, worth 2.1 years."; factors under 0.05 years are not named | hidden when no data |
 | primary | SectionShell `card` "Pulse Age history" + TrendChart `colorBy="single"` (weekly points, line), with a `ReferenceLine` at chronological age labelled "Your age" | n/a | "History builds one week at a time." |
 | before the contributor cards | SectionShell `card` "What-if plan". Each row shows a daily or weekly target, the modeled change in Pulse Age, and how often the target was reached in the displayed score's 28-day window. | Ranked by estimated benefit × observed frequency. | Hidden when no target can be modeled. |
 | secondary 1 | SectionShell `card` "Sleep" + ContributorRow `healthspan` × 2 | "Hours of sleep" `h:mm` per night, "Sleep consistency" % | per-row reason |
 | secondary 2 | SectionShell `card` "Strain" + ContributorRow × 4 | "Time in zones 1-3" `h:mm` per week, "Time in zones 4-5" `h:mm` per week, "Strength activity time" `h:mm` per week, "Daily steps" | |
 | secondary 3 | SectionShell `card` "Fitness" + ContributorRow × 3 | "VO2 max" ml/kg/min (caption "Measured" or "Fitbit estimate"; with no reading in the 28-day window, Fitbit's latest from the last 90 days stands in and the caption adds "from Nov 8"; with none in 90 days, the row's reason says the device has not sent VO2 max and that Fitbit records one after an outdoor GPS run), "Resting heart rate" bpm, "Lean body mass" kg | lean mass missing: "No lean body mass: add weight and body fat in Fitbit. Left out of Pulse Age." |
 
-Contributor sheet (journey 5), opened by any ContributorRow: title = contributor name; body: value block (`font-numeric text-4xl font-bold` + unit), target line "Target for your age: 52 ml/kg/min", impact line "5.3 years younger than your age", then the contributor's explanation (one of nine, U10/U7 strings from `docs/algorithms/healthspan.md`, e.g. VO2 max: "Higher cardiorespiratory fitness is one of the strongest predictors of a longer life. Each extra 1 MET (3.5 ml/kg/min) is linked to about 13% lower all-cause mortality."), then caption "Source: Kodama 2009." and a TrendChart `M` for the input when history exists.
+Contributor sheet (journey 5), opened by any ContributorRow: title = contributor name; body: value block (`font-numeric text-4xl font-bold` + unit), target line "Target for your age: 52 ml/kg/min", impact line "5.3 years younger than your age", then the contributor's explanation (one of eight, U10/U7 strings from `docs/algorithms/healthspan.md`, e.g. VO2 max: "Higher cardiorespiratory fitness is one of the strongest predictors of a longer life. Each extra 1 MET (3.5 ml/kg/min) is linked to about 13% lower all-cause mortality."), then caption "Source: Kodama 2009." and a TrendChart `M` for the input when history exists.
 
-Info sheet "About Healthspan": "Pulse Age estimates how old your body behaves, from nine habits and vitals measured over the last 6 months. Pace of Aging compares your last 30 days with those 6 months: 1.0x means aging at the normal rate, below 1.0x slower, above 1.0x faster. Both are estimates for personal insight, not a medical assessment."
+Info sheet "About Healthspan": "Pulse Age estimates how old your body behaves, from eight habits and vitals over the 28 days ending each Sunday. Pace of Aging compares this week with your own average over the last 6 months: 1.0x means nothing has changed, and a lower number means slower aging. Both are estimates for personal insight, not a medical assessment."
 
 Phone, 390:
 
@@ -2065,9 +2065,8 @@ Phone, 390:
 │ │(turtle) Slow        0.8x     Fast (rabbit)│
 │ │||||||||||||||||||█|█|█|||||||||||||||| │ │
 │ │−1.0x            1.0x              3.0x │ │
-│ │Compares your last 30 days with …       │ │
 │ └────────────────────────────────────────┘ │
-│ ╭ Steady and healthy. Your Pace of… ────╮ │
+│ ╭ Holding steady. Your Pace of Aging… ──╮ │
 │ ┌ the reference app AGE HISTORY ─────────────────────┐ │
 │ └────────────────────────────────────────┘ │
 │ ┌ SLEEP ─────────────────────────────────┐ │
@@ -3003,7 +3002,7 @@ Rows overridden by v2: **D2** (TopBar part only, V3), **B1** (V10), **CAL6** (of
 | R11 | §7.4 v2 | Left-aligned header (`DetailShell align="start" titleIcon`), no info button; hero = strain (44 px, strain blue) and duration over their labels, then "Day strain 14.2"; HR chart and zone rows on the ground with screen-reader headings; Key statistics tiles (average and max heart rate, calories, now with icons) and Heart rate recovery; the insight last. Duration left the tiles because it is in the hero | [latest-activity-1], [latest-activity-2] |
 | R12 | §5.1 gauge: 240° | 250° (215° to −35°), a 7 px arc with round ends, gradient stops `--stress-low` → `--stress-medium` → `--recovery-yellow` → `--stress-high`; the needle is a radial fade to white that crosses the arc. "Total day": the day's bar over the typical same-weekday bar (mean of the same weekday over the last 4 weeks, **inferred**), the three durations in level colours with the typical value under each | [latest-stress-monitor-1]; the reference app does not say what "typical" averages |
 | R13 | §7.8 v2: skin temperature spans both columns on phone | It stays one column beside the ranges note; RHR and HRV tiles use their short names; tiles put icon and label on one line, 34 px values and 15 px units (every tile, so Activity's match). Chips keep the "Within …" copy and may wrap (B5) | [latest-health-monitor-1] shows skin temp in one column with the next cell empty |
-| R14 | §7.6 v2: un-carded orb hero, separate Pace of Aging card with "Go to Healthspan" | The 200 px orb stays on the Healthspan card (user instruction), with the Pace of Aging ruler and the week-on-week chip (`healthspan.paceDelta`, "No change" inside ±0.05) under it; the whole card is the link, so there is no inner button. One column through tablet; on laptop the orb and the ruler sit side by side and the card spans both columns. `ground="health"` on the page and its `loading.tsx` | User decision for this build; a button inside a link card would nest interactive elements |
+| R14 | §7.6 v2: un-carded orb hero, separate Pace of Aging card with "Go to Healthspan" | The 200 px orb stays on the Healthspan card (user instruction), with the Pace of Aging ruler and the week-on-week chip (`healthspan.paceDelta`, "No change" inside ±0.3 since `docs/adr/0008`) under it; the whole card is the link, so there is no inner button. One column through tablet; on laptop the orb and the ruler sit side by side and the card spans both columns. `ground="health"` on the page and its `loading.tsx` | User decision for this build; a button inside a link card would nest interactive elements |
 | R15 | §7.12 "Needs more data" card | "Keep logging to unlock": a caps title, one line of copy, then one card row per behaviour with an x/10 progress (yes days up to 5 plus no days up to 5). The behaviour detail stays the existing impact sheet | [latest-journal-insights-1]; [latest-behavior-detail-1] is a coach chat, nothing to copy |
 | R16 | §2.7 "content below keeps the previous day dimmed to 60 %" | DateSwitcher sets `data-day-loading` on `<main>` while its transition runs; the shared content column reads it with `in-data-day-loading:opacity-60` (150 ms) | One attribute, no page re-render |
 | R17 | §2.7 reduced motion; v1 sheet had `motion-reduce:animate-none` | The phone sheet fades over 120 ms with vaul's own `fadeIn` / `fadeOut` keyframes | "Sheets appear without movement (opacity 120 ms)" |

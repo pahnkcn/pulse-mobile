@@ -3,6 +3,7 @@
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { i18n } from "@/i18n/config";
+import { paceBand } from "@/lib/bands";
 import { formatValue, MISSING, rangeLabel } from "@/lib/format";
 import { getHealthspan } from "@/queries/health";
 import type { HealthspanVM } from "@/queries/types";
@@ -70,7 +71,7 @@ export function HealthspanScreen() {
   if (!data) return error ? <ErrorView detail title={t("title.healthspan")} retry={reload} /> : <HealthspanLoading />;
   const { vm } = data;
   const r = vm.result.value;
-  // halo leaves Pace of Aging out until 21 of the last 31 days have a Recovery: calibrating until then.
+  // Pace of Aging needs eight weeks with a Pulse Age (docs/adr/0008): calibrating until then.
   const pace = r && r.pace !== null ? { value: r.pace, reason: null, provisional: r.paceProvisional } : { value: null, reason: r ? ("calibrating" as const) : vm.result.reason, provisional: false };
   const hasHistory = vm.history.some((p) => p.value !== null);
   const group = (g: "sleep" | "strain" | "fitness") => vm.contributors.filter((c) => c.group === g);
@@ -117,7 +118,7 @@ export function HealthspanScreen() {
               max={3}
               format="decimal1"
               unit="x"
-              describe={r && r.pace !== null ? (r.pace < 1 ? t("pace.younger") : r.pace > 1 ? t("pace.older") : t("pace.normal")) : undefined}
+              describe={r && r.pace !== null ? t(`pace.${paceBand(r.pace)}`) : undefined}
               ends={["−1.0x", "1.0x", "3.0x"]}
               leading={<Slow />}
               trailing={<Fast />}

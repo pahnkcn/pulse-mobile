@@ -1,5 +1,6 @@
 // Band and tone logic for data colour (spec §2.3, §5.0). Colour is a data channel: every helper
 // here returns a meaning first, and the token for it second.
+import { PACE_NOISE } from "@/core/engine/pulseAge";
 import { i18n } from "@/i18n/config";
 
 /** Data tokens. `bg`/`text` are literal class names so Tailwind sees them; `css` is for Recharts props. */
@@ -147,6 +148,11 @@ export function sleepStatus(key: keyof typeof SLEEP_MARKS, value: number): Sleep
   const [optimal, sufficient] = SLEEP_MARKS[key];
   return shown >= optimal ? "optimal" : shown >= sufficient ? "sufficient" : "poor";
 }
+
+// --- Pace of Aging ---
+
+/** Pace of Aging in words' keys (health:pace.*): within PACE_NOISE of 1.0x is the normal rate. */
+export const paceBand = (pace: number): "younger" | "normal" | "older" => (Math.abs(pace - 1) < PACE_NOISE ? "normal" : pace < 1 ? "younger" : "older");
 
 // --- Direction-aware deltas (KeyStatRow, ContributorRow, TrendChart) ---
 

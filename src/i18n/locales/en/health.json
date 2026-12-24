@@ -62,7 +62,7 @@
     "target": "Target for your age: {{value}}",
     "source": "Source: {{source}}.",
     "viewTrend": "View trend",
-    "openProfile": "Add in Profile"
+    "logBodyFat": "Log body fat"
   },
   "orb": {
     "ariaDelta": "Pulse Age {{age}}, {{delta}} than your age",
@@ -73,11 +73,12 @@
   },
   "firstAge": {
     "title": "Build your first Pulse Age",
-    "recordedDays": "Recorded days",
-    "daysOf": "{{done}} of {{total}} days",
+    "recordedDays": "Measures needed",
     "measuresReady": "{{ready}} of {{total}} measures ready",
-    "height": "Height",
-    "heightHint": "Optional. Adds lean body mass.",
+    "wornDays": "Days worn 12 hours or more",
+    "daysOf": "{{done}} of {{total}} days",
+    "bodyFat": "Body fat",
+    "bodyFatHint": "Optional. Log it with your weight to add lean body mass.",
     "rowAria": "{{title}}: {{detail}}",
     "rowAriaDone": "{{title}}: {{detail}}, done"
   },
@@ -117,7 +118,7 @@
     "reading": "Live, {{ago}}"
   },
   "hub": {
-    "noHealthspan": "Pulse Age appears after about 3 weeks of data.",
+    "noHealthspan": "Pulse Age shows once 5 of its 8 measures are ready, usually within 2 weeks of wearing your band.",
     "noReading": "no reading",
     "inRange": "within range",
     "outRange": "out of range",
@@ -171,8 +172,8 @@
     "yearsYounger": "Years younger",
     "nextUpdate_one": "Next update in {{count}} day",
     "nextUpdate_other": "Next update in {{count}} days",
-    "paceProvisional": "Pace of Aging uses a 6-month window. It firms up as history builds.",
-    "paceNormal": "Compares your last 30 days with your 6-month Pulse Age.",
+    "paceProvisional": "It firms up once 6 months are behind it.",
+    "paceNormal": "Compares this week’s Pulse Age factors with your own average over the last 6 months. 1.0x means nothing has changed.",
     "yourAgeRef": "Your age"
   },
   "info": {
@@ -187,7 +188,7 @@
     "fitnessTitle": "About Fitness",
     "fitnessBody": "VO2 max is the most oxygen your body can use during hard exercise. Pulse ranks it against people of your age and sex from the FRIEND registry. Training Load compares your last week of workouts with your last six; 1.45 and above is more than double your usual.",
     "healthspanTitle": "About Healthspan",
-    "healthspanBody": "Pulse Age estimates how old your body behaves, from nine habits and vitals over the 28 days ending each Sunday. Pace of Aging is how fast your Pulse Age is moving: your last 30 days against your last 6 months. 1.0x is one year per year; lower is slower. Both are estimates for personal insight, not a medical assessment.",
+    "healthspanBody": "Pulse Age estimates how old your body behaves, from eight habits and vitals over the 28 days ending each Sunday. Pace of Aging compares this week with your own average over the last 6 months: 1.0x means nothing has changed, and a lower number means slower aging. Both are estimates for personal insight, not a medical assessment.",
     "hrTitle": "About heart rate",
     "hrBody1": "Your band records heart rate through the day. The Google Health app shares it with Health Connect, and Pulse reads it from there.",
     "hrBody2": "While this screen shows today, new readings appear about every minute, a few minutes behind your band.",
@@ -273,10 +274,10 @@
   "hsText": {
     "sleepHours": "Pulse Age compares your average sleep duration with 7.5 hours. Both short and long sleep can add years to the estimate.",
     "sri": "Being asleep at the same times each day is linked to a longer life, on top of how long you sleep. The reference is a consistency of 70: below it costs years quickly, above it takes a little off. The same Sleep Consistency as on the Sleep screen, averaged over the window.",
-    "cardio": "Cardio is linked to steeply lower mortality, with the reference at 150 minutes a week and the benefit levelling off well past it. Pulse counts your minutes in Zones 2 and 3 (60 to 80% of max heart rate) once and your minutes in Zones 4 and 5 twice, as exercise guidelines count vigorous effort double. A weekly average of the 28 days.",
-    "strength": "Muscle-strengthening work (strength training, weights, calisthenics or HIIT) is linked to lower mortality. The reference is 10 minutes a week, and the benefit levels off past about 40.",
-    "steps": "More daily steps go with lower mortality. The reference is 8,000 a day (6,000 from 60), and credit stops at 10,000 (8,000 from 60). Days without heart rate or steps are left out, so a band left on the charger isn't read as a lazy day.",
-    "vo2max": "Higher cardiorespiratory fitness is one of the strongest predictors of a longer life. The reference comes from a table for your age and sex; each ml/kg/min above it takes about 0.4 years off, each below adds about as much. From Fitbit's VO2 max readings.",
+    "cardio": "Cardio is linked to steeply lower mortality, with the reference at 150 minutes a week and the benefit levelling off well past it. Pulse counts your minutes in Zones 2 and 3 (60 to 80% of max heart rate) once and your minutes in Zones 4 and 5 twice, as exercise guidelines count vigorous effort double. A week’s total on average over 28 days; days your band was off count as your average day.",
+    "strength": "Muscle-strengthening work (strength training, weights, calisthenics or HIIT) is linked to lower mortality. Credit starts at 10 minutes a week and levels off past about 40. Less than that never adds years.",
+    "steps": "More daily steps go with lower mortality. The reference is 8,000 a day up to age 55, easing to 6,000 at 65, and credit stops 2,000 above it. Days without heart rate or steps are left out, so a band left on the charger isn't read as a lazy day.",
+    "vo2max": "Higher cardiorespiratory fitness is one of the strongest predictors of a longer life. The reference comes from a table for your age and sex, read smoothly between age groups; each ml/kg/min above it takes about 0.4 years off, each below adds about as much. From Fitbit's VO2 max readings.",
     "restingHr": "Pulse Age compares your resting heart rate with the reference for your age and sex. The credit levels off at 10 bpm below that reference.",
     "leanMass": "The share of your weight that isn't fat, calculated from your body fat readings. The target depends on your age and sex. Below the target adds years to Pulse Age. At age 35 or younger, meeting or beating the target contributes 0.0 years; it does not lower Pulse Age. Above 35, beating the target can lower Pulse Age, with a larger effect as you age."
   },
@@ -288,7 +289,8 @@
     "vo2Estimate": "Estimated from resting heart rate and activity",
     "vo2From": "from {{date}}",
     "vo2Needs": "Your device hasn't sent VO2 max in 90 days. Fitbit usually records one after an outdoor run with GPS.",
-    "leanNeeds": "Needs body fat or height",
+    "cardioNeeds": "Needs {{days}} days worn 12 hours or more in the last 28.",
+    "leanNeeds": "Needs a body fat reading. Log it with your weight, or use a scale that shares it with Health Connect.",
     "leanBodyFat": "{{pct}}% body fat",
     "leanMass": "{{lean}} {{unit}} lean, {{fat}} {{unit}} fat",
     "leanIndex": "FFMI {{ffmi}}, FMI {{fmi}} kg/m²",
@@ -301,9 +303,9 @@
     "close": "Close to your age",
     "slower": "Aging slower",
     "faster": "Aging faster",
-    "steady": "Steady and healthy",
-    "paceNone": "Pace of Aging shows once {{days}} of the last 30 days have data.",
-    "paceIs": "Your Pace of Aging is {{pace}}x, from your last 30 days against your last 6 months.",
+    "steady": "Holding steady",
+    "paceNone": "Pace of Aging shows after {{weeks}} weeks of Pulse Age.",
+    "paceIs": "Your Pace of Aging is {{pace}}x, from this week against your last 6 months.",
     "boost": "Your biggest boost is {{label}}, worth {{years}} years.",
     "adds": "{{label}} adds the most, {{years}} years.",
     "termsSome": "Based on {{used}} of {{total}} inputs. Missing inputs contribute zero years.",

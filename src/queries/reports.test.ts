@@ -9,7 +9,7 @@ import { MemoryStore } from "@/data/memory";
 import { seedDemo } from "@/data/seed";
 import type { Profile } from "@/data/types";
 import { addDays } from "@/lib/time";
-import { runPipeline } from "@/pipeline";
+import { type HealthspanRow, runPipeline } from "@/pipeline";
 import type { QueryCtx } from "./ctx";
 import { getFitness, getHealthspan, getHeartRate } from "./health";
 import { getHome, latestReport } from "./home";
@@ -192,12 +192,12 @@ describe("Healthspan, Fitness and Heart rate", () => {
     const lean = vm.contributors.find((c) => c.key === "leanMass")!;
     expect(lean.metric.value).toBeGreaterThan(60);
     expect(lean.metric.value).toBeLessThan(95);
-    expect(lean.target).toBe(78.8); // the engine: 100 − the 21.2 % body-fat mean of men 20–39
+    expect(lean.target).toBeCloseTo(77.45, 1); // the engine: 100 − the body-fat mean of a man of 36.8, between 21.2 % at 30 and 25.2 % at 50
     expect(lean.caption).toMatch(/% body fat · [\d.]+ kg lean, [\d.]+ kg fat · FFMI [\d.]+, FMI [\d.]+ kg\/m²\./);
     expect(vm.contributors.find((c) => c.key === "vo2max")!.caption).toBe("Measured");
     expect(vm.history.length).toBeLessThanOrEqual(26);
     expect(vm.history.at(-1)!.day <= TODAY).toBe(true);
-    expect(vm.insight?.title).toMatch(/Aging slower|Aging faster|Steady and healthy/);
+    expect(vm.insight?.title).toMatch(/Aging slower|Aging faster|Holding steady/);
     // A week before the data starts: no result, said why.
     const before = await getHealthspan(addDays(ANCHOR, -7), ctx);
     inspect(before, "healthspan@before");
@@ -217,6 +217,46 @@ describe("Healthspan, Fitness and Heart rate", () => {
     const vm = await getHealthspan(sunday, { ...ctx, store: previous });
     expect(vm.result.value?.pulseAge).toBe(legacy.pulseAge);
     expect(vm.plan).toEqual([]);
+  });
+
+  /** The view of the last scored Sunday with its stored row changed. */
+  async function healthspanWith(change: Partial<HealthspanRow>) {
+    const sunday = "2026-09-27";
+    const row = (await store.getScores(sunday))!;
+    const changed = new MemoryStore();
+    await changed.putScores({ ...row, healthspan: { ...row.healthspan, ...change } as HealthspanRow });
+    return getHealthspan(sunday, { ...ctx, store: changed });
+  }
+
+  it("the insight reads the pace as it is shown, below zero too, and says how long an unknown one takes", async () => {
+    const insight = async (change: Partial<HealthspanRow>) => (await healthspanWith(change)).insight!;
+    expect(await insight({ paceOfAging: -0.42 })).toMatchObject({ title: "Aging slower", body: expect.stringContaining("Pace of Aging is −0.4x,") });
+    expect((await insight({ paceOfAging: -0.04 })).body).toContain("Pace of Aging is 0.0x,");
+    expect((await insight({ paceOfAging: 1.3 })).title).toBe("Aging faster");
+    const unknown = await insight({ paceOfAging: null });
+    expect(unknown.body).toContain("Pace of Aging shows after 8 weeks of Pulse Age.");
+    expect(unknown.body).not.toContain("{{");
+    // Older than the person's age, and no older than last month: steady, not healthy.
+    expect((await insight({ paceOfAging: 1, pulseAge: 44, deltaYears: 7.2 })).title).toBe("Holding steady");
+  });
+
+  it("the insight names a boost and a burden from 0.05 years, never one of 0.0 years", async () => {
+    const row = (await store.getScores("2026-09-27"))!.healthspan!;
+    if (row.reason !== null) throw new Error("Expected a scored week");
+    const all = (years: number) => ({ contributions: row.contributions.map((c, i) => ({ ...c, years: i % 2 ? years : -years })) });
+    expect((await healthspanWith(all(0.04))).insight!.body).not.toMatch(/biggest boost|adds the most/);
+    expect((await healthspanWith(all(0.05))).insight!.body).toMatch(/biggest boost.*adds the most/);
+  });
+
+  it("says what cardio waits for when the band wasn't worn enough", async () => {
+    const row = (await store.getScores("2026-09-27"))!.healthspan!;
+    if (row.reason !== null) throw new Error("Expected a scored week");
+    const cardio = async (change: Partial<HealthspanRow>) => (await healthspanWith(change)).contributors.find((c) => c.key === "cardio")!;
+    expect((await cardio({})).caption).toBeUndefined();
+    expect(await cardio({ contributions: row.contributions.filter((c) => c.key !== "cardio") })).toMatchObject({
+      metric: { value: null },
+      caption: "Needs 14 days worn 12 hours or more in the last 28.",
+    });
   });
 
   it("Fitness: VO2 max, training load and 90 days of fitness, fatigue and form", async () => {

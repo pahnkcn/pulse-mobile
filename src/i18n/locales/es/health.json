@@ -62,7 +62,7 @@
     "target": "Objetivo para tu edad: {{value}}",
     "source": "Fuente: {{source}}.",
     "viewTrend": "Ver tendencia",
-    "openProfile": "Añadir en Perfil"
+    "logBodyFat": "Registrar grasa corporal"
   },
   "orb": {
     "ariaDelta": "Pulse Age {{age}}, {{delta}} que tu edad",
@@ -73,11 +73,12 @@
   },
   "firstAge": {
     "title": "Crea tu primer Pulse Age",
-    "recordedDays": "Días registrados",
-    "daysOf": "{{done}} de {{total}} días",
+    "recordedDays": "Medidas necesarias",
     "measuresReady": "{{ready}} de {{total}} medidas listas",
-    "height": "Estatura",
-    "heightHint": "Opcional. Añade masa corporal magra.",
+    "wornDays": "Días con la pulsera puesta 12 horas o más",
+    "daysOf": "{{done}} de {{total}} días",
+    "bodyFat": "Grasa corporal",
+    "bodyFatHint": "Opcional. Regístrala con tu peso para añadir la masa corporal magra.",
     "rowAria": "{{title}}: {{detail}}",
     "rowAriaDone": "{{title}}: {{detail}}, listo"
   },
@@ -117,7 +118,7 @@
     "reading": "En vivo, {{ago}}"
   },
   "hub": {
-    "noHealthspan": "Pulse Age aparece tras unas 3 semanas de datos.",
+    "noHealthspan": "Pulse Age aparece cuando 5 de sus 8 medidas están listas, normalmente en las primeras 2 semanas con la pulsera.",
     "noReading": "sin lectura",
     "inRange": "dentro del rango",
     "outRange": "fuera del rango",
@@ -172,8 +173,8 @@
     "nextUpdate_one": "Próxima actualización en {{count}} día",
     "nextUpdate_many": "Próxima actualización en {{count}} de días",
     "nextUpdate_other": "Próxima actualización en {{count}} días",
-    "paceProvisional": "Pace of Aging usa una ventana de 6 meses. Se afina a medida que crece el historial.",
-    "paceNormal": "Compara tus últimos 30 días con tu Pulse Age de 6 meses.",
+    "paceProvisional": "Se afina cuando ya hay 6 meses de historial.",
+    "paceNormal": "Compara los factores de Pulse Age de esta semana con tu propio promedio de los últimos 6 meses. 1.0x significa que nada ha cambiado.",
     "yourAgeRef": "Tu edad"
   },
   "info": {
@@ -188,7 +189,7 @@
     "fitnessTitle": "Acerca de la condición física",
     "fitnessBody": "El VO2 max es la mayor cantidad de oxígeno que tu cuerpo puede usar en un esfuerzo intenso. Pulse lo compara con personas de tu edad y sexo del registro FRIEND. Training Load compara tus entrenamientos de la última semana con los de las últimas seis; desde 1,45 es más del doble de lo habitual.",
     "healthspanTitle": "Acerca de Healthspan",
-    "healthspanBody": "Pulse Age estima qué edad aparenta tu cuerpo a partir de nueve hábitos y constantes durante los 28 días que acaban cada domingo. Pace of Aging indica lo rápido que se mueve tu Pulse Age: tus últimos 30 días frente a tus últimos 6 meses. 1,0x es un año por año; menos es más lento. Ambos son estimaciones para tu información, no una evaluación médica.",
+    "healthspanBody": "Pulse Age estima qué edad aparenta tu cuerpo a partir de ocho hábitos y constantes durante los 28 días que acaban cada domingo. Pace of Aging compara esta semana con tu propio promedio de los últimos 6 meses: 1,0x significa que nada ha cambiado, y un número más bajo, que envejeces más despacio. Ambos son estimaciones para tu información, no una evaluación médica.",
     "hrTitle": "Acerca de la frecuencia cardíaca",
     "hrBody1": "Tu pulsera registra la frecuencia cardíaca durante el día. La app Google Health la comparte con Health Connect y Pulse la lee desde ahí.",
     "hrBody2": "Mientras esta pantalla muestra hoy, aparecen lecturas nuevas cada minuto aproximadamente, unos minutos por detrás de tu pulsera.",
@@ -274,10 +275,10 @@
   "hsText": {
     "sleepHours": "Pulse Age compara tu duración media del sueño con 7,5 horas. Tanto dormir poco como dormir mucho puede sumar años a la estimación.",
     "sri": "Estar dormido a las mismas horas cada día se asocia con una vida más larga, además de cuánto duermes. La referencia es una constancia de 70: por debajo cuesta años rápido, por encima resta un poco. Es la misma Sleep Consistency de la pantalla de Sueño, promediada en la ventana.",
-    "cardio": "El cardio se asocia con una mortalidad mucho menor, con la referencia en 150 minutos a la semana y el beneficio estabilizándose bastante después. Pulse cuenta una vez tus minutos en las Zone 2 y Zone 3 (60 a 80% de la frecuencia cardíaca máxima) y dos veces tus minutos en las Zone 4 y Zone 5, como las guías de ejercicio cuentan doble el esfuerzo vigoroso. Promedio semanal de los 28 días.",
-    "strength": "El trabajo de fortalecimiento muscular (entrenamiento de fuerza, pesas, calistenia o HIIT) se asocia con menor mortalidad. La referencia es de 10 minutos a la semana y el beneficio se estabiliza pasados unos 40.",
-    "steps": "Más pasos diarios van de la mano con menor mortalidad. La referencia es de 8,000 al día (6,000 desde los 60) y el crédito termina en 10,000 (8,000 desde los 60). Los días sin frecuencia cardíaca ni pasos se excluyen, así que una pulsera olvidada en el cargador no se toma como un día de pereza.",
-    "vo2max": "Una mayor condición cardiorrespiratoria es uno de los mejores predictores de una vida más larga. La referencia sale de una tabla para tu edad y sexo; cada ml/kg/min por encima resta unos 0.4 años y cada uno por debajo suma casi lo mismo. Viene de las lecturas de VO2 max de Fitbit.",
+    "cardio": "El cardio se asocia con una mortalidad mucho menor, con la referencia en 150 minutos a la semana y el beneficio estabilizándose bastante después. Pulse cuenta una vez tus minutos en las Zone 2 y Zone 3 (60 a 80% de la frecuencia cardíaca máxima) y dos veces tus minutos en las Zone 4 y Zone 5, como las guías de ejercicio cuentan doble el esfuerzo vigoroso. Total semanal en promedio durante 28 días; los días sin la pulsera cuentan como tu día promedio.",
+    "strength": "El trabajo de fortalecimiento muscular (entrenamiento de fuerza, pesas, calistenia o HIIT) se asocia con menor mortalidad. El crédito empieza en 10 minutos a la semana y se estabiliza pasados unos 40. Menos de 10 nunca suma años.",
+    "steps": "Más pasos diarios van de la mano con menor mortalidad. La referencia es de 8,000 al día hasta los 55 años y baja poco a poco a 6,000 a los 65; el crédito termina 2,000 por encima. Los días sin frecuencia cardíaca ni pasos se excluyen, así que una pulsera olvidada en el cargador no se toma como un día de pereza.",
+    "vo2max": "Una mayor condición cardiorrespiratoria es uno de los mejores predictores de una vida más larga. La referencia sale de una tabla para tu edad y sexo, con una transición gradual entre grupos de edad; cada ml/kg/min por encima resta unos 0.4 años y cada uno por debajo suma casi lo mismo. Viene de las lecturas de VO2 max de Fitbit.",
     "restingHr": "Pulse Age compara tu frecuencia cardíaca en reposo con la referencia para tu edad y sexo. La reducción alcanza su máximo a 10 bpm por debajo de esa referencia.",
     "leanMass": "La proporción de tu peso que no es grasa, calculada a partir de tus lecturas de grasa corporal. El objetivo depende de tu edad y sexo. Estar por debajo añade años a Pulse Age. A los 35 años o menos, alcanzar o superar el objetivo aporta 0,0 años; no reduce Pulse Age. Después de los 35, superarlo puede reducir Pulse Age, con un efecto mayor a medida que envejeces."
   },
@@ -289,7 +290,8 @@
     "vo2Estimate": "Estimado a partir de la frecuencia cardíaca en reposo y la actividad",
     "vo2From": "del {{date}}",
     "vo2Needs": "Tu dispositivo no ha enviado VO2 max en 90 días. Fitbit suele registrarlo tras una carrera al aire libre con GPS.",
-    "leanNeeds": "Necesita grasa corporal o estatura",
+    "cardioNeeds": "Necesita {{days}} días con la pulsera puesta 12 horas o más en los últimos 28.",
+    "leanNeeds": "Necesita una lectura de grasa corporal. Regístrala con tu peso o usa una báscula que la comparta con Health Connect.",
     "leanBodyFat": "{{pct}}% de grasa corporal",
     "leanMass": "{{lean}} {{unit}} de masa magra, {{fat}} {{unit}} de grasa",
     "leanIndex": "FFMI {{ffmi}}, FMI {{fmi}} kg/m²",
@@ -302,9 +304,9 @@
     "close": "Cerca de tu edad",
     "slower": "Envejeciendo más lento",
     "faster": "Envejeciendo más rápido",
-    "steady": "Estable y saludable",
-    "paceNone": "Pace of Aging aparece cuando {{days}} de los últimos 30 días tienen datos.",
-    "paceIs": "Tu Pace of Aging es {{pace}}x, según tus últimos 30 días frente a tus últimos 6 meses.",
+    "steady": "Se mantiene estable",
+    "paceNone": "Pace of Aging aparece tras {{weeks}} semanas con Pulse Age.",
+    "paceIs": "Tu Pace of Aging es {{pace}}x, según esta semana frente a tus últimos 6 meses.",
     "boost": "Tu mayor impulso es {{label}}, que vale {{years}} años.",
     "adds": "{{label}} es lo que más suma, {{years}} años.",
     "termsSome": "Se usan {{used}} de {{total}} datos. Los datos ausentes aportan cero años.",
