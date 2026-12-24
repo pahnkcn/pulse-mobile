@@ -350,8 +350,9 @@ function healthspanInsight(pace: number | null, deltaYears: number, cs: Healthsp
   );
   const best = [...cs].sort((a, b) => a.years - b.years)[0];
   const worst = [...cs].sort((a, b) => b.years - a.years)[0];
-  // Mid-sentence the English label is lower case; other languages keep it as written (German nouns stay capitalised).
-  const label = (c: HealthspanContribution) => (i18n.language.startsWith("en") ? HS_META[c.key].label.toLowerCase() : HS_META[c.key].label);
+  // Mid-sentence the English label is lower case, but for VO2 max; other languages keep it as written (German nouns stay
+  // capitalised).
+  const label = (c: HealthspanContribution) => (i18n.language.startsWith("en") && c.key !== "vo2max" ? HS_META[c.key].label.toLowerCase() : HS_META[c.key].label);
   const parts = [
     pace == null
       ? i18n.t("health:insight.paceNone", { weeks: PACE_MIN_WEEKS })

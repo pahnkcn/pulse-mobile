@@ -246,6 +246,8 @@ describe("Healthspan, Fitness and Heart rate", () => {
     const all = (years: number) => ({ contributions: row.contributions.map((c, i) => ({ ...c, years: i % 2 ? years : -years })) });
     expect((await healthspanWith(all(0.04))).insight!.body).not.toMatch(/biggest boost|adds the most/);
     expect((await healthspanWith(all(0.05))).insight!.body).toMatch(/biggest boost.*adds the most/);
+    const vo2 = { contributions: row.contributions.map((c) => ({ ...c, years: c.key === "vo2max" ? -2 : 0 })) };
+    expect((await healthspanWith(vo2)).insight!.body).toContain("Your biggest boost is VO2 max, worth 2.0 years.");
   });
 
   it("says what cardio waits for when the band wasn't worn enough", async () => {
