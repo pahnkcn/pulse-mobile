@@ -65,10 +65,10 @@
     "overreaching": "Overreaching",
     "undertrained": "Undertrained",
     "maintaining": "Your training held steady with what your body is used to.",
-    "peaking": "Your fitness kept climbing at a pace your body is used to.",
-    "productive": "Your fatigue ran a little above your fitness: the kind of load that builds it.",
+    "peaking": "You eased off after building your fitness.",
+    "productive": "Your training was building your fitness.",
     "fatigued": "Your fatigue ran above your fitness while Recovery was low. Watch your Recovery.",
-    "overtraining": "Your fatigue jumped well above your fitness. Injury and illness risk rise.",
+    "overtraining": "Your load was more than double your usual. Build up more gradually.",
     "detraining": "Your fitness was falling. It slowly fades if this lasts."
   },
   "insight": {

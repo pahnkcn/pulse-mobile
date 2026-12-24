@@ -2,6 +2,7 @@
 // src/app/(app)/health/fitness/page.tsx and loading.tsx (the skeleton shows while the query runs).
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
+import { LOAD_BANDS } from "@/core/engine/load";
 import { i18n } from "@/i18n/config";
 import { DAY, formatDay, formatValue } from "@/lib/format";
 import { getFitness } from "@/queries/health";
@@ -25,7 +26,7 @@ import { FITNESS_INFO } from "./info";
 import { LoadChart } from "./LoadChart";
 
 const BODY = "text-[15px] leading-[22px] text-foreground-secondary";
-// The engine's load status keys the copy: calibrates until its confidence reaches 0.35 (loadConfidence: active days in 42, recent ones).
+// Training Load's chip keys the copy (queries/health.ts loadChip); it calibrates until about two weeks of days stand behind it.
 const STATUS_KEY = { detraining: "detraining", optimal: "optimal", pushing: "pushing", high_risk: "highRisk" } as const;
 const CATEGORIES = ["poor", "fair", "good", "excellent", "superior"];
 
@@ -121,8 +122,9 @@ export function FitnessScreen() {
                       max={2}
                       format="decimal2"
                       bands={[
-                        { from: 0.8, to: 1.49, tone: "optimal" },
-                        { from: 1.5, to: 2, tone: "warning" },
+                        { from: LOAD_BANDS.low, to: LOAD_BANDS.high, tone: "optimal" },
+                        { from: LOAD_BANDS.high, to: LOAD_BANDS.veryHigh, tone: "warning" },
+                        { from: LOAD_BANDS.veryHigh, to: 2, tone: "alert" },
                       ]}
                       ends={["0.5", "1.0", "1.5", "2.0"]}
                     />

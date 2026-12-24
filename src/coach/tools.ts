@@ -14,7 +14,7 @@ import { costDigest } from "@/queries/activityCost";
 import { getActivity } from "@/queries/activity";
 import { bpHistory } from "@/queries/bloodPressure";
 import { dayStartOf, firstDay, loadDays, maxHrOf, maybe, meanSd, todayOf, type QueryCtx } from "@/queries/common";
-import { acwrStatus, getFitness, getHealthHub, getMonitor, getStress } from "@/queries/health";
+import { getFitness, getHealthHub, getMonitor, getStress, loadChip } from "@/queries/health";
 import { energyBankVM, latestReport } from "@/queries/home";
 import { getJournalInsights } from "@/queries/journal";
 import { MARKERS } from "@/lib/labs";
@@ -114,7 +114,7 @@ export async function dayDigest(ctx: QueryCtx, day: string) {
       sleepPerformance: sleep.performance.value,
       strain: strain.strain.value,
       targetHigh: strain.target.value?.high ?? null,
-      loadStatus: rows.get(day)?.trainingLoad?.acwr == null ? null : acwrStatus(rows.get(day)!.trainingLoad!.acwr!).status,
+      loadStatus: loadChip(row?.trainingLoad?.cardio)?.status ?? null,
     }),
     recovery: {
       ...num(rec.recovery),

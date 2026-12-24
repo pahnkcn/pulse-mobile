@@ -1,5 +1,5 @@
-// The strain family: Daily Strain (a percent), workout units and TRIMP, Cardio Load, Target Strain, heart-rate recovery
-// after a workout and EPOC. Reference study, strain-load.md, and other-calculators.md § EPOC and cardio focus.
+// The strain family: Daily Strain (a percent), workout units and TRIMP, Target Strain, heart-rate recovery after
+// a workout and EPOC (Training Load is load.ts). Reference study, strain-load.md, and other-calculators.md § EPOC and cardio focus.
 import { clamp, roundHalfAway } from "./math";
 
 /** Lower bounds of zones 1–5 (bpm) and the max HR that tops zone 5. */
@@ -183,56 +183,22 @@ export function hrRecovery(xs: readonly { ts: number; bpm: number }[], end: numb
   return falls.length > 0 && falls.every((f) => f > 0) ? r : null;
 }
 
-// ── Cardio Load ─────────────────────────────────────────────────────────────
-
-export type LoadStatus = "calibrating" | "detraining" | "maintaining" | "peaking" | "productive" | "fatigued" | "overtraining";
-
-/** ATL and CTL after a day's load (the sum of its workouts' TRIMP): α 0.25 and 2/43, from a zero seed. */
-export const loadStep = (prev: { atl: number; ctl: number }, load: number) => ({
-  atl: prev.atl * 0.75 + load * 0.25,
-  ctl: prev.ctl * (41 / 43) + load * (2 / 43),
-});
-
-/**
- * How sure the load status can be: min(training density, recency). Density: days over 5 TRIMP in the last 42, over
- * 28, at most 1. Recency: the last 28 loads before today, each active one in the last 16 days weighing 1 − ago/16, a
- * quarter of their sum, at most 1. `loads28` and `active42` include today.
- */
-export function loadConfidence(loads28: readonly number[], active42: number): number {
-  const density = Math.min(1, active42 / 28);
-  const n = loads28.length;
-  let acc = 0;
-  for (let i = 0; i < n - 1; i++) {
-    const ago = n - 2 - i;
-    if (loads28[i] > 5 && ago <= 15) acc += 1 - 0.0625 * ago;
-  }
-  return Math.min(density, n < 2 ? 0 : Math.min(1, acc * 0.25));
-}
-
-/**
- * The status: calibrating under 0.35 confidence; above 1.4 ATL/CTL overtraining; above 1 productive (fatigued with
- * Recovery under 20); at or below 1, by CTL's trend over the last 5 days against the 5 before (±5 %).
- */
-export function loadStatus(a: { atl: number; ctl: number; confidence: number; ctlTrendPct: number | null; recovery: number | null }): LoadStatus {
-  if (a.confidence < 0.35) return "calibrating";
-  let ratio = a.atl / a.ctl;
-  if (!Number.isFinite(ratio)) ratio = 0;
-  const gate: LoadStatus = ratio > 1.4 ? "overtraining" : a.recovery == null || a.recovery >= 20 ? "productive" : "fatigued";
-  if (ratio > 1) return gate;
-  if (a.ctlTrendPct != null && a.ctlTrendPct > 5) return "peaking";
-  if (a.ctlTrendPct != null && a.ctlTrendPct < -5) return "detraining";
-  return "maintaining";
-}
-
 // ── Target Strain ───────────────────────────────────────────────────────────
 
-/** The base: an EWMA (0.75 / 0.25) over the last 14 days' strain, oldest first, a missing day as 0. */
+/**
+ * The base: the last 14 days' strain, each day weighing three quarters of the one after it, over the days that have one;
+ * 0 before any. The study counts the first day twice and a missing day as 0 (docs/adr/0006).
+ */
 export function targetBase(history: readonly (number | null)[]): number {
-  const h = history.slice(-14);
-  if (!h.length) return 0;
-  let b = h[0] ?? 0;
-  for (const v of h) b = b * 0.75 + (v ?? 0) * 0.25;
-  return b;
+  let sum = 0;
+  let weight = 0;
+  history.slice(-14).forEach((v, i, h) => {
+    if (v == null) return;
+    const w = 0.75 ** (h.length - 1 - i);
+    sum += v * w;
+    weight += w;
+  });
+  return weight > 0 ? sum / weight : 0;
 }
 
 /** Today's range from the base and today's Recovery: scaled ±30 % by Recovery, widened with it; low 20–120, high 40–120. */

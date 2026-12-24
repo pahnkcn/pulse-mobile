@@ -137,16 +137,16 @@
   },
   "load": {
     "detraining": "Disallenamento",
-    "detrainingBody": "Il tuo carico recente è sotto il solito e la tua forma fisica sta calando.",
+    "detrainingBody": "Ti alleni meno di prima.",
     "optimal": "Ottimale",
     "optimalBody": "Il tuo carico recente corrisponde a ciò a cui sei abituato.",
     "pushing": "Spinta",
-    "pushingBody": "Il carico è sopra il solito mentre il tuo Recovery è basso. Rallenta.",
-    "highRisk": "Rischio alto",
-    "highRiskBody": "Il carico è salito ben oltre il solito. Aumentano i rischi di infortunio e malattia."
+    "pushingBody": "Il tuo carico è ben sopra il solito. Alleggerisci i prossimi giorni se lo senti.",
+    "highRisk": "Molto alto",
+    "highRiskBody": "Il tuo carico è più del doppio del solito. Aumentalo più gradualmente."
   },
   "fitness": {
-    "noLoad": "Servono allenamenti in circa 10 degli ultimi 42 giorni, alcuni recenti.",
+    "noLoad": "Servono circa due settimane con la fascia indossata.",
     "noVo2": "Ancora nessun VO2 max",
     "fromRun": "Da una corsa del {{day}}",
     "daily": "Stima giornaliera di Fitbit",
@@ -155,13 +155,13 @@
     "percentileLine": "{{ordinal}} percentile per {{sex}} {{ageBand}}.",
     "men": "uomini",
     "women": "donne",
-    "ffsCaption": "Il carico a lungo termine sono i tuoi allenamenti degli ultimi 42 giorni, quello a breve termine degli ultimi 7, e la forma è la differenza.",
+    "ffsCaption": "Il carico a lungo termine è la tua media su circa sei settimane, quello a breve termine su circa una. La forma è la differenza.",
     "chartSummary": "Carico in 90 giorni: lungo termine {{ctl}}, breve termine {{atl}}, forma {{tsb}} oggi.",
     "chartEmpty": "Ancora nessun dato di Training Load.",
     "ctl": "Lungo termine",
     "atl": "Breve termine",
     "tsb": "Forma",
-    "loadInfo": "Il tuo carico di allenamento dell’ultima settimana rispetto alle ultime sei. Da 0,8 a 1,5 è ottimale; da 1,5 in su è un picco.",
+    "loadInfo": "Il tuo carico di allenamento dell’ultima settimana rispetto alle ultime sei. Da 0,8 a 1,25 è vicino al tuo solito; da 1,45 in su è più del doppio.",
     "loadRatio": "Rapporto di oggi: {{ratio}}."
   },
   "healthspan": {
@@ -186,7 +186,7 @@
     "stressHigh": "Alto, 60 - 100: eccitato, stressato o molto attivato.",
     "stressNote": "Allenamenti ed esercizio sono esclusi, quindi una corsa non conta mai come stress. Lo stress è provvisorio finché i tuoi dati non coprono 30 giorni.",
     "fitnessTitle": "Informazioni su Fitness",
-    "fitnessBody": "Il VO2 max è la quantità massima di ossigeno che il tuo corpo può usare durante uno sforzo intenso. Pulse lo confronta con persone della tua età e del tuo sesso dal registro FRIEND. Training Load confronta gli allenamenti dell’ultima settimana con quelli delle ultime sei; da 1,5 in su è un picco.",
+    "fitnessBody": "Il VO2 max è la quantità massima di ossigeno che il tuo corpo può usare durante uno sforzo intenso. Pulse lo confronta con persone della tua età e del tuo sesso dal registro FRIEND. Training Load confronta gli allenamenti dell’ultima settimana con quelli delle ultime sei; da 1,45 in su è più del doppio del tuo solito.",
     "healthspanTitle": "Informazioni su Healthspan",
     "healthspanBody": "Pulse Age stima l’età che dimostra il tuo corpo, da nove abitudini e parametri vitali nei 28 giorni che finiscono ogni domenica. Pace of Aging indica quanto velocemente si muove il tuo Pulse Age: gli ultimi 30 giorni rispetto agli ultimi 6 mesi. 1,0x è un anno all’anno; meno è più lento. Sono stime per uso personale, non una valutazione medica.",
     "hrTitle": "Informazioni sulla frequenza cardiaca",

@@ -137,16 +137,16 @@
   },
   "load": {
     "detraining": "Désentraînement",
-    "detrainingBody": "Ta charge récente est sous ta normale et ta forme baisse.",
+    "detrainingBody": "Tu t’entraînes moins qu’avant.",
     "optimal": "Optimal",
     "optimalBody": "Ta charge récente correspond à ce dont tu as l’habitude.",
     "pushing": "Poussée",
-    "pushingBody": "Ta charge dépasse ta normale alors que ta Recovery est basse. Lève le pied.",
-    "highRisk": "Risque élevé",
-    "highRiskBody": "Ta charge a bondi bien au-dessus de ta normale. Le risque de blessure et de maladie augmente."
+    "pushingBody": "Ta charge est bien au-dessus de ta normale. Allège les prochains jours si tu le ressens.",
+    "highRisk": "Très élevé",
+    "highRiskBody": "Ta charge dépasse le double de ta normale. Augmente-la plus progressivement."
   },
   "fitness": {
-    "noLoad": "Demande des entraînements sur environ 10 des 42 derniers jours, dont quelques-uns récents.",
+    "noLoad": "Demande environ deux semaines avec ton bracelet.",
     "noVo2": "Pas encore de VO2 max",
     "fromRun": "D’après une course le {{day}}",
     "daily": "Estimation quotidienne de Fitbit",
@@ -155,13 +155,13 @@
     "percentileLine": "{{ordinal}} percentile pour {{sex}} {{ageBand}}.",
     "men": "les hommes",
     "women": "les femmes",
-    "ffsCaption": "La charge à long terme correspond à tes entraînements des 42 derniers jours, celle à court terme aux 7 derniers, et la forme à la différence.",
+    "ffsCaption": "La charge à long terme est ta moyenne sur environ six semaines, celle à court terme sur environ une. La forme est la différence.",
     "chartSummary": "Charge sur 90 jours : long terme {{ctl}}, court terme {{atl}}, forme {{tsb}} aujourd’hui.",
     "chartEmpty": "Pas encore de données de Training Load.",
     "ctl": "Long terme",
     "atl": "Court terme",
     "tsb": "Forme",
-    "loadInfo": "Ta charge d’entraînement de la dernière semaine face aux six dernières. De 0,8 à 1,5, c’est optimal ; à partir de 1,5, c’est un pic.",
+    "loadInfo": "Ta charge d’entraînement de la dernière semaine face aux six dernières. De 0,8 à 1,25, c’est proche de ta normale ; à partir de 1,45, c’est plus du double.",
     "loadRatio": "Rapport du jour : {{ratio}}."
   },
   "healthspan": {
@@ -186,7 +186,7 @@
     "stressHigh": "Élevé, 60 - 100 : excité, stressé ou très activé.",
     "stressNote": "Les entraînements et l’exercice sont exclus, donc une course ne compte jamais comme du stress. Le stress reste provisoire tant que tes données ne couvrent pas 30 jours.",
     "fitnessTitle": "À propos de la forme",
-    "fitnessBody": "La VO2 max est la plus grande quantité d’oxygène que ton corps peut utiliser lors d’un effort intense. Pulse la compare aux personnes de ton âge et de ton sexe du registre FRIEND. Training Load compare tes entraînements de la dernière semaine à ceux des six dernières ; à partir de 1,5, c’est un pic.",
+    "fitnessBody": "La VO2 max est la plus grande quantité d’oxygène que ton corps peut utiliser lors d’un effort intense. Pulse la compare aux personnes de ton âge et de ton sexe du registre FRIEND. Training Load compare tes entraînements de la dernière semaine à ceux des six dernières ; à partir de 1,45, c’est plus du double de ta normale.",
     "healthspanTitle": "À propos de Healthspan",
     "healthspanBody": "Pulse Age estime l’âge que ton corps affiche, à partir de neuf habitudes et constantes sur les 28 jours finissant chaque dimanche. Pace of Aging indique à quelle vitesse ton Pulse Age évolue : tes 30 derniers jours face à tes 6 derniers mois. 1,0x, c’est un an par an ; moins, c’est plus lent. Ce sont des estimations pour ton information, pas une évaluation médicale.",
     "hrTitle": "À propos de la fréquence cardiaque",

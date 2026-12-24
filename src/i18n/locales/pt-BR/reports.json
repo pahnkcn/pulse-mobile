@@ -65,10 +65,10 @@
     "overreaching": "Sobrecarga",
     "undertrained": "Subtreinado",
     "maintaining": "Seu treino ficou estável em relação ao que o seu corpo está acostumado.",
-    "peaking": "Seu condicionamento continuou subindo num ritmo a que o seu corpo está acostumado.",
-    "productive": "Sua fadiga ficou um pouco acima do seu condicionamento: o tipo de carga que o constrói.",
+    "peaking": "Você aliviou depois de melhorar seu condicionamento.",
+    "productive": "Seu treino estava melhorando seu condicionamento.",
     "fatigued": "Sua fadiga ficou acima do seu condicionamento enquanto a Recovery estava baixa. Fique de olho na sua Recovery.",
-    "overtraining": "Sua fadiga disparou bem acima do seu condicionamento. O risco de lesão e doença aumenta.",
+    "overtraining": "Sua carga foi mais do que o dobro da habitual. Aumente mais aos poucos.",
     "detraining": "Seu condicionamento estava caindo. Ele diminui aos poucos se isso durar."
   },
   "insight": {

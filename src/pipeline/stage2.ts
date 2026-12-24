@@ -25,7 +25,6 @@ import {
   scorePlanner,
   scoreSleep,
   scoreStress,
-  scoreTrainingLoad,
 } from "./scores";
 import { type JournalImpactRow, type PipelineOptions, SCORING_VERSION, STAGE2_COLUMNS, type Stage2Row } from "./types";
 import { emptyScoreRow } from "./stage1";
@@ -43,6 +42,7 @@ import {
   scoreEngineSleep,
   scoreEngineStress,
   scoreEngineStrainTarget,
+  wornDay,
 } from "./engine";
 import { resume, snapshot } from "./checkpoint";
 
@@ -100,7 +100,7 @@ export async function stage2(store: Store, data: Data, opts: PipelineOptions, on
     const engineSleep = scoreEngineSleep(f, d, inputs, opts);
     const sleep = engineSleepRow(scoreSleep(data, f, d, tz), engineSleep);
     const recovery = scoreEngineRecovery(f, d, engineSleep);
-    const trainingLoad = { ...scoreTrainingLoad(f, d, recovery), cardio: scoreCardioLoad(f, d, recovery.value) };
+    const load = scoreCardioLoad(f, data, d, recovery.value);
     const strainTarget = scoreEngineStrainTarget(f, recovery.value);
     const planner = enginePlan(f, d, engineSleep, scorePlanner(f, d, sleep, tz), engineStrain(d));
     recovery.forecast = forecastOf(f, d, recovery, planner.plan, planner.tonightNeed);
@@ -112,15 +112,15 @@ export async function stage2(store: Store, data: Data, opts: PipelineOptions, on
     pending.push({ day, stress: engineStress.series, energy: energy.curve });
     await slice();
     const hrvStatusRow = scoreHrvStatus(f, recovery);
-    const training = scoreTraining(data, f, d, recovery, sleep, trainingLoad, stress.row, stress.minutes, hrvStatusRow, opts);
+    const training = scoreTraining(data, f, d, recovery, sleep, load, stress.row, stress.minutes, hrvStatusRow, opts);
     const healthMonitor = engineMonitor(f, scoreHealthMonitor(f, d, inputs, recovery));
     const healthspan = scoreEnginePulseAge(f, d, engineSleep, scoreHealthspan(data, f, d, sleep, opts, recovery), opts, data);
     const fitness = scoreFitness(f, d, opts);
-    recordOutcomes(f, d, recovery, sleep, trainingLoad);
+    recordOutcomes(f, d, recovery, sleep, load);
     out.set(day, {
       recovery,
       sleep,
-      training_load: trainingLoad,
+      training_load: { cardio: load },
       strain_target: strainTarget,
       sleep_planner: planner.row,
       energy_bank: energy.row,
@@ -134,8 +134,8 @@ export async function stage2(store: Store, data: Data, opts: PipelineOptions, on
 
     // Fold today into the state later days read (after scoring today).
     f.efforts.push(d.s1.effort);
-    foldEngineDay(f, d, engineSleep, engineStrain(d));
-    f.prevAcwr = trainingLoad.acwr;
+    foldEngineDay(f, d, engineSleep, engineStrain(d), load.load != null || wornDay(d.s1));
+    f.prevLoadRatio = load.ratio;
   }
   await flush();
   onProgress?.("stage2", days.length, days.length);

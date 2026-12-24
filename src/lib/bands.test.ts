@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acwrBand, acwrSignal } from "@/core/scoring/readiness";
-import { acwrTone, deltaTone, dialColor, GOOD_DIRECTION, partColor, recoveryBand, sleepStatus, stressLevel } from "./bands";
+import { deltaTone, dialColor, GOOD_DIRECTION, partColor, recoveryBand, sleepStatus, stressLevel } from "./bands";
 
 describe("partColor", () => {
   it("draws blood pressure as Health Monitor does: systolic rose, diastolic blue", () => {
@@ -68,32 +67,11 @@ describe("deltaTone", () => {
   });
 });
 
-describe("stress and training load", () => {
-  it("stress levels at 30 and 60", () => {
+describe("stressLevel", () => {
+  it("bands at 30 and 60", () => {
     expect(stressLevel(29)).toBe("low");
     expect(stressLevel(30)).toBe("medium");
     expect(stressLevel(59)).toBe("medium");
     expect(stressLevel(60)).toBe("high");
-  });
-  it("ACWR tones", () => {
-    expect(acwrTone(0.7)).toBe("neutral");
-    expect(acwrTone(1.1)).toBe("optimal");
-    expect(acwrTone(1.6)).toBe("warning");
-    expect(acwrTone(2.1)).toBe("alert");
-  });
-  it("ACWR tone and the Reports band agree at the boundaries", () => {
-    const cases = [
-      [0.79, "neutral", "LOAD_RAMPING_DOWN"],
-      [0.8, "optimal", "LOAD_SWEET_SPOT"],
-      [1.49, "optimal", "LOAD_SWEET_SPOT"],
-      [1.5, "warning", "LOAD_BUILDING_FAST"],
-      [1.99, "warning", "LOAD_BUILDING_FAST"],
-      [2.0, "alert", "LOAD_SPIKING"],
-    ] as const;
-    for (const [acwr, tone, band] of cases) {
-      expect(acwrTone(acwr), String(acwr)).toBe(tone);
-      expect(acwrBand(acwr), String(acwr)).toBe(band);
-      expect(acwrSignal(acwr, 0, 0).detail, String(acwr)).toBe(band);
-    }
   });
 });

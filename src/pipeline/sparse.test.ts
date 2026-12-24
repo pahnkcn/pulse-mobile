@@ -122,11 +122,12 @@ describe("Pulse Age on sparse data", () => {
 });
 
 describe("Training load on sparse data", () => {
-  it("leaves a worn day without an Effort out (it breaks the run like a day off), instead of a rest day of 0", async () => {
+  it("a day with a scrap of heart rate has no known load; a covered day without a workout is a rest day", async () => {
+    const load = async (i: number) => ((await store.getScores(dayAt(i)))!.training_load as TrainingLoadRow).cardio.load;
     expect((await s1(SCRAP_DAY)).hrCount).toBe(10);
-    expect((await s1(SCRAP_DAY)).effort).toBeNull();
-    const tl = (i: number) => store.getScores(dayAt(i)).then((r) => r!.training_load as TrainingLoadRow);
-    expect((await tl(SCRAP_DAY)).contiguousDays).toBe(0);
-    expect((await tl(SCRAP_DAY + 1)).contiguousDays).toBe(1);
+    expect(await load(SCRAP_DAY)).toBeNull();
+    expect((await s1(SHORT_DAY)).hrHours).toBeLessThan(12);
+    expect(await load(SHORT_DAY)).toBeNull();
+    expect(await load(SCRAP_DAY + 1)).toBe(0);
   });
 });

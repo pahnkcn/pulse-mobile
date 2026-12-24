@@ -2,11 +2,10 @@
 // src/lib/log.ts, copied here so src/queries depends on nothing outside src/core, src/lib/time and src/lib/reasons
 // (the UI's own port of those libs is written separately). Keep each function identical to the web's. The bands, marks
 // and good directions are not copied: src/lib/bands.ts holds them for the queries and the screens alike.
-import type { ChipTone, GoodDirection } from "@/lib/bands";
+import type { GoodDirection } from "@/lib/bands";
 import { decimalMark, getLocale, onLocaleChange, yearShown } from "@/lib/locale";
 import { i18n } from "@/i18n/config";
 import { type LabelKey, labelRecord, withLabel } from "@/lib/metricLabels";
-import { acwrBand, type AcwrBand } from "@/core/scoring/readiness";
 
 // ── format.ts ───────────────────────────────────────────────────────────────
 
@@ -112,11 +111,6 @@ export const metricHref = (key: string) => `/metric/${key}`;
 
 // One definition for the queries and the screens: two copies once read the same value differently.
 export { GOOD_DIRECTION, recoveryBand, SLEEP_MARKS, sleepStatus, stressLevel, type ChipTone, type GoodDirection, type RecoveryBand, type SleepStatus, type StressLevel } from "@/lib/bands";
-
-const ACWR_TONE: Record<AcwrBand, ChipTone> = { LOAD_RAMPING_DOWN: "neutral", LOAD_SWEET_SPOT: "optimal", LOAD_BUILDING_FAST: "warning", LOAD_SPIKING: "alert" };
-
-/** Training load (ACWR) chip tone, on Garmin's 2026 bands: below 0.8 neutral, [0.8, 1.5) optimal, [1.5, 2.0) warning, then alert. */
-export const acwrTone = (acwr: number): ChipTone => ACWR_TONE[acwrBand(acwr)];
 
 // ── extraMetrics.ts ─────────────────────────────────────────────────────────
 

@@ -2,6 +2,7 @@
 // pages, "Training Readiness", accessed 2026-10; Forerunner 970 manual, 2026). Garmin publishes the factors (sleep score,
 // recovery time, HRV status, acute load, sleep history, stress history), that sleep and recovery time weigh most, and the
 // bands; it doesn't publish weights. These are the report's guess (docs/research/whoop-garmin.md N-2, 2026-10-09).
+import { LOAD_BANDS } from "../engine/load";
 import type { HrvStatus } from "./hrvStatus";
 
 export const trainingReadinessConfig = {
@@ -12,11 +13,10 @@ export const trainingReadinessConfig = {
   /** HRV Status's factor (guess): Balanced 100, Unbalanced above 75, below 55, Low 25. */
   hrv: { balanced: 100, high: 75, low: 55, poor: 25 },
   /**
-   * The load ratio's factor: 100 across Garmin's optimal 0.8–1.5, falling linearly to 30 at 2.0 and staying there; 90 under
-   * 0.8. The report's guess put full marks at 0.8–1.3; Halo ends them at Garmin's 2026 optimal edge, 1.5, to agree with its
-   * load bands.
+   * The load ratio's factor: 100 across the optimal band (LOAD_BANDS), falling linearly to 30 at 1.7, what a tripled load
+   * peaks at, and staying there; 90 below the band.
    */
-  load: { optimalFrom: 0.8, optimalTo: 1.5, floorAt: 2.0, floor: 30, under: 90 },
+  load: { optimalFrom: LOAD_BANDS.low, optimalTo: LOAD_BANDS.high, floorAt: 1.7, floor: 30, under: 90 },
   /** Stress history: 100 − 50 × the 3-day mean awake stress (0–3) beyond 0.75 (guess). */
   stressFrom: 0.75,
   stressPerPoint: 50,
@@ -40,7 +40,7 @@ export interface TrainingReadinessInput {
   /** Recovery Time left, hours. */
   recoveryHours: number | null;
   hrvStatus: Pick<Extract<HrvStatus, { status: string }>, "status" | "direction"> | null;
-  /** Garmin-style load ratio. */
+  /** Training Load's ratio (engine/load.ts). */
   loadRatio: number | null;
   /** The last 3 nights' Sleep Performance. */
   sleepHistory: (number | null)[];

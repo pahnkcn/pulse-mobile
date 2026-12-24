@@ -10,7 +10,7 @@
     "readinessP1": "O quanto você está pronto para treinar pesado hoje, de 1 a 100. O sono da última noite e seu tempo de recuperação contam mais; depois, HRV, carga recente e seu sono e estresse dos últimos dias.",
     "readinessP2": "O tempo de recuperação é quanto falta para você estar pronto para outra sessão pesada. Cada treino aumenta esse tempo, e um bom sono o reduz mais rápido.",
     "statusP1": "O que seu treino recente está fazendo com seu condicionamento, a partir da carga recente comparada à habitual, da tendência do seu VO2 max e do seu HRV Status.",
-    "statusP2": "Precisa de cerca de 3 semanas de dados e de um VO2 max ou um HRV Status.",
+    "statusP2": "Precisa de cerca de 2 semanas de dados e de um VO2 max ou um HRV Status.",
     "effectP1": "O quanto este treino melhora seu condicionamento aeróbico, de 0 a 5. A mesma sessão conta menos quanto mais em forma e ativo você está.",
     "effectP2": "O Pulse estima isso a partir da sua frequência cardíaca e do seu VO2 max. Sem ritmo ou potência, mostra só o efeito aeróbico.",
     "readinessBands": "95-100 Ótimo, 75-94 Alto, 50-74 Moderado, 25-49 Baixo, 1-24 Ruim.",
@@ -22,7 +22,7 @@
     "wholeMin": "{{h}} h {{min}} min"
   },
   "readiness": {
-    "calibrating": "A Training Readiness precisa de uma noite com score e cerca de 3 semanas de dados de treino.",
+    "calibrating": "A Training Readiness precisa de uma noite com score.",
     "atWake": "Ao acordar {{score}}",
     "spoken": "Training Readiness {{score}} de 100, {{band}}",
     "recoveryTime": "Tempo de Recovery",
@@ -36,7 +36,7 @@
     "spokenFactor": "{{label}}: {{value}} de 100"
   },
   "status": {
-    "calibrating": "O Training Status precisa de cerca de 3 semanas de dados de treino.",
+    "calibrating": "O Training Status precisa de cerca de 2 semanas de dados de treino.",
     "noData": "O Training Status precisa de um VO2 max do Fitbit ou de um HRV Status.",
     "loadRatio": "Carga recente vs. habitual",
     "spokenLoad": "Carga recente vs. habitual {{value}}",

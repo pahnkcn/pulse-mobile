@@ -11,7 +11,7 @@ import { Text } from "../Text";
 import { ValueUnit } from "./primitives";
 
 export type TickScaleProps = {
-  /** `marker`: the reference app's ruler (Pace of Aging, ACWR). `meter`: another app's segmented meter (Energy). */
+  /** `marker`: the reference app's ruler (Pace of Aging, Training Load). `meter`: another app's segmented meter (Energy). */
   variant: "marker" | "meter";
   /** Spoken name for the meter: "Pace of Aging", "Energy". */
   label: string;
@@ -22,8 +22,8 @@ export type TickScaleProps = {
   unit?: string;
   /** Appended to the spoken value: "aging slower than your 6-month average". */
   describe?: string;
-  /** Marker variant: tint ticks inside a range (ACWR 0.8-1.3 optimal, above 1.5 warning). */
-  bands?: { from: number; to: number; tone: "optimal" | "warning" }[];
+  /** Marker variant: tint ticks inside a range (Training Load 0.8-1.25 optimal, to 1.45 warning, above it alert). */
+  bands?: { from: number; to: number; tone: "optimal" | "warning" | "alert" }[];
   /** End labels under the ticks, spread edge to edge ("−1.0x", "1.0x", "3.0x"). */
   ends?: string[];
   /** Marker variant: "Slow" / "Fast" with Turtle / Rabbit (a node: icon and <Text>). */
@@ -32,7 +32,7 @@ export type TickScaleProps = {
 };
 
 const COUNT = 48;
-const BAND_TICK = { optimal: "bg-optimal/60", warning: "bg-warning/60" };
+const BAND_TICK = { optimal: "bg-optimal/60", warning: "bg-warning/60", alert: "bg-recovery-red/60" };
 
 /** A tick ruler or meter (spec §5.15, D5). */
 export function TickScale(p: TickScaleProps) {

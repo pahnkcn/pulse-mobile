@@ -10,7 +10,7 @@
     "readinessP1": "Quanto sei pronto oggi per un allenamento intenso, da 1 a 100. Contano di più il sonno della notte e il tempo di recupero, poi HRV, carico recente e sonno e stress degli ultimi giorni.",
     "readinessP2": "Il tempo di recupero è quanto manca prima di essere pronto per un’altra sessione intensa. Ogni allenamento lo allunga e un buon sonno lo riduce più in fretta.",
     "statusP1": "Cosa sta facendo il tuo allenamento recente alla tua forma, dal carico recente rispetto al solito, dall’andamento del VO2 max e dal tuo HRV Status.",
-    "statusP2": "Servono circa 3 settimane di dati e un VO2 max o un HRV Status.",
+    "statusP2": "Servono circa 2 settimane di dati e un VO2 max o un HRV Status.",
     "effectP1": "Quanto questo allenamento migliora la tua forma aerobica, da 0 a 5. La stessa sessione conta meno quanto più sei in forma e allenato.",
     "effectP2": "Pulse lo stima dalla tua frequenza cardiaca e dal VO2 max. Senza passo o potenza, mostra solo l’effetto aerobico.",
     "readinessBands": "95-100 Ottima, 75-94 Alta, 50-74 Moderata, 25-49 Bassa, 1-24 Scarsa.",
@@ -22,7 +22,7 @@
     "wholeMin": "{{h}} h {{min}} min"
   },
   "readiness": {
-    "calibrating": "La Training Readiness richiede una notte con punteggio e circa 3 settimane di dati di allenamento.",
+    "calibrating": "La Training Readiness richiede una notte con punteggio.",
     "atWake": "Al risveglio {{score}}",
     "spoken": "Training Readiness {{score}} su 100, {{band}}",
     "recoveryTime": "Tempo di recupero",
@@ -36,7 +36,7 @@
     "spokenFactor": "{{label}}: {{value}} su 100"
   },
   "status": {
-    "calibrating": "Il Training Status richiede circa 3 settimane di dati di allenamento.",
+    "calibrating": "Il Training Status richiede circa 2 settimane di dati di allenamento.",
     "noData": "Il Training Status richiede un VO2 max da Fitbit o un HRV Status.",
     "loadRatio": "Carico recente vs. solito",
     "spokenLoad": "Carico recente vs. solito {{value}}",

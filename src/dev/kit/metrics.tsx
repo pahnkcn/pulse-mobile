@@ -257,8 +257,8 @@ export default function KitMetrics() {
               leading={<><Icon icon={Turtle} size={16} tone="foreground-secondary" strokeWidth={1.75} /><Text className="text-[15px] leading-[22px] text-foreground-secondary">Slow</Text></>}
               trailing={<><Text className="text-[15px] leading-[22px] text-foreground-secondary">Fast</Text><Icon icon={Rabbit} size={16} tone="foreground-secondary" strokeWidth={1.75} /></>} />
           </Frame>
-          <Frame name="marker with bands (ACWR), provisional">
-            <TickScale variant="marker" label="Training load" metric={fx.ok(1.12, { provisional: true })} min={0} max={2} format="decimal2" bands={[{ from: 0.8, to: 1.3, tone: "optimal" }, { from: 1.5, to: 2, tone: "warning" }]} ends={["0.0", "1.0", "2.0"]} />
+          <Frame name="marker with bands (Training Load), provisional">
+            <TickScale variant="marker" label="Training load" metric={fx.ok(1.12, { provisional: true })} min={0} max={2} format="decimal2" bands={[{ from: 0.8, to: 1.25, tone: "optimal" }, { from: 1.25, to: 1.45, tone: "warning" }, { from: 1.45, to: 2, tone: "alert" }]} ends={["0.0", "1.0", "2.0"]} />
           </Frame>
           <Frame name="meter: 0, 24, 62, 100">
             <View className="gap-4">{[0, 24, 62, 100].map((v) => <TickScale key={v} variant="meter" label="Energy" metric={fx.ok(v)} min={0} max={100} format="int" unit="%" />)}</View>

@@ -1,5 +1,5 @@
 // Stage 2's Pulse engine scorers (docs/engine-plan.md), next to halo's in scores.ts: the sleep family and Recovery,
-// Cardio Load and Target Strain, Stress and Energy Bank, and Pulse Age, from the per-day aggregates stage 1 keeps
+// Training Load and Target Strain, Stress and Energy Bank, and Pulse Age, from the per-day aggregates stage 1 keeps
 // (Stage1Day.engine) and the baselines over the days before: pooled ones, and Recovery's own (docs/adr/0003). They fill the same daily_scores rows the screens read, so the screens keep
 // their look. Every value for day D reads only D and earlier days.
 import type { ReasonCode } from "@/lib/reasons";
@@ -17,6 +17,7 @@ import { type Agg, baseline, calibrated, chanMerge, mergeHist, STRESS_CALIBRATIO
 import { spanMinutes, timeline } from "@/core/engine/context";
 import { DEFAULT_SLEEP_GOAL_HOURS } from "@/core/engine/days";
 import { awakeSeconds, type Drain, energyBand, energyStep, WARMUP_DAYS } from "@/core/engine/energyBank";
+import { loadDay, newLoadFold } from "@/core/engine/load";
 import { mean, popStats, roundHalfAway } from "@/core/engine/math";
 import { paceOf, pulseAge, type PulseAgeDay, references, WINDOW_DAYS } from "@/core/engine/pulseAge";
 import { known, recovery, type RecoveryBaselines, type RecoveryResult, zOf } from "@/core/engine/recovery";
@@ -31,12 +32,12 @@ import {
   type SleepSeg,
   stageSums,
 } from "@/core/engine/sleep";
-import { loadConfidence, loadStatus, loadStep, STRENGTH_TYPES, targetBase, targetRange } from "@/core/engine/strain";
+import { STRENGTH_TYPES, targetBase, targetRange } from "@/core/engine/strain";
 import { cdfOf, displayStress, gapFill, HRV_LOOKBACK_S, SLOT_S, type SlotContext, slotContext, slotHr, slotsOf, slotStress, stressLevel } from "@/core/engine/stress";
 import { type Data, touching } from "./data";
 import { RHR_GAP_DAYS } from "./restingHr";
 import type { Day, Fold, Inputs, scorePlanner } from "./scores";
-import type { BaselineSummary, CardioLoadRow, EnergyBankRow, HealthMonitorRow, HealthspanRow, PipelineOptions, RecoveryRow, SleepPlannerRow, SleepRow, StrainTargetRow, StressRow } from "./types";
+import type { BaselineSummary, CardioLoadRow, EnergyBankRow, HealthMonitorRow, HealthspanRow, PipelineOptions, RecoveryRow, SleepPlannerRow, SleepRow, Stage1Day, StrainTargetRow, StressRow } from "./types";
 
 /** Aggregates kept per day for the pooled baselines (oldest first, at most BASELINE_DAYS). */
 type DayAggRow = { averageHRV: Agg | null; inactiveHR: Agg | null };
@@ -54,13 +55,9 @@ export const newEngineFold = () => ({
   prevStrain: null as number | null,
   /** Sleep Scores of the last 60 days, the Sleep row's "typical night" in the drivers. */
   sleepScores: [] as number[],
-  /** Cardio Load: ATL and CTL, the last 28 daily loads, whether each of the last 42 was active, the last 10 CTLs. */
-  atl: 0,
-  ctl: 0,
-  loads28: [] as number[],
-  active42: [] as boolean[],
-  ctls: [] as number[],
-  /** Daily Strain of the last 15 days (null without one), Target Strain's history. */
+  /** Training Load's running means, the last week's ratios and the last month's long-term load (core/engine/load.ts). */
+  load: newLoadFold(),
+  /** Daily Strain of the last 15 days (null on a day that wasn't measured), Target Strain's history. */
   strainHist: [] as (number | null)[],
   /** Stress: day numbers with a daily stress (the 30-day calibration), first and count. */
   stressFirst: null as number | null,
@@ -271,8 +268,8 @@ export const engineTonight = (s: EngineSleep, strainToday: number | null): Sleep
 const HRV_LN_CFG: MetricCfg = { ...recoveryHRVLnCfg, minVal: 0, maxVal: Math.log(1000) };
 const RHR_CFG: MetricCfg = { ...restingHRCfg, minVal: 1, maxVal: 300 };
 
-/** Folds day D into the engine's state, after every scorer has read it. */
-export function foldEngineDay(f: Fold, d: Day, s: EngineSleep, strain: number | null) {
+/** Folds day D into the engine's state, after every scorer has read it. `measured`: the band was worn, or the day's load is known. */
+export function foldEngineDay(f: Fold, d: Day, s: EngineSleep, strain: number | null, measured: boolean) {
   const e = f.engine;
   const a = d.s1.engine;
   // The hard-outlier gate stays off: with it, a lasting change of level past 5 spreads (a new watch, a new medicine) is
@@ -292,7 +289,9 @@ export function foldEngineDay(f: Fold, d: Day, s: EngineSleep, strain: number | 
   push(e.asleepS, s.asleepS, 7);
   e.prevStrain = strain;
   if (s.score != null) push(e.sleepScores, s.score, 60);
-  push(e.strainHist, strain, 15);
+  // Target Strain's base counts every day the band was worn or whose load is known: a first day has no load yet (no
+  // resting-HR baseline), but its strain was measured. Any other day says nothing about the usual strain.
+  push(e.strainHist, measured ? strain : null, 15);
 }
 
 /**
@@ -314,50 +313,53 @@ export function enginePlan(f: Fold, d: Day, s: EngineSleep, planner: ReturnType<
 /** Day D's Daily Strain on the engine (a percent), or null without one. */
 export const engineStrain = (d: Day): number | null => d.s1.engine?.strain?.value ?? null;
 
+/** A day whose heart rate covers half its hours or more: what it lacks (a workout, minutes in a zone) it really lacks. */
+export const wornDay = (s1: Stage1Day): boolean => (s1.hrHours ?? 0) >= 12;
+
 /**
- * Cardio Load for day D (strain-load.md § Cardio Load): the day's load is its workouts' TRIMP (stage 1's, a second under two
- * of them once), ATL and CTL step from a zero seed, and the status reads the same day's Recovery.
+ * The day's Training Load: its workouts' TRIMP (stage 1's, a second under two of them once). A finished, worn day without a
+ * workout is a rest day, 0. Otherwise null, not known: a day the band was off, today before its first workout, a workout
+ * without heart rate.
  */
-export function scoreCardioLoad(f: Fold, d: Day, recoveryValue: number | null): CardioLoadRow {
-  const e = f.engine;
-  const load = d.s1.engine?.load ?? 0;
-  push(e.loads28, load, 28);
-  push(e.active42, load > 5, 42);
-  const { atl, ctl } = loadStep(e, load);
-  e.atl = atl;
-  e.ctl = ctl;
-  push(e.ctls, ctl, 10);
-  const meanOf = (xs: number[]) => (xs.length ? xs.reduce((a, x) => a + x, 0) / xs.length : null);
-  const a = meanOf(e.ctls.slice(-5));
-  const b = e.ctls.length > 5 ? meanOf(e.ctls.slice(0, -5)) : null;
-  const ctlTrendPct = a != null && b != null && b !== 0 ? ((a - b) / b) * 100 : null;
-  const confidence = loadConfidence(e.loads28, e.active42.filter(Boolean).length);
-  const r4 = (x: number) => roundHalfAway(x, 4);
+function dayLoad(data: Data, d: Day): number | null {
+  const load = d.s1.engine?.load;
+  if (load != null) return load;
+  return !data.exercisesByDay.get(d.day)?.length && d.day < data.last && wornDay(d.s1) ? 0 : null;
+}
+
+/** Training Load for day D (core/engine/load.ts); the status reads the same day's Recovery. No ratio while it calibrates. */
+export function scoreCardioLoad(f: Fold, data: Data, d: Day, recoveryValue: number | null): CardioLoadRow {
+  const load = dayLoad(data, d);
+  const r = loadDay(f.engine.load, load, recoveryValue);
+  const r4 = (x: number | null) => (x == null ? null : roundHalfAway(x, 4));
   return {
     load: r4(load),
-    atl: r4(atl),
-    ctl: r4(ctl),
-    ratio: ctl > 0 ? r4(atl / ctl) : null,
-    confidence: r4(confidence),
-    status: loadStatus({ atl, ctl, confidence, ctlTrendPct, recovery: recoveryValue }),
+    atl: r4(r.atl),
+    ctl: r4(r.ctl),
+    ratio: r.status === "calibrating" ? null : r4(r.ratio),
+    trendPct: r.trendPct == null ? null : roundHalfAway(r.trendPct, 1),
+    confidence: roundHalfAway(r.confidence, 4),
+    status: r.status,
   };
 }
 
 /**
- * Target Strain for day D (strain-load.md § Target Strain): the 14 days before, folded, scaled by today's Recovery. On
- * the percent scale; always present (a short history folds what there is).
+ * Target Strain for day D (strain-load.md § Target Strain): the measured days of the 14 before, weighted, scaled by today's
+ * Recovery. On the percent scale; always present (a short history uses what there is).
  */
 export function scoreEngineStrainTarget(f: Fold, recoveryValue: number | null): StrainTargetRow {
-  const hist = f.engine.strainHist;
+  const hist = f.engine.strainHist.slice(-14);
+  const measured = hist.filter((v) => v != null).length;
   const base = targetBase(hist);
   const { low, high } = targetRange(base, recoveryValue);
   return {
     reason: null,
     low: roundHalfAway(low, 1),
     high: roundHalfAway(high, 1),
-    base: hist.length ? roundHalfAway(base, 1) : null,
+    base: measured ? roundHalfAway(base, 1) : null,
     band: band(recoveryValue ?? 50),
-    coldStart: hist.length < 14,
+    // Seven measured days carry 87 % of the base's weight; with fewer it is an estimate.
+    coldStart: measured < 7,
     acwrRule: null,
   };
 }
