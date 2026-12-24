@@ -2,14 +2,17 @@
 // published structure instead (fix 19, issue #71). Sleep Consistency is the Sleep Regularity Index
 // (src/core/algorithms/sleepRegularity.ts), not the study's bin agreement.
 import type { Stage } from "@/data/types";
-import { clamp, mean } from "./math";
+import { clamp } from "./math";
 
 export type Sex = "male" | "female";
 
 /** A stage segment; "unspecified" is sleep without a stage (a night with no hypnogram). */
 export type SleepSeg = { startTs: number; endTs: number; stage: Stage | "unspecified" };
 
-export type StageSums = { total: number; asleep: number; awake: number; deep: number; rem: number; interruptions: number };
+export type StageSums = { total: number; asleep: number; awake: number; deep: number; rem: number; awakenings: number };
+
+/** A stretch awake long enough to be noticed (National Sleep Foundation's indicator: awakenings of more than 5 minutes, Ohayon 2017). */
+export const AWAKENING_S = 5 * 60;
 
 /** Leading and trailing awake segments dropped (reference study, sleep.md § Score-side preprocessing, trimAwakeEdges). */
 export function trimAwakeEdges(segs: readonly SleepSeg[]): SleepSeg[] {
@@ -20,17 +23,20 @@ export function trimAwakeEdges(segs: readonly SleepSeg[]): SleepSeg[] {
   return segs.slice(first, last + 1);
 }
 
-/** Seconds per stage over the trimmed segments; every interior awake segment is one interruption, however short. */
+/** Seconds per stage over the trimmed segments; awake segments that touch are one stretch, and only a long one is an awakening. */
 export function stageSums(segs: readonly SleepSeg[]): StageSums {
-  const s: StageSums = { total: 0, asleep: 0, awake: 0, deep: 0, rem: 0, interruptions: 0 };
+  const s: StageSums = { total: 0, asleep: 0, awake: 0, deep: 0, rem: 0, awakenings: 0 };
+  let stretch = 0;
   for (const g of trimAwakeEdges(segs)) {
     const d = g.endTs - g.startTs;
     s.total += d;
     if (g.stage === "awake") {
       s.awake += d;
-      s.interruptions++;
+      stretch += d;
       continue;
     }
+    if (stretch > AWAKENING_S) s.awakenings++;
+    stretch = 0;
     s.asleep += d;
     if (g.stage === "deep") s.deep += d;
     else if (g.stage === "rem") s.rem += d;
@@ -39,13 +45,6 @@ export function stageSums(segs: readonly SleepSeg[]): StageSums {
 }
 
 export const hasStages = (segs: readonly SleepSeg[]) => segs.some((g) => g.stage === "light" || g.stage === "deep" || g.stage === "rem");
-
-/** 1 up to 5 interruptions, then the study's table to 12, then −0.05 each, at least 0.4. */
-export function continuityFactor(n: number): number {
-  if (n < 6) return 1;
-  if (n <= 12) return [0.98, 0.95, 0.91, 0.86, 0.8, 0.73, 0.65][n - 6];
-  return Math.max(0.4, (n - 12) * -0.05 + 0.65);
-}
 
 /** Deep-sleep and heart-rate-dip targets by age and sex (sleep.md § Per-sex and per-age targets); REM is always 0.2. */
 export function sleepTargets(age: number | null, sex: Sex | null): { deep: number; rem: number; hrDip: number } {
@@ -58,54 +57,59 @@ export function sleepTargets(age: number | null, sex: Sex | null): { deep: numbe
 
 export const SLEEP_COMPONENTS = ["asleep", "deep", "rem", "hrDip", "efficiency", "continuity"] as const;
 export type SleepComponent = (typeof SLEEP_COMPONENTS)[number];
-const EXP = [3, 2, 2, 3, 15, 10];
-const W = [0.35, 0.2, 0.2, 0.1, 0.075, 0.075];
+const WEIGHT: Record<SleepComponent, number> = { asleep: 0.35, deep: 0.2, rem: 0.2, hrDip: 0.1, efficiency: 0.075, continuity: 0.075 };
 
-/** A component's raw input, its share of target (curve before the cap), and the 0–1 value the score uses. */
-export type ComponentResult = { input: number; ofTarget: number; value: number };
+/** Efficiency's marks: none at 70 %, full from 90 % (85 % and up is the usual line for good sleep, Ohayon 2017). */
+export const EFFICIENCY = { zero: 0.7, full: 0.9 } as const;
+/** A dip under 10 % is the usual "non-dipping" line (Ben-Dov 2007): no marks; full marks at the age's target. */
+export const NON_DIP = 0.1;
+/** One awakening is ordinary; each further one costs a quarter, so four or more read poor. */
+export const continuity = (awakenings: number): number => clamp(1 - 0.25 * (awakenings - 1), 0, 1);
+
+const linear = (x: number, zero: number, full: number) => clamp((x - zero) / (full - zero), 0, 1);
+const power = (x: number, target: number, exp: number) => Math.min(1, (x / target) ** exp);
+
+/** A component's raw input and the 0–1 value the score uses. */
+export type ComponentResult = { input: number; value: number };
 
 /**
- * The Sleep Score, 0–100, from the primary sleep's stage sums against the night's need: six components, each
- * min(1, (x / target)^exp), weighted; missing components (no stages: deep and REM; no heart-rate dip) are dropped and the
- * weights renormalized. Null with no sleep (asleep ratio 0). Reference study, sleep.md § Kernel.
+ * The Sleep Score, 0–100: six components, 0 to 1 each, weighted (reference study, sleep.md § Kernel); missing ones (no
+ * stages: deep and REM; no heart-rate dip) are dropped and the weights renormalized. Time asleep is judged against the
+ * night's need; deep and REM against the person's goal, so a hard day or a debt, which raise the need, don't mark the same
+ * night down three times. Heart-rate dip, efficiency and awakenings follow straight lines between published marks
+ * (docs/adr/0004). Null with no sleep.
  */
 export function sleepScore(a: {
   sums: StageSums;
   staged: boolean;
   needS: number;
+  /** The person's sleep goal, seconds (SleepNeed.goalS). */
+  goalS: number;
   /** 1 − sleeping HR / inactive-HR baseline, at least 0; null without either. */
   hrDip: number | null;
   age: number | null;
   sex: Sex | null;
 }): { score: number | null; components: Record<SleepComponent, ComponentResult | null> } {
-  const { sums: s, needS } = a;
+  const { sums: s, needS, goalS } = a;
   const t = sleepTargets(a.age, a.sex);
-  const ratio = (x: number) => (needS === 0 ? 0 : x / needS);
-  const inputs = [
-    ratio(s.asleep),
-    a.staged ? ratio(s.deep) : null,
-    a.staged ? ratio(s.rem) : null,
-    a.hrDip,
-    s.total === 0 ? 1 : 1 - s.awake / s.total,
-    continuityFactor(s.interruptions),
-  ];
-  const targets = [1, t.deep, 0.2, t.hrDip, 0.97, 1];
-  const components = {} as Record<SleepComponent, ComponentResult | null>;
+  const efficiency = s.total === 0 ? 1 : 1 - s.awake / s.total;
+  const components: Record<SleepComponent, ComponentResult | null> = {
+    asleep: { input: s.asleep / needS, value: power(s.asleep / needS, 1, 3) },
+    deep: a.staged ? { input: s.deep / goalS, value: power(s.deep / goalS, t.deep, 2) } : null,
+    rem: a.staged ? { input: s.rem / goalS, value: power(s.rem / goalS, t.rem, 2) } : null,
+    hrDip: a.hrDip == null ? null : { input: a.hrDip, value: linear(a.hrDip, NON_DIP, t.hrDip) },
+    efficiency: { input: efficiency, value: linear(efficiency, EFFICIENCY.zero, EFFICIENCY.full) },
+    continuity: { input: s.awakenings, value: continuity(s.awakenings) },
+  };
   let num = 0;
   let den = 0;
-  inputs.forEach((x, i) => {
-    if (x == null || !Number.isFinite(x)) {
-      components[SLEEP_COMPONENTS[i]] = null;
-      return;
-    }
-    const ofTarget = Math.pow(x / targets[i], EXP[i]);
-    const value = Math.min(1, ofTarget);
-    components[SLEEP_COMPONENTS[i]] = { input: x, ofTarget, value };
-    num += W[i] * value;
-    den += W[i];
-  });
-  const score = inputs[0] === 0 || !(den > 0) ? null : clamp((num * 100) / den, 0, 100);
-  return { score, components };
+  for (const k of SLEEP_COMPONENTS) {
+    const c = components[k];
+    if (!c) continue;
+    num += WEIGHT[k] * c.value;
+    den += WEIGHT[k];
+  }
+  return { score: s.asleep === 0 ? null : (100 * num) / den, components };
 }
 
 /** The heart-rate dip: 1 − sleeping HR ÷ the inactive-HR baseline, at least 0 (sleep.md § HR dip producer). */
@@ -127,7 +131,7 @@ export function sleepBank(asleepS: readonly number[], goalHours: number): number
   return out;
 }
 
-/** The night's need, seconds: the goal and its terms, the total held to 6.5–11 h (fix 19, WHOOP's published structure). */
+/** The night's need, seconds: the goal and its terms, held to 6.5–11 h or to a goal outside it (fix 19, WHOOP's published structure). */
 export type SleepNeed = { goalS: number; strainS: number; debtS: number; needS: number };
 
 /**
@@ -135,7 +139,7 @@ export type SleepNeed = { goalS: number; strainS: number; debtS: number; needS: 
  * the study's strain z-score (issue #71): a day's strain adds sleep on its own absolute scale, so an ordinary day for a
  * person whose strain always runs high still asks for more sleep. The strain term is 1.7 h / (1 + e^((17 − S) / 3.5))
  * for Day Strain S on 0–21 (the engine's percent × 21 / 100); the debt term repays half the bank, at most an hour. The
- * need stays in 6.5–11 h, as WHOOP's planner does.
+ * need stays in 6.5–11 h, as WHOOP's planner does, unless the person's own goal is outside it.
  */
 export const SLEEP_NEED = {
   strainMaxH: 1.7,
@@ -170,20 +174,11 @@ export function sleepNeeded(goalHours: number, dayStrain: number | null, bankMin
   const goalS = goalHours * 3600;
   const strainS = strainNeedS(dayStrain);
   const debtS = debtNeedS(bankMin);
-  const [lo, hi] = SLEEP_NEED.rangeH;
-  const needS = Math.min(hi * 3600, Math.max(lo * 3600, goalS + strainS + debtS));
+  // The range bounds what strain and debt add; it never overrides a goal the person set outside it (Settings takes 4–12 h).
+  const lo = Math.min(SLEEP_NEED.rangeH[0], goalHours) * 3600;
+  const hi = Math.max(SLEEP_NEED.rangeH[1], goalHours) * 3600;
+  const needS = clamp(goalS + strainS + debtS, lo, hi);
   return { goalS, strainS, debtS, needS };
-}
-
-/**
- * Tonight's need: the per-night need, plus the time lost to the usual efficiency (at most an hour) and the usual time
- * to fall asleep (at most an hour), over the last 30 nights (sleep.md § Tonight planner). Efficiency in %, latency in min.
- */
-export function tonightNeeded(need: SleepNeed, efficiencies: readonly number[], latenciesMin: readonly number[]) {
-  const avgEff = mean(efficiencies) ?? 100;
-  const effS = avgEff === 0 ? 0 : Math.min(need.needS / (avgEff / 100) - need.needS, 3600);
-  const latS = latenciesMin.length ? Math.min(mean(latenciesMin)!, 60) * 60 : 0;
-  return { ...need, effS, latS, inBedS: need.needS + effS + latS };
 }
 
 /**

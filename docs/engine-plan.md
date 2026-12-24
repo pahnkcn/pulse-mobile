@@ -88,7 +88,7 @@ compared Sleep Needed with WHOOP (issue #71).
 | 16 | TRIMP summed in dictionary order (Float32) | Sum in time order, in doubles |
 | 17 | Calibration badges never change the score | Show the score from the first day it can be computed, marked `provisional` (honest states) until the calibration span is met: Stress 30 days with 5 data days, Recovery once its HRV and resting heart rate baselines hold 14 nights each (was 60 days, until `docs/adr/0003`) |
 | 18 | Float32 arithmetic | Doubles throughout |
-| 19 | Sleep Needed's strain term is relative (2 % per SD of the last 30 days), so a hard day adds almost nothing when it is ordinary for that person, and its debt repays a quarter | WHOOP's published structure: 1.7 h / (1 + e^((17 − S) / 3.5)) on the day's absolute strain (0–21), half the bank (at most an hour), and the need held to 6.5–11 h (issue #71) |
+| 19 | Sleep Needed's strain term is relative (2 % per SD of the last 30 days), so a hard day adds almost nothing when it is ordinary for that person, and its debt repays a quarter | WHOOP's published structure: 1.7 h / (1 + e^((17 − S) / 3.5)) on the day's absolute strain (0–21), half the bank (at most an hour), and the need held to 6.5–11 h (issue #71). The range bounds what strain and debt add; it never overrides a goal the person set outside it (Settings › Goals takes 4–12 h) |
 
 ## Phases
 
@@ -139,7 +139,8 @@ Order matters: Recovery takes the Sleep Score.
    and renormalized), HR dip against the awake-HR baseline, Sleep Bank (fix 14), Sleep Consistency (1440-bin agreement
    over up to 7 nights, local midnight), Sleep Needed and the tonight planner. Since 2026-12-23 (SCORING_VERSION 39) Sleep
    Consistency is the Sleep Regularity Index instead (`docs/algorithms/sleep-regularity.md`): the agreement never saw the
-   minutes asleep before midnight.
+   minutes asleep before midnight. Since 2026-12-24 (SCORING_VERSION 42) the Sleep Score judges deep and REM against the
+   goal, and the dip, efficiency and awakenings on straight lines between published marks (`docs/adr/0004`).
 2. `recovery-stress-energy.md` § Recovery: `0.4·HRV + 0.3·RHR + 0.3·Sleep`, then the respiratory-rate and temperature
    adjustments (SpO2 drops out), clamp [1, 100]. HRV = mean of the night's samples tagged `remAndDeepSleep` or
    `otherSleep` in the main sleep; RHR = mean heart rate in the same contexts; baselines from Phase 2.

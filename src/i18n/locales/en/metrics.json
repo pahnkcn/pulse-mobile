@@ -94,7 +94,7 @@
     "timeInZones": "Recorded minutes grouped by heart rate zone. Higher zones represent greater cardiovascular effort.",
     "activities": "Activities imported from your connected source for the selected day.",
     "lastNightsSleep": "Your main sleep session compared with your previous 30 days.",
-    "hoursVsNeeded": "Sleep obtained compared with your sleep need: a 7.5-hour goal plus extra for strain and sleep debt.",
+    "hoursVsNeeded": "Sleep obtained compared with your sleep need: your sleep goal plus extra for strain and sleep debt.",
     "sleepConsistency": "How closely the times you are asleep agree across the last 7 days.",
     "restorativeSleep": "Time spent in deep and REM sleep, the stages grouped here as restorative sleep.",
     "sleepEfficiency": "Time asleep as a percentage of the main sleep session's duration.",

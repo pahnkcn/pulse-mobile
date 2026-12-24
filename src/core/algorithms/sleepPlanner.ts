@@ -17,7 +17,7 @@ export const sleepPlannerConfig = {
    */
   debtRepayShare: 0.5,
   debtCapMin: 60,
-  /** Tonight's need stays in this range, hours (calibrated: Garmin's Sleep Coach floor of 6.5 h; WHOOP's needs above 10 h are rare). */
+  /** Tonight's need stays in this range, hours, unless the baseline itself is outside it (calibrated: Garmin's Sleep Coach floor of 6.5 h; WHOOP's needs above 10 h are rare). */
   needRangeHours: [6.5, 11] as readonly [number, number],
   /** Nights behind the typical wake time and efficiency (spec). */
   windowNights: 14,
@@ -108,7 +108,9 @@ export function sleepPlan(input: SleepPlannerInput): SleepPlan {
     debtMin: debtNeedMin(input.debtMin),
     napMin: Math.max(0, input.napMin),
   };
-  const [lo, hi] = c.needRangeHours;
+  // Pulse: the range bounds what the terms add, never the baseline itself, which carries the engine's need (docs/engine-plan.md fix 19).
+  const lo = Math.min(c.needRangeHours[0], input.baselineNeedHours);
+  const hi = Math.max(c.needRangeHours[1], input.baselineNeedHours);
   const needMin = Math.min(hi * 60, Math.max(lo * 60, parts.baselineMin + parts.strainMin + parts.debtMin - parts.napMin));
 
   const recent = input.nights.slice(-c.windowNights);

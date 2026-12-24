@@ -94,7 +94,7 @@
     "timeInZones": "Erfasste Minuten, nach Herzfrequenzzone gruppiert. Höhere Zonen bedeuten mehr Herz-Kreislauf-Belastung.",
     "activities": "Aktivitäten, die aus deiner verbundenen Quelle für den gewählten Tag importiert wurden.",
     "lastNightsSleep": "Deine Hauptschlafphase im Vergleich zu deinen vorherigen 30 Tagen.",
-    "hoursVsNeeded": "Erreichter Schlaf im Vergleich zu deinem Sleep Need: ein Ziel von 7,5 Stunden plus Zuschlag für Strain und Sleep Debt.",
+    "hoursVsNeeded": "Erreichter Schlaf im Vergleich zu deinem Sleep Need: dein Schlafziel plus Zuschlag für Strain und Sleep Debt.",
     "sleepConsistency": "Wie gut die Zeiten, in denen du schläfst, über die letzten 7 Tage übereinstimmen.",
     "restorativeSleep": "Zeit in Tief- und REM-Schlaf, den Phasen, die hier als erholsamer Schlaf zusammengefasst sind.",
     "sleepEfficiency": "Schlafzeit als Prozentsatz der Dauer der Hauptschlafphase.",
