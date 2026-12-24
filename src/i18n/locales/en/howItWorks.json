@@ -287,7 +287,7 @@
     "s0R3Term": "Skin temperature",
     "s0R3Detail": "Last night against your skin-temperature baseline, in degrees.",
     "s1Title": "How it is weighted",
-    "s1P0": "For every vital, your normal range is the average of your last 30 nights, last night included, ± one standard deviation. A value inside it is within range; below or above it is low or elevated.",
+    "s1P0": "For every vital, your normal range is its baseline over the nights before, ± two standard deviations: the same baseline Recovery uses. HRV’s range is a ratio, because HRV varies in proportion to its size. A value inside it is within range; below or above it is low or elevated. A high HRV is never flagged.",
     "s1P1": "The illness signal compares resting heart rate, HRV, skin temperature and respiratory rate with your 30 nights before. A vital fires at 2 standard deviations in the unwell direction and adds 22 points per extra deviation, up to 40. With at least 2 vitals firing, 25 points is mild and 50 is raised. If you logged alcohol, sauna or travel the day before, Pulse takes that as the likely cause instead.",
     "s2Title": "What the bands mean",
     "s2R0Term": "Within range",
@@ -297,7 +297,7 @@
     "s2R2Term": "Illness signal",
     "s2R2Detail": "Several vitals moved together, a pattern often seen early in illness.",
     "s3Title": "Limits",
-    "s3P0": "A one-standard-deviation range is narrow on purpose: about a third of ordinary nights fall outside it, so one flagged vital on its own is common. The illness signal stays quiet until 14 of your last 30 nights have resting heart rate or HRV. A flagged vital is a prompt to notice, not a diagnosis."
+    "s3P0": "A range appears after 7 nights and is Provisional until 14. About one ordinary night in twenty falls outside a single range, so one flagged vital on its own is common; Pulse notifies you only when two are out of range together or one is far out. The illness signal stays quiet until 14 of your last 30 nights have resting heart rate or HRV. A flagged vital is a prompt to notice, not a diagnosis."
   },
   "fitness": {
     "name": "Fitness level",

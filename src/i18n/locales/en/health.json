@@ -178,7 +178,7 @@
   },
   "info": {
     "monitorTitle": "About Health Monitor",
-    "monitorBody": "Health Monitor compares last night’s vitals with your usual range from the last 30 nights. Several changing at once can be an early sign of illness. Pulse is not a medical device; if you feel unwell, talk to a doctor.",
+    "monitorBody": "Health Monitor compares last night’s vitals with your usual range, learned from the nights before. Several changing at once can be an early sign of illness. Pulse is not a medical device; if you feel unwell, talk to a doctor.",
     "stressTitle": "About Stress Monitor",
     "stressIntro": "Stress Monitor shows how hard your body is working while you sit still, from 0 to 100, every few minutes. It compares your heart rate with your usual one at rest in the daytime, and at night your HRV with its usual level.",
     "stressLow": "Low, 0 - 29: you might be feeling calm, relaxed or sleepy.",
@@ -233,7 +233,7 @@
     "countAria": "{{inRange}} of {{total}} metrics within range",
     "metricsWithin": "Metrics within range",
     "illnessTitle": "Possible illness signal",
-    "illnessBody": "Several vitals moved off your normal range together. Consider an easier day."
+    "illnessBody": "Several vitals shifted together from what is usual for you. Consider an easier day."
   },
   "stress": {
     "empty": "No stress scored yet today.",
@@ -313,7 +313,6 @@
   },
   "vital": {
     "skinTemp": "Skin temperature",
-    "below95": "Below 95%",
     "within": "Within {{lo}} - {{hi}}",
     "elevated": "Elevated, above {{hi}}",
     "low": "Low, below {{lo}}"

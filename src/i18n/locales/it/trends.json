@@ -173,7 +173,7 @@
     "body": "Letture sincronizzate dalla tua app di salute. Un giorno senza lettura mostra l’ultima precedente.",
     "nutrition": "Il totale giornaliero dei tuoi inserimenti nella tua app di salute, più ciò che registri nel Diario di Pulse. Un pasto registrato sia in Pulse sia in Fitbit conta una volta.",
     "vitals": "Il valore giornaliero della tua app di salute, dalla tua fascia o da un dispositivo collegato. Pulse ombreggia il tuo intervallo abituale degli ultimi 90 giorni.",
-    "monitor": "Ombreggiato: il tuo intervallo abituale.",
+    "monitor": "Ombreggiato: il tuo intervallo di Health Monitor.",
     "monitorUnavailable": "Da Health Connect. Per questo giorno non è disponibile un intervallo di Health Monitor."
   },
   "stat": {

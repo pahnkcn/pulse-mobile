@@ -1,9 +1,11 @@
 // Shared by the screen queries: the batched day loader over the Store and the Metric builders.
 // Ported from Pulse's src/server/queries/common.ts; every Postgres read is a Store read.
 import type { DetectedActivity } from "@/core/algorithms/autoWorkout";
+import type { VitalReading } from "@/core/algorithms/healthMonitor";
 import { STRENGTH_TYPES } from "@/core/algorithms/healthspan";
 import { spanMinutes } from "@/core/engine/context";
 import { maxHrOn } from "@/core/engine/maxHr";
+import { MONITOR_BASELINE, nightsToRange } from "@/core/engine/monitor";
 import { zonesOf as engineZones } from "@/core/engine/strain";
 import { i18n } from "@/i18n/config";
 import type { Exercise, Metrics } from "@/data/types";
@@ -197,6 +199,12 @@ export function vitalReason(row: DayRow | undefined, isToday: boolean, hrv = fal
   if (!main) return isToday ? "awaiting_sleep_sync" : "band_not_worn";
   if (!main.processed) return "awaiting_sleep_sync";
   return hrv ? "no_hrv_last_night" : "no_data";
+}
+
+/** Why none of a night's readings could be judged: their ranges are still being learned, with the nights until the first one. */
+export function noRangeYet<T>(vitals: readonly VitalReading[], rec: RecoveryRow | null | undefined): Metric<T> {
+  const left = vitals.flatMap((v) => (v.value === null || v.key === "spo2" ? [] : [nightsToRange(rec?.baselines[MONITOR_BASELINE[v.key]] ?? null)]));
+  return left.length ? none("calibrating", Math.min(...left)) : none("no_data");
 }
 
 /** A value metric when finite, else the given reason. */

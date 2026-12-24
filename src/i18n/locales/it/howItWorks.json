@@ -287,7 +287,7 @@
     "s0R3Term": "Temperatura cutanea",
     "s0R3Detail": "Stanotte rispetto alla tua base di temperatura cutanea, in gradi.",
     "s1Title": "Come viene pesato",
-    "s1P0": "Per ogni parametro vitale, il tuo intervallo normale è la media delle tue ultime 30 notti, stanotte inclusa, ± una deviazione standard. Un valore al suo interno è nella norma; sotto o sopra è basso o elevato.",
+    "s1P0": "Per ogni parametro vitale, il tuo intervallo normale è la sua base di riferimento nelle notti precedenti, ± due deviazioni standard: la stessa base che usa Recovery. L’intervallo della HRV è un rapporto, perché la HRV varia in proporzione al suo valore. Un valore al suo interno è nella norma; sotto o sopra è basso o elevato. Una HRV alta non viene mai segnalata.",
     "s1P1": "Il segnale di malattia confronta frequenza cardiaca a riposo, HRV, temperatura cutanea e frequenza respiratoria con le 30 notti precedenti. Un parametro scatta a 2 deviazioni standard nella direzione di malessere e aggiunge 22 punti per ogni deviazione in più, fino a 40. Con almeno 2 parametri che scattano, 25 punti è lieve e 50 è alto. Se hai registrato alcol, sauna o viaggi il giorno prima, Pulse li considera la causa probabile.",
     "s2Title": "Che cosa significano le fasce",
     "s2R0Term": "Nella norma",
@@ -297,7 +297,7 @@
     "s2R2Term": "Segnale di malattia",
     "s2R2Detail": "Diversi parametri vitali si sono mossi insieme, uno schema spesso visto all’inizio di una malattia.",
     "s3Title": "Limiti",
-    "s3P0": "Un intervallo di una deviazione standard è stretto di proposito: circa un terzo delle notti normali ne resta fuori, quindi un solo parametro segnalato è comune. Il segnale di malattia resta silenzioso finché 14 delle tue ultime 30 notti non hanno frequenza cardiaca a riposo o HRV. Un parametro segnalato è uno spunto per fare attenzione, non una diagnosi."
+    "s3P0": "Un intervallo compare dopo 7 notti ed è provvisorio fino a 14. Circa una notte normale su venti resta fuori da un singolo intervallo, quindi un solo parametro segnalato è comune; Pulse ti avvisa solo quando due sono fuori insieme o uno è molto lontano. Il segnale di malattia resta silenzioso finché 14 delle tue ultime 30 notti non hanno frequenza cardiaca a riposo o HRV. Un parametro segnalato è uno spunto per fare attenzione, non una diagnosi."
   },
   "fitness": {
     "name": "Livello di fitness",

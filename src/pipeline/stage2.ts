@@ -113,7 +113,7 @@ export async function stage2(store: Store, data: Data, opts: PipelineOptions, on
     await slice();
     const hrvStatusRow = scoreHrvStatus(f, recovery);
     const training = scoreTraining(data, f, d, recovery, sleep, load, stress.row, stress.minutes, hrvStatusRow, opts);
-    const healthMonitor = engineMonitor(f, scoreHealthMonitor(f, d, inputs, recovery));
+    const healthMonitor = engineMonitor(scoreHealthMonitor(f, d, inputs, recovery), recovery);
     const healthspan = scoreEnginePulseAge(f, d, engineSleep, scoreHealthspan(data, f, d, sleep, opts, recovery), opts, data);
     const fitness = scoreFitness(f, d, opts);
     recordOutcomes(f, d, recovery, sleep, load);

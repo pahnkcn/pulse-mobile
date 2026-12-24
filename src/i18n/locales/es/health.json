@@ -179,7 +179,7 @@
   },
   "info": {
     "monitorTitle": "Acerca de Health Monitor",
-    "monitorBody": "Health Monitor compara las constantes de anoche con tu rango habitual de las últimas 30 noches. Que cambien varias a la vez puede ser una señal temprana de enfermedad. Pulse no es un dispositivo médico; si te encuentras mal, habla con un médico.",
+    "monitorBody": "Health Monitor compara las constantes de anoche con tu rango habitual, aprendido de las noches anteriores. Que cambien varias a la vez puede ser una señal temprana de enfermedad. Pulse no es un dispositivo médico; si te encuentras mal, habla con un médico.",
     "stressTitle": "Acerca de Stress Monitor",
     "stressIntro": "Stress Monitor muestra cada pocos minutos cuánto trabaja tu cuerpo mientras estás sentado sin moverte, de 0 a 100. Compara tu frecuencia cardíaca con la habitual en reposo durante el día y, por la noche, tu HRV con su nivel habitual.",
     "stressLow": "Bajo, 0 - 29: quizá te sientes en calma, relajado o con sueño.",
@@ -234,7 +234,7 @@
     "countAria": "{{inRange}} de {{total}} métricas dentro del rango",
     "metricsWithin": "Métricas dentro del rango",
     "illnessTitle": "Posible señal de enfermedad",
-    "illnessBody": "Varias constantes salieron a la vez de tu rango normal. Plantéate un día más suave."
+    "illnessBody": "Varios signos vitales se desviaron juntos de lo habitual en ti. Considera un día más tranquilo."
   },
   "stress": {
     "empty": "Aún no hay estrés medido hoy.",
@@ -314,7 +314,6 @@
   },
   "vital": {
     "skinTemp": "Temperatura de la piel",
-    "below95": "Menos de 95%",
     "within": "Entre {{lo}} y {{hi}}",
     "elevated": "Elevado, más de {{hi}}",
     "low": "Bajo, menos de {{lo}}"

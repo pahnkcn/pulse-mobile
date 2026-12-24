@@ -287,7 +287,7 @@
     "s0R3Term": "Hauttemperatur",
     "s0R3Detail": "Die letzte Nacht im Vergleich zu deiner Hauttemperatur-Baseline, in Grad.",
     "s1Title": "Wie gewichtet wird",
-    "s1P0": "Für jeden Vitalwert ist dein Normalbereich der Durchschnitt deiner letzten 30 Nächte, die letzte eingeschlossen, ± eine Standardabweichung. Ein Wert darin liegt im Bereich; darunter oder darüber ist er niedrig oder erhöht.",
+    "s1P0": "Für jeden Vitalwert ist dein Normalbereich seine Baseline aus den Nächten davor, ± zwei Standardabweichungen: dieselbe Baseline, die Recovery nutzt. Der Bereich der HRV ist ein Verhältnis, weil die HRV im Verhältnis zu ihrer Größe schwankt. Ein Wert darin liegt im Bereich; darunter oder darüber ist er niedrig oder erhöht. Eine hohe HRV wird nie markiert.",
     "s1P1": "Das Krankheitssignal vergleicht Ruheherzfrequenz, HRV, Hauttemperatur und Atemfrequenz mit deinen 30 Nächten davor. Ein Vitalwert schlägt bei 2 Standardabweichungen in die Richtung des Unwohlseins an und fügt 22 Punkte je zusätzlicher Abweichung hinzu, bis zu 40. Wenn mindestens 2 Vitalwerte anschlagen, sind 25 Punkte leicht und 50 erhöht. Wenn du am Vortag Alkohol, Sauna oder Reisen erfasst hast, sieht Pulse das stattdessen als wahrscheinliche Ursache.",
     "s2Title": "Was die Bereiche bedeuten",
     "s2R0Term": "Im Bereich",
@@ -297,7 +297,7 @@
     "s2R2Term": "Krankheitssignal",
     "s2R2Detail": "Mehrere Vitalwerte haben sich gemeinsam bewegt, ein Muster, das oft früh in einer Krankheit auftritt.",
     "s3Title": "Grenzen",
-    "s3P0": "Ein Bereich von einer Standardabweichung ist absichtlich eng: Etwa ein Drittel normaler Nächte liegt außerhalb, ein einzelner markierter Vitalwert ist also häufig. Das Krankheitssignal bleibt still, bis 14 deiner letzten 30 Nächte Ruheherzfrequenz oder HRV haben. Ein markierter Vitalwert ist ein Hinweis zum Hinschauen, keine Diagnose."
+    "s3P0": "Ein Bereich erscheint nach 7 Nächten und ist bis zur 14. vorläufig. Etwa eine von zwanzig normalen Nächten liegt außerhalb eines einzelnen Bereichs, ein einzelner markierter Vitalwert ist also häufig; Pulse benachrichtigt dich nur, wenn zwei zugleich außerhalb liegen oder einer weit außerhalb. Das Krankheitssignal bleibt still, bis 14 deiner letzten 30 Nächte Ruheherzfrequenz oder HRV haben. Ein markierter Vitalwert ist ein Hinweis zum Hinschauen, keine Diagnose."
   },
   "fitness": {
     "name": "Fitnesslevel",

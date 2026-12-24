@@ -202,13 +202,13 @@ Open the web app at 390 px wide, light and dark, and the app side by side.
 - Stress Monitor: "Today's high stress" value and chip beside the small stress line (line colours follow the stress levels).
 - The orb (260 px, no card around it): colour for the years younger or older, the number, "Pulse Age", the delta line. On load the particles gather in over about a second; press and hold pulls them in and swirls them; scrolling the page still works while a finger is on it. Compare how smooth it feels on a release build (see "Orb" below).
 - Pace of Aging card: the chip (Slower, Faster, No change), the ruler with Slow and Fast ends, GO TO HEALTHSPAN.
-- Health Monitor: five icons with a check, warning or `--`, and the "n/5 within range" bar.
+- Health Monitor: four icons (five once a blood pressure exists) with a check, warning or `--`, and the "n/4 within range" bar, out of the vitals that have a range. In the first week: "Calibrating: n nights left".
 - Fitness: VO2 max, category colour, percentile, Training load and its chip. Heart rate: the newest reading and "x minutes ago" (the dot pulses when it is under 5 minutes old).
 - The loading skeleton shows for a moment on a cold start and matches the final layout.
 
 ### Health Monitor (`/health/monitor`)
 - The heart rate hero (WHOOP's layout): label, heart, bpm, "BPM", "Zone n" with five segments, the recent line on the right. Today with the band live: it beats, the Live pill, RMSSD, Stop. Today without it: "n minutes ago" and Go live. A past day: its average, "Day average", no zone.
-- The "n/5 metrics within range" row with its chip at the top of Last night; the date switcher steps days; the illness alert (red ring) appears only when the web shows it.
+- The "n/4 metrics within range" row with its chip at the top of Last night; the date switcher steps days; the illness alert (red ring) appears only when the web shows it.
 - Five vital tiles (two per row, the last across both) with the sparkline and the range chip; each opens its metric screen on the same day.
 - Heart rhythm: with no readings, the one quiet row; with readings, the latest ECG card, earlier rows, the irregular rhythm count and the disclaimer. A reading opens the ECG sheet (bottom sheet: value, chip, date, explanation, disclaimer).
 - After the tiles: the day's heart rate chart (scrub) and Time in zones with its note; neither on a day without a reading.

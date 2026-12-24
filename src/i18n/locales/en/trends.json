@@ -173,7 +173,7 @@
     "body": "Readings synced from your health app. A day without a reading shows the latest one before it.",
     "nutrition": "Your health app's daily total of your logs, plus what you log in Pulse's Journal. A meal logged in both Pulse and Fitbit counts once.",
     "vitals": "Your health app's daily value, from your band or a connected device. Pulse shades your usual range from the last 90 days.",
-    "monitor": "Shaded: your usual range.",
+    "monitor": "Shaded: your Health Monitor range.",
     "monitorUnavailable": "From Health Connect. No Health Monitor range is available for this day."
   },
   "stat": {

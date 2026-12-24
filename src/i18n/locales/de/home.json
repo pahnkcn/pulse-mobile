@@ -66,9 +66,10 @@
     "illnessTitle": "Mögliches Krankheitssignal",
     "flaggedTitle_one": "{{count}} Vitalwert außerhalb deines Normalbereichs",
     "flaggedTitle_other": "{{count}} Vitalwerte außerhalb deines Normalbereichs",
-    "illnessBody": "Mehrere Vitalwerte haben sich gemeinsam von deinem Normalbereich entfernt. Überlege dir einen ruhigeren Tag.",
+    "illnessBody": "Mehrere Vitalwerte haben sich gemeinsam von dem verschoben, was für dich üblich ist. Überlege dir einen ruhigeren Tag.",
     "flaggedBody_one": "{{names}} liegt außerhalb deines üblichen Bereichs. Das kann ein frühes Zeichen für Krankheit oder starke Belastung sein.",
     "flaggedBody_other": "{{names}} liegen außerhalb deines üblichen Bereichs. Das kann ein frühes Zeichen für Krankheit oder starke Belastung sein.",
+    "flaggedSlight": "{{names}} liegt etwas außerhalb deines Normalbereichs. Für sich allein ist das häufig.",
     "someVitals": "Einige Vitalwerte",
     "namesAnd": "{{rest}} und {{last}}"
   },

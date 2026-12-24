@@ -67,10 +67,11 @@
     "flaggedTitle_one": "{{count}} parametro vitale fuori dal tuo intervallo normale",
     "flaggedTitle_many": "{{count}} di parametri vitali fuori dal tuo intervallo normale",
     "flaggedTitle_other": "{{count}} parametri vitali fuori dal tuo intervallo normale",
-    "illnessBody": "Diversi parametri vitali si sono allontanati insieme dal tuo intervallo normale. Valuta una giornata più leggera.",
+    "illnessBody": "Diversi parametri vitali si sono spostati insieme da ciò che è abituale per te. Valuta una giornata più leggera.",
     "flaggedBody_one": "{{names}} è fuori dal tuo intervallo abituale. Può essere un segnale precoce di malattia o di grande sforzo.",
     "flaggedBody_many": "{{names}} sono fuori dal tuo intervallo abituale. Può essere un segnale precoce di malattia o di grande sforzo.",
     "flaggedBody_other": "{{names}} sono fuori dal tuo intervallo abituale. Può essere un segnale precoce di malattia o di grande sforzo.",
+    "flaggedSlight": "{{names}} è leggermente fuori dal tuo intervallo normale. Da solo, è comune.",
     "someVitals": "Alcuni parametri vitali",
     "namesAnd": "{{rest}} e {{last}}"
   },

@@ -159,12 +159,23 @@ describe("Health Monitor raised", () => {
     expect(monitorState(null)).toBeNull();
   });
 
+  it("one vital a little out is no news; one far out is, unless its baseline is under two weeks old", () => {
+    const one = (o: { z: number; provisional?: boolean }) => {
+      const m = hm({ restingHr: "high" });
+      if (!m || m.reason !== null) throw new Error("no result");
+      return monitorState({ ...m, vitals: m.vitals.map((v) => (v.key === "restingHr" ? { ...v, ...o } : v)) })?.level;
+    };
+    expect(one({ z: 2.4 })).toBe("clear");
+    expect(one({ z: 3.1 })).toBe("flagged");
+    expect(one({ z: 3.1, provisional: true })).toBe("clear");
+  });
+
   it("rises from the newest earlier night with a result, skipping nights off the band, within the lookback", () => {
     const rows = [
-      row("2026-10-04", { health_monitor: hm({ hrv: "low" }) }),
+      row("2026-10-04", { health_monitor: hm({ hrv: "low", restingHr: "high" }) }),
       row("2026-10-05", { health_monitor: hm() }),
       row("2026-10-06", { health_monitor: { reason: "band_not_worn" } }),
-      row(TODAY, { health_monitor: hm({ hrv: "low" }) }),
+      row(TODAY, { health_monitor: hm({ hrv: "low", restingHr: "high" }) }),
     ];
     expect(monitorBefore(rows, TODAY)).toBe("clear");
     expect(monitorBefore(rows.slice(0, 1).concat(rows.slice(2)), TODAY)).toBe("flagged");

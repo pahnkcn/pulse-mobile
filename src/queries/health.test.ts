@@ -3,11 +3,13 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { LoadStatus } from "@/core/engine/load";
 import { MemoryStore } from "@/data/memory";
 import { seedDemo } from "@/data/seed";
-import type { BloodPressureReading, Profile } from "@/data/types";
+import { type BloodPressureReading, emptyMetrics, type Profile } from "@/data/types";
 import { addDays } from "@/lib/time";
 import { runPipeline } from "@/pipeline";
+import { noRangeYet } from "./common";
 import type { QueryCtx } from "./ctx";
-import { getMonitor, loadChip } from "./health";
+import { getHealthHub, getMonitor, loadChip } from "./health";
+import { getHome } from "./home";
 
 const TZ = "Asia/Kolkata";
 const TODAY = "2026-10-02";
@@ -42,6 +44,58 @@ describe("getMonitor", () => {
         expect(vm.count.value.outOfRange).toBe(vm.vitals.filter((v) => v.status === "high" || v.status === "low").length);
       }
     }
+  });
+});
+
+describe("the first two weeks", () => {
+  /** What the three screens say of today, `days` nights in. */
+  const at = async (days: number) => {
+    const store = new MemoryStore();
+    await seedDemo(store, { today: TODAY, timeZone: TZ, now: NOW, days });
+    await runPipeline(store, PROFILE, { today: TODAY });
+    const c: QueryCtx = { ...ctx, store, sync: { lastSyncTs: NOW, firstDay: addDays(TODAY, 1 - days), lastError: null } };
+    const [monitor, hub, home] = await Promise.all([getMonitor(TODAY, c), getHealthHub(c), getHome(TODAY, c)]);
+    return { monitor, hub: hub.monitor, home };
+  };
+
+  it("counts down to the first range on Health Monitor, the Health tab and Home alike, with no alert", async () => {
+    for (const [days, nightsLeft] of [[1, 7], [3, 5], [7, 1]]) {
+      const { monitor, hub, home } = await at(days);
+      for (const m of [monitor.count, hub, home.monitor]) expect(m, `${days} nights`).toMatchObject({ value: null, reason: "calibrating", nightsLeft });
+      expect(home.monitorAlert).toBeNull();
+      expect(monitor.vitals.find((v) => v.key === "restingHr")).toMatchObject({ status: "no_data", range: null, caption: `Calibrating: ${nightsLeft} night${nightsLeft === 1 ? "" : "s"} left` });
+    }
+  });
+
+  it("judges only the vitals with a range, provisionally: skin temperature starts later", async () => {
+    const { monitor, hub, home } = await at(8);
+    expect(monitor.count).toMatchObject({ provisional: true, value: { inRange: 3, total: 3, status: "within" } });
+    expect(hub).toMatchObject({ provisional: true, value: { inRange: 3, total: 3 } });
+    expect(hub.value!.vitals.find((v) => v.key === "skinTempDev")).toMatchObject({ status: "no_data", read: true });
+    expect(home.monitor).toMatchObject({ provisional: true, value: { inRange: 3, total: 3, flagged: 0 } });
+    expect(monitor.vitals.find((v) => v.key === "restingHr")!.caption).toBeUndefined();
+  });
+
+  it("a night without a reading says so, and a day not scored yet never claims its ranges are still being learned", async () => {
+    expect(noRangeYet([{ key: "hrv", value: null, range: null, rangeSource: "pulse", status: "no_data" }], null)).toMatchObject({ value: null, reason: "no_data" });
+    // Tomorrow's resting heart rate has come in, after 180 nights, and the scoring run has not read it yet.
+    const tomorrow = addDays(TODAY, 1);
+    await ctx.store.upsertMetrics([{ ...emptyMetrics(tomorrow), rhrBpm: 57 }]);
+    const vm = await getMonitor(tomorrow, { ...ctx, today: tomorrow });
+    expect(vm.count.reason).toBe("awaiting_sleep_sync");
+    const rhr = vm.vitals.find((v) => v.key === "restingHr")!;
+    expect(rhr.metric.value).toBe(57);
+    expect(rhr.caption).toBeUndefined();
+  });
+});
+
+describe("Home's Health Monitor alert", () => {
+  it("tells one vital a little out from two, and the illness signal from both", async () => {
+    const kind = async (back: number) => (await getHome(addDays(TODAY, -back), ctx)).monitorAlert;
+    expect(await kind(58)).toMatchObject({ kind: "slight", count: 1 });
+    expect(await kind(10)).toMatchObject({ kind: "flagged", count: 2 });
+    expect(await kind(59)).toMatchObject({ kind: "illness", count: 1 });
+    expect(await kind(1)).toBeNull();
   });
 });
 

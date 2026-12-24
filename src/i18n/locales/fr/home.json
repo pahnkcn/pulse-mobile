@@ -67,10 +67,11 @@
     "flaggedTitle_one": "{{count}} constante hors de ta plage normale",
     "flaggedTitle_many": "{{count}} de constantes hors de ta plage normale",
     "flaggedTitle_other": "{{count}} constantes hors de ta plage normale",
-    "illnessBody": "Plusieurs constantes se sont éloignées ensemble de ta plage normale. Pense à une journée plus tranquille.",
+    "illnessBody": "Plusieurs constantes se sont écartées ensemble de ce qui est habituel pour toi. Pense à une journée plus tranquille.",
     "flaggedBody_one": "{{names}} est hors de ta plage habituelle. Ce peut être un signe précoce de maladie ou de fort Strain.",
     "flaggedBody_many": "{{names}} sont hors de ta plage habituelle. Ce peut être un signe précoce de maladie ou de fort Strain.",
     "flaggedBody_other": "{{names}} sont hors de ta plage habituelle. Ce peut être un signe précoce de maladie ou de fort Strain.",
+    "flaggedSlight": "{{names}} est un peu hors de ta plage normale. Pris isolément, c’est courant.",
     "someVitals": "Certaines constantes",
     "namesAnd": "{{rest}} et {{last}}"
   },

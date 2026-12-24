@@ -287,7 +287,7 @@
     "s0R3Term": "Température cutanée",
     "s0R3Detail": "Cette nuit par rapport à ta référence de température cutanée, en degrés.",
     "s1Title": "Comment c’est pondéré",
-    "s1P0": "Pour chaque constante, ta plage normale est la moyenne de tes 30 dernières nuits, cette nuit incluse, ± un écart type. Une valeur à l’intérieur est dans la plage ; en dessous ou au-dessus, elle est basse ou élevée.",
+    "s1P0": "Pour chaque constante, ta plage normale est sa référence sur les nuits précédentes, ± deux écarts types : la même référence que celle de Recovery. La plage de la HRV est un rapport, car la HRV varie en proportion de sa valeur. Une valeur à l’intérieur est dans la plage ; en dessous ou au-dessus, elle est basse ou élevée. Une HRV élevée n’est jamais signalée.",
     "s1P1": "Le signal de maladie compare la fréquence cardiaque au repos, la HRV, la température cutanée et la fréquence respiratoire aux 30 nuits précédentes. Une constante se déclenche à 2 écarts types dans le sens « mal en point » et ajoute 22 points par écart supplémentaire, jusqu’à 40. Avec au moins 2 constantes déclenchées, 25 points est léger et 50 est élevé. Si tu as enregistré de l’alcool, du sauna ou un voyage la veille, Pulse y voit plutôt la cause probable.",
     "s2Title": "Ce que signifient les niveaux",
     "s2R0Term": "Dans la plage",
@@ -297,7 +297,7 @@
     "s2R2Term": "Signal de maladie",
     "s2R2Detail": "Plusieurs constantes ont bougé ensemble, un schéma souvent vu au début d’une maladie.",
     "s3Title": "Limites",
-    "s3P0": "Une plage d’un écart type est étroite exprès : environ un tiers des nuits ordinaires tombent en dehors, donc une constante signalée seule est courante. Le signal de maladie reste silencieux tant que 14 de tes 30 dernières nuits n’ont pas de fréquence cardiaque au repos ou de HRV. Une constante signalée est une invitation à y prêter attention, pas un diagnostic."
+    "s3P0": "Une plage apparaît après 7 nuits et reste provisoire jusqu’à 14. Environ une nuit ordinaire sur vingt tombe en dehors d’une plage donnée, donc une constante signalée seule est courante ; Pulse ne te prévient que si deux sont hors plage ensemble ou si une en est très loin. Le signal de maladie reste silencieux tant que 14 de tes 30 dernières nuits n’ont pas de fréquence cardiaque au repos ou de HRV. Une constante signalée est une invitation à y prêter attention, pas un diagnostic."
   },
   "fitness": {
     "name": "Niveau de forme",

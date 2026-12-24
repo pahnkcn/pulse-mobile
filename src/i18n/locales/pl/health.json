@@ -180,7 +180,7 @@
   },
   "info": {
     "monitorTitle": "O Health Monitor",
-    "monitorBody": "Health Monitor porównuje parametry życiowe z ostatniej nocy z Twoim zwykłym zakresem z ostatnich 30 nocy. Zmiana kilku naraz może być wczesnym sygnałem choroby. Pulse nie jest wyrobem medycznym; jeśli źle się czujesz, porozmawiaj z lekarzem.",
+    "monitorBody": "Health Monitor porównuje parametry życiowe z ostatniej nocy z Twoim zwykłym zakresem, wyznaczonym z poprzednich nocy. Zmiana kilku naraz może być wczesnym sygnałem choroby. Pulse nie jest wyrobem medycznym; jeśli źle się czujesz, porozmawiaj z lekarzem.",
     "stressTitle": "O Stress Monitor",
     "stressIntro": "Stress Monitor co kilka minut pokazuje, jak ciężko pracuje Twój organizm, gdy siedzisz bez ruchu, w skali od 0 do 100. Porównuje tętno z Twoim zwykłym tętnem w spoczynku w ciągu dnia, a nocą HRV z jego zwykłym poziomem.",
     "stressLow": "Niski, 0 - 29: możesz czuć się spokojnie, odprężony lub senny.",
@@ -235,7 +235,7 @@
     "countAria": "{{inRange}} z {{total}} parametrów w normie",
     "metricsWithin": "Parametry w normie",
     "illnessTitle": "Możliwy sygnał choroby",
-    "illnessBody": "Kilka parametrów życiowych jednocześnie wyszło poza Twój normalny zakres. Rozważ lżejszy dzień."
+    "illnessBody": "Kilka parametrów życiowych jednocześnie odeszło od tego, co jest dla Ciebie zwykłe. Rozważ spokojniejszy dzień."
   },
   "stress": {
     "empty": "Dziś nie oceniono jeszcze stresu.",
@@ -315,7 +315,6 @@
   },
   "vital": {
     "skinTemp": "Temperatura skóry",
-    "below95": "Poniżej 95%",
     "within": "W zakresie {{lo}} - {{hi}}",
     "elevated": "Podwyższone, powyżej {{hi}}",
     "low": "Niskie, poniżej {{lo}}"

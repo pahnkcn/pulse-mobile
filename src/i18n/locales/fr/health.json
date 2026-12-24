@@ -179,7 +179,7 @@
   },
   "info": {
     "monitorTitle": "À propos de Health Monitor",
-    "monitorBody": "Health Monitor compare les constantes de la nuit dernière à ta plage habituelle des 30 dernières nuits. Si plusieurs changent à la fois, cela peut être un signe précoce de maladie. Pulse n’est pas un dispositif médical ; si tu ne te sens pas bien, consulte un médecin.",
+    "monitorBody": "Health Monitor compare les constantes de la nuit dernière à ta plage habituelle, apprise des nuits précédentes. Si plusieurs changent à la fois, cela peut être un signe précoce de maladie. Pulse n’est pas un dispositif médical ; si tu ne te sens pas bien, consulte un médecin.",
     "stressTitle": "À propos de Stress Monitor",
     "stressIntro": "Stress Monitor montre toutes les quelques minutes à quel point ton corps travaille quand tu es assis sans bouger, de 0 à 100. Il compare ta fréquence cardiaque à ta fréquence habituelle au repos en journée et, la nuit, ta HRV à son niveau habituel.",
     "stressLow": "Faible, 0 - 29 : tu te sens peut-être calme, détendu ou somnolent.",
@@ -234,7 +234,7 @@
     "countAria": "{{inRange}} mesures sur {{total}} dans la plage",
     "metricsWithin": "Mesures dans la plage",
     "illnessTitle": "Signal de maladie possible",
-    "illnessBody": "Plusieurs constantes sont sorties ensemble de ta plage normale. Envisage une journée plus légère."
+    "illnessBody": "Plusieurs constantes se sont écartées ensemble de ce qui est habituel pour toi. Pense à une journée plus tranquille."
   },
   "stress": {
     "empty": "Aucun stress calculé pour l’instant aujourd’hui.",
@@ -314,7 +314,6 @@
   },
   "vital": {
     "skinTemp": "Température cutanée",
-    "below95": "Sous 95%",
     "within": "Entre {{lo}} et {{hi}}",
     "elevated": "Élevé, au-dessus de {{hi}}",
     "low": "Bas, sous {{lo}}"

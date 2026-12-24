@@ -67,10 +67,11 @@
     "flaggedTitle_one": "{{count}} sinal vital fora da sua faixa normal",
     "flaggedTitle_many": "{{count}} de sinais vitais fora da sua faixa normal",
     "flaggedTitle_other": "{{count}} sinais vitais fora da sua faixa normal",
-    "illnessBody": "Vários sinais vitais saíram juntos da sua faixa normal. Considere um dia mais leve.",
+    "illnessBody": "Vários sinais vitais se afastaram juntos do que é habitual para você. Considere um dia mais leve.",
     "flaggedBody_one": "{{names}} está fora da sua faixa habitual. Pode ser um sinal precoce de doença ou de esforço intenso.",
     "flaggedBody_many": "{{names}} estão fora da sua faixa habitual. Pode ser um sinal precoce de doença ou de esforço intenso.",
     "flaggedBody_other": "{{names}} estão fora da sua faixa habitual. Pode ser um sinal precoce de doença ou de esforço intenso.",
+    "flaggedSlight": "{{names}} está um pouco fora da sua faixa normal. Isolado, isso é comum.",
     "someVitals": "Alguns sinais vitais",
     "namesAnd": "{{rest}} e {{last}}"
   },

@@ -287,7 +287,7 @@
     "s0R3Term": "Temperatura de la piel",
     "s0R3Detail": "Anoche frente a tu referencia de temperatura de la piel, en grados.",
     "s1Title": "Cómo se pondera",
-    "s1P0": "Para cada signo vital, tu rango normal es el promedio de tus últimas 30 noches, incluida anoche, ± una desviación estándar. Un valor dentro de él está dentro del rango; por debajo o por encima es bajo o elevado.",
+    "s1P0": "Para cada signo vital, tu rango normal es su referencia de las noches anteriores, ± dos desviaciones estándar: la misma referencia que usa Recovery. El rango de la HRV es una proporción, porque la HRV varía en proporción a su tamaño. Un valor dentro de él está dentro del rango; por debajo o por encima es bajo o elevado. Una HRV alta nunca se marca.",
     "s1P1": "La señal de enfermedad compara la frecuencia cardíaca en reposo, la HRV, la temperatura de la piel y la frecuencia respiratoria con tus 30 noches anteriores. Un signo vital se activa a 2 desviaciones estándar en la dirección de malestar y suma 22 puntos por cada desviación extra, hasta 40. Con al menos 2 signos vitales activados, 25 puntos es leve y 50 es alto. Si registraste alcohol, sauna o viaje el día anterior, Pulse lo toma como la causa probable.",
     "s2Title": "Qué significan los rangos",
     "s2R0Term": "Dentro del rango",
@@ -297,7 +297,7 @@
     "s2R2Term": "Señal de enfermedad",
     "s2R2Detail": "Varios signos vitales se movieron juntos, un patrón que suele verse al inicio de una enfermedad.",
     "s3Title": "Límites",
-    "s3P0": "Un rango de una desviación estándar es estrecho a propósito: cerca de un tercio de las noches normales queda fuera, así que un solo signo vital marcado es común. La señal de enfermedad se mantiene en silencio hasta que 14 de tus últimas 30 noches tengan frecuencia cardíaca en reposo o HRV. Un signo vital marcado es un aviso para prestar atención, no un diagnóstico."
+    "s3P0": "Un rango aparece tras 7 noches y es preliminar hasta las 14. Cerca de una de cada veinte noches normales queda fuera de un rango concreto, así que un solo signo vital marcado es común; Pulse solo te avisa cuando dos están fuera de rango a la vez o uno está muy lejos. La señal de enfermedad se mantiene en silencio hasta que 14 de tus últimas 30 noches tengan frecuencia cardíaca en reposo o HRV. Un signo vital marcado es un aviso para prestar atención, no un diagnóstico."
   },
   "fitness": {
     "name": "Nivel de condición física",

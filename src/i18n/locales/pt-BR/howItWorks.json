@@ -287,7 +287,7 @@
     "s0R3Term": "Temperatura da pele",
     "s0R3Detail": "A noite passada em relação à sua referência de temperatura da pele, em graus.",
     "s1Title": "Como é ponderado",
-    "s1P0": "Para cada sinal vital, sua faixa normal é a média das suas últimas 30 noites, a noite passada incluída, ± um desvio-padrão. Um valor dentro dela está na faixa; abaixo ou acima dela é baixo ou elevado.",
+    "s1P0": "Para cada sinal vital, sua faixa normal é a referência dele nas noites anteriores, ± dois desvios-padrão: a mesma referência que o Recovery usa. A faixa da HRV é uma proporção, porque a HRV varia em proporção ao seu tamanho. Um valor dentro dela está na faixa; abaixo ou acima dela é baixo ou elevado. Uma HRV alta nunca é sinalizada.",
     "s1P1": "O sinal de doença compara frequência cardíaca em repouso, HRV, temperatura da pele e frequência respiratória com as 30 noites anteriores. Um sinal vital dispara com 2 desvios-padrão na direção de mal-estar e soma 22 pontos por desvio extra, até 40. Com pelo menos 2 sinais vitais disparando, 25 pontos é leve e 50 é alto. Se você registrou álcool, sauna ou viagem no dia anterior, o Pulse assume isso como a causa provável.",
     "s2Title": "O que significam as faixas",
     "s2R0Term": "Dentro da faixa",
@@ -297,7 +297,7 @@
     "s2R2Term": "Sinal de doença",
     "s2R2Detail": "Vários sinais vitais se moveram juntos, um padrão visto com frequência no início de uma doença.",
     "s3Title": "Limites",
-    "s3P0": "Uma faixa de um desvio-padrão é estreita de propósito: cerca de um terço das noites comuns cai fora dela, então um sinal vital fora da faixa isolado é comum. O sinal de doença só aparece quando 14 das suas últimas 30 noites têm frequência cardíaca em repouso ou HRV. Um sinal vital fora da faixa é um aviso para observar, não um diagnóstico."
+    "s3P0": "Uma faixa aparece após 7 noites e é provisória até 14. Cerca de uma em cada vinte noites comuns cai fora de uma dada faixa, então um sinal vital fora da faixa isolado é comum; o Pulse só avisa quando dois estão fora ao mesmo tempo ou um está muito longe. O sinal de doença só aparece quando 14 das suas últimas 30 noites têm frequência cardíaca em repouso ou HRV. Um sinal vital fora da faixa é um aviso para observar, não um diagnóstico."
   },
   "fitness": {
     "name": "Nível de condicionamento",

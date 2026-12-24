@@ -68,11 +68,12 @@
     "flaggedTitle_few": "{{count}} parametry życiowe poza Twoją normą",
     "flaggedTitle_many": "{{count}} parametrów życiowych poza Twoją normą",
     "flaggedTitle_other": "{{count}} parametru życiowego poza Twoją normą",
-    "illnessBody": "Kilka parametrów życiowych jednocześnie oddaliło się od Twojej normy. Rozważ spokojniejszy dzień.",
+    "illnessBody": "Kilka parametrów życiowych jednocześnie odeszło od tego, co jest dla Ciebie zwykłe. Rozważ spokojniejszy dzień.",
     "flaggedBody_one": "{{names}} jest poza Twoim zwykłym zakresem. To może być wczesny znak choroby lub dużego obciążenia.",
     "flaggedBody_few": "{{names}} są poza Twoim zwykłym zakresem. To może być wczesny znak choroby lub dużego obciążenia.",
     "flaggedBody_many": "{{names}} są poza Twoim zwykłym zakresem. To może być wczesny znak choroby lub dużego obciążenia.",
     "flaggedBody_other": "{{names}} są poza Twoim zwykłym zakresem. To może być wczesny znak choroby lub dużego obciążenia.",
+    "flaggedSlight": "{{names}} jest nieco poza Twoją normą. Samo w sobie to częste.",
     "someVitals": "Niektóre parametry życiowe",
     "namesAnd": "{{rest}} i {{last}}"
   },

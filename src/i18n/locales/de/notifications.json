@@ -18,7 +18,7 @@
   },
   "monitor": {
     "illnessTitle": "Dein Körper kämpft vielleicht gegen etwas",
-    "illnessBody": "Mehrere Vitalwerte haben sich gleichzeitig von deinem Normalbereich entfernt, ein Muster, das oft vor einem Krankheitsgefühl auftritt. Überlege, es heute ruhiger anzugehen.",
+    "illnessBody": "Mehrere Vitalwerte haben sich gemeinsam von dem verschoben, was für dich üblich ist, ein Muster, das oft vor einem Krankheitsgefühl auftritt. Überlege, es heute ruhiger anzugehen.",
     "title_one": "{{count}} Vitalwert außerhalb deines Normalbereichs",
     "title_other": "{{count}} Vitalwerte außerhalb deines Normalbereichs",
     "body_one": "{{names}} liegt außerhalb deines üblichen Bereichs. Das kann ein frühes Zeichen für eine Krankheit oder hohe Belastung sein.",

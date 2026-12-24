@@ -173,7 +173,7 @@
     "body": "Odczyty zsynchronizowane z Twojej aplikacji zdrowotnej. Dzień bez odczytu pokazuje ostatni wcześniejszy.",
     "nutrition": "Dzienna suma Twoich zapisów z aplikacji zdrowotnej plus to, co zapisujesz w Dzienniku Pulse. Posiłek zapisany i w Pulse, i we Fitbit liczy się raz.",
     "vitals": "Dzienna wartość z Twojej aplikacji zdrowotnej, z opaski lub podłączonego urządzenia. Pulse zaznacza Twój zwykły zakres z ostatnich 90 dni.",
-    "monitor": "Zacieniowane: Twój zwykły zakres.",
+    "monitor": "Zacieniowane: Twój zakres z Health Monitor.",
     "monitorUnavailable": "Z Health Connect. Dla tego dnia zakres Health Monitor jest niedostępny."
   },
   "stat": {

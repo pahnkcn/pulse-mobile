@@ -55,7 +55,7 @@
     "stress": "Quanto o seu corpo está se esforçando, de 0 a 100, a partir da frequência cardíaca em relação à sua faixa normal e do HRV à noite. Treinos ficam de fora.",
     "hoursOfSleep": "Tempo dormindo na sua sessão principal de sono, sem os períodos acordado.",
     "stressMonitor": "Quanto o seu corpo está se esforçando, de 0 a 100, a partir da frequência cardíaca em relação aos seus últimos 30 dias e do HRV à noite. Treinos ficam de fora.",
-    "healthMonitor": "Seus sinais vitais noturnos em relação às suas últimas 30 noites. Leituras incomuns são sinais para observar, não diagnósticos.",
+    "healthMonitor": "Seus sinais vitais noturnos em relação à faixa definida pelas suas próprias noites anteriores. Leituras incomuns são sinais para observar, não diagnósticos.",
     "healthspan": "O Pulse Age transforma oito fatores de sono, atividade e condicionamento dos 28 dias que terminam a cada domingo em anos a mais ou a menos que a sua idade.",
     "fitness": "Seu condicionamento aeróbico estimado e sua carga de treino, com base nas medições disponíveis no Health Connect.",
     "heartRate": "Batimentos por minuto registrados ao longo do dia. Lacunas significam que não havia leitura.",

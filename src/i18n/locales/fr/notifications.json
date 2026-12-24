@@ -20,7 +20,7 @@
   },
   "monitor": {
     "illnessTitle": "Ton corps lutte peut-être contre quelque chose",
-    "illnessBody": "Plusieurs constantes se sont écartées ensemble de ta plage habituelle, un schéma qui précède souvent un coup de fatigue. Pense à une journée plus tranquille.",
+    "illnessBody": "Plusieurs constantes se sont écartées ensemble de ce qui est habituel pour toi, un schéma qui précède souvent un coup de fatigue. Pense à une journée plus tranquille.",
     "title_one": "{{count}} constante hors de ta plage habituelle",
     "title_many": "{{count}} de constantes hors de ta plage habituelle",
     "title_other": "{{count}} constantes hors de ta plage habituelle",

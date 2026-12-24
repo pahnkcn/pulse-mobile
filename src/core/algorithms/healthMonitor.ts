@@ -34,6 +34,10 @@ export interface VitalReading {
   rangeSource?: "google" | "pulse";
   /** no_data when the value or a usable baseline is missing. */
   status: VitalStatus;
+  /** Pulse engine (core/engine/monitor.ts): the value's distance from its baseline, in σ. */
+  z?: number | null;
+  /** Pulse engine: the range comes from under two weeks of nights, or from a stale baseline. */
+  provisional?: boolean;
 }
 
 export interface HealthMonitorResult {

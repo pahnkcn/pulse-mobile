@@ -173,7 +173,7 @@
     "body": "Aus deiner Health-App synchronisierte Werte. Ein Tag ohne Wert zeigt den letzten davor.",
     "nutrition": "Die Tagessumme deiner Einträge in deiner Health-App, plus das, was du im Journal von Pulse erfasst. Eine Mahlzeit, die in Pulse und Fitbit erfasst wurde, zählt einmal.",
     "vitals": "Der Tageswert deiner Health-App, von deinem Band oder einem verbundenen Gerät. Pulse schattiert deinen üblichen Bereich aus den letzten 90 Tagen.",
-    "monitor": "Schattiert: dein üblicher Bereich.",
+    "monitor": "Schattiert: dein Bereich aus Health Monitor.",
     "monitorUnavailable": "Aus Health Connect. Für diesen Tag ist kein Health Monitor-Bereich verfügbar."
   },
   "stat": {

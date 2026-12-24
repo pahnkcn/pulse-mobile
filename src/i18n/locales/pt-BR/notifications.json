@@ -26,7 +26,7 @@
   },
   "monitor": {
     "illnessTitle": "Seu corpo pode estar combatendo algo",
-    "illnessBody": "Vários sinais vitais saíram da sua faixa normal ao mesmo tempo, um padrão que costuma vir antes de você se sentir mal. Considere um dia mais leve.",
+    "illnessBody": "Vários sinais vitais se afastaram juntos do que é habitual para você, um padrão que costuma vir antes de você se sentir mal. Considere um dia mais leve.",
     "title_one": "{{count}} sinal vital fora da sua faixa normal",
     "title_many": "{{count}} de sinais vitais fora da sua faixa normal",
     "title_other": "{{count}} sinais vitais fora da sua faixa normal",
