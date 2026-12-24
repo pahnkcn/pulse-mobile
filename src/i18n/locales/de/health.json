@@ -178,7 +178,7 @@
   },
   "info": {
     "monitorTitle": "Über Health Monitor",
-    "monitorBody": "Health Monitor vergleicht die Vitalwerte der letzten Nacht mit deinem üblichen Bereich aus den letzten 30 Nächten. Ändern sich mehrere zugleich, kann das ein frühes Zeichen einer Krankheit sein. Pulse ist kein Medizinprodukt; wenn du dich unwohl fühlst, sprich mit einer Ärztin oder einem Arzt.",
+    "monitorBody": "Health Monitor vergleicht die Vitalwerte der letzten Nacht mit deinem üblichen Bereich, gelernt aus den Nächten davor. Ändern sich mehrere zugleich, kann das ein frühes Zeichen einer Krankheit sein. Pulse ist kein Medizinprodukt; wenn du dich unwohl fühlst, sprich mit einer Ärztin oder einem Arzt.",
     "stressTitle": "Über Stress Monitor",
     "stressIntro": "Stress Monitor zeigt alle paar Minuten, wie stark dein Körper arbeitet, während du still sitzt, von 0 bis 100. Er vergleicht deine Herzfrequenz mit deiner üblichen in Ruhe am Tag und nachts deine HRV mit ihrem üblichen Niveau.",
     "stressLow": "Niedrig, 0 - 29: Du fühlst dich vielleicht ruhig, entspannt oder müde.",
@@ -233,7 +233,7 @@
     "countAria": "{{inRange}} von {{total}} Werten im Bereich",
     "metricsWithin": "Werte im Bereich",
     "illnessTitle": "Mögliches Krankheitssignal",
-    "illnessBody": "Mehrere Vitalwerte haben gemeinsam deinen normalen Bereich verlassen. Plane einen leichteren Tag."
+    "illnessBody": "Mehrere Vitalwerte haben sich gemeinsam von dem verschoben, was für dich üblich ist. Überlege dir einen ruhigeren Tag."
   },
   "stress": {
     "empty": "Heute noch kein Stress bewertet.",
@@ -313,7 +313,6 @@
   },
   "vital": {
     "skinTemp": "Hauttemperatur",
-    "below95": "Unter 95%",
     "within": "Innerhalb von {{lo}} - {{hi}}",
     "elevated": "Erhöht, über {{hi}}",
     "low": "Niedrig, unter {{lo}}"

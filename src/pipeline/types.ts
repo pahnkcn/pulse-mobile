@@ -136,8 +136,12 @@ import type { HrRecovery } from "@/core/engine/strain";
  * is an average day and cardio needs 14 worn days; a short strength session no longer adds years. Pace of Aging is this
  * week's factors against their own mean over the last 26 weeks, in place of Pulse Age over age. Until there is a Pulse Age
  * the row says which factors are ready and how many days were worn, and is worked out again every day.
+ * 47: Health Monitor judges each vital by the baseline Recovery keeps for it over the nights before, ± 2 σ
+ * (src/core/engine/monitor.ts, docs/adr/0009), HRV's as a ratio, in place of ±1 SD of the last 30 nights with this one among
+ * them, which three ordinary nights in four broke. A vital has a range from 7 nights, provisional until 14, and keeps its
+ * distance from the baseline in σ (`z`).
  */
-export const SCORING_VERSION = 46;
+export const SCORING_VERSION = 47;
 
 export type PipelineOptions = {
   timeZone: string;

@@ -5,11 +5,13 @@ import { paceBand } from "@/lib/bands";
 import { formatValue } from "@/lib/format";
 import { inUnits, quantity, shownValue } from "@/lib/units";
 import { metricLabel } from "@/lib/metricLabels";
+import { reasonCopy } from "@/lib/reasons";
 import { fitnessLevel } from "@/core/algorithms/fitnessLevel";
 import type { HealthspanContribution } from "@/core/algorithms/healthspan";
 import { MIN_WORN_DAYS, PACE_MIN_WEEKS, PULSE_AGE_FACTORS } from "@/core/engine/pulseAge";
 import { minuteMeanHr } from "@/core/algorithms/stress";
 import { LOAD_BANDS, type LoadStatus } from "@/core/engine/load";
+import { MONITOR_BASELINE, nightsToRange } from "@/core/engine/monitor";
 import { addDays, daysBetween, fractionalYears, localMidnight } from "@/lib/time";
 import { clock, DAY, dayLabel, formatDay, weekOf } from "./_lib";
 import {
@@ -25,6 +27,7 @@ import {
   ms,
   nightReason,
   none,
+  noRangeYet,
   ok,
   type QueryCtx,
   stressBy,
@@ -53,7 +56,6 @@ import type {
   MonitorVM,
   StressVM,
   Vital,
-  VitalKey,
 } from "./types";
 import { metricsWithLoggedBody } from "@/data/body";
 import type { CardioLoadRow } from "@/pipeline/types";
@@ -89,8 +91,8 @@ export async function getHealthHub(ctx: QueryCtx): Promise<HealthHubVM> {
     day: today,
     healthspan: hs.value ? ok({ pulseAge: hs.value.pulseAge, deltaYears: hs.value.deltaYears, pace: hs.value.pace, paceDelta: prevPace == null || hs.value.pace == null ? null : hs.value.pace - prevPace }, hs.provisional) : none(hs.reason ?? "no_data", hs.nightsLeft),
     monitor: monitor.count.value
-      ? ok({ vitals: monitor.vitals.map((v) => ({ key: v.key, short: v.short, status: v.status })), inRange: monitor.count.value.inRange, total: VITALS.length })
-      : none(monitor.count.reason ?? "no_data"),
+      ? ok({ vitals: monitor.vitals.map((v) => ({ key: v.key, short: v.short, status: v.status, read: v.metric.value !== null })), inRange: monitor.count.value.inRange, total: monitor.count.value.total }, monitor.count.provisional)
+      : none(monitor.count.reason ?? "no_data", monitor.count.nightsLeft),
     stress:
       st && st.lowMin + st.mediumMin + st.highMin > 0
         ? ok(
@@ -369,7 +371,7 @@ function healthspanInsight(pace: number | null, deltaYears: number, cs: Healthsp
 
 // ── Health Monitor ──────────────────────────────────────────────────────────
 
-const VITALS: { key: VitalKey; short: string; unit: string; signed?: boolean; pick: (r: DayRow) => number | null | undefined }[] = [
+const VITALS: { key: keyof typeof MONITOR_BASELINE; short: string; unit: string; signed?: boolean; pick: (r: DayRow) => number | null | undefined }[] = [
   { key: "resp", short: "Resp", unit: "rpm", pick: (r) => r.metrics?.respBpm },
   // The engine's night values, the ones Health Monitor's band and Recovery use (the daily ones before a scored night).
   { key: "restingHr", short: "RHR", unit: "bpm", pick: (r) => r.rhr },
@@ -409,8 +411,7 @@ export async function getMonitor(day: string, ctx: QueryCtx, preloaded?: Map<str
       // Ranges always show one decimal, so a whole-number reading never looks equal to its bound.
       const lo = num(range.low, 1, v.signed);
       const hi = num(range.high, 1, v.signed);
-      if (v.key === "spo2" && status === "low" && value < 95) chip = { tone: "warning", text: i18n.t("health:vital.below95") };
-      else if (status === "in_range") chip = { tone: "optimal", text: i18n.t("health:vital.within", { lo, hi: v.key === "spo2" ? "100" : hi }) };
+      if (status === "in_range") chip = { tone: "optimal", text: i18n.t("health:vital.within", { lo, hi }) };
       else if (status === "high") chip = { tone: "warning", text: i18n.t("health:vital.elevated", { hi }) };
       else if (status === "low") chip = { tone: "warning", text: i18n.t("health:vital.low", { lo }) };
     }
@@ -425,9 +426,10 @@ export async function getMonitor(day: string, ctx: QueryCtx, preloaded?: Map<str
       range,
       status,
       chip,
+      ...(reading && finite(value) && !range && { caption: reasonCopy("calibrating", nightsToRange(row?.recovery?.baselines[MONITOR_BASELINE[v.key]] ?? null)).long }),
       trend: {
         points: trendPoints(rows, day, q.pick, 30),
-        baseline: range && v.key !== "spo2" ? { mean: (range.low + range.high) / 2, sd: (range.high - range.low) / 2 } : null,
+        baseline: range ? { mean: (range.low + range.high) / 2, sd: (range.high - range.low) / 2 } : null,
       },
     };
   });
@@ -489,7 +491,11 @@ export async function getMonitor(day: string, ctx: QueryCtx, preloaded?: Map<str
   else if (hm.reason !== null) count = none(nightReason(hm.reason, isToday));
   else {
     const raised = illnessRaised(hm);
-    count = ok({ inRange: hm.inRange, total: VITALS.length, outOfRange: hm.flagged, status: raised ? "illness" : hm.flagged ? "out" : "within" });
+    // Vitals without a range yet (their first week) are not "out of range".
+    const judged = hm.vitals.filter((v) => v.status !== "no_data");
+    count = judged.length
+      ? ok({ inRange: hm.inRange, total: judged.length, outOfRange: hm.flagged, status: raised ? "illness" : hm.flagged ? "out" : "within" }, judged.some((v) => v.provisional))
+      : noRangeYet(hm.vitals, row?.recovery);
   }
   return {
     day,

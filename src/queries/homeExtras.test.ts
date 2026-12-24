@@ -53,6 +53,17 @@ describe("My Dashboard", () => {
     expect((await getTrendView("lean_mass", YESTERDAY, "m", 0, ctx)).direction).toBe(GOOD_DIRECTION.lean_mass);
   });
 
+  it("reads a night vital against the baseline Recovery and Health Monitor judge it by, and names it", async () => {
+    const { baselines } = (await loadDays(ctx, YESTERDAY, YESTERDAY)).get(YESTERDAY)!.recovery!;
+    for (const key of ["hrv", "rhr", "resp"] as const) expect(await row(YESTERDAY, key), key).toMatchObject({ average: baselines[key]!.mean, sd: baselines[key]!.sd, averageLabel: "usual" });
+    expect(await row(YESTERDAY, "sleep")).not.toHaveProperty("averageLabel");
+    // Before the baseline has a week of nights, the days before are all there is.
+    const day3 = addDays(TODAY, -176);
+    expect((await row(day3, "hrv")).average).toBeGreaterThan(0);
+    expect(await row(day3, "hrv")).not.toHaveProperty("averageLabel");
+    expect(await row(day3, "hrv")).not.toHaveProperty("sd");
+  });
+
   it("sets a week's minutes against whole weeks that share no day with it", async () => {
     const rows = await loadDays(ctx, addDays(YESTERDAY, -60), YESTERDAY);
     // The demo leaves the band off on some days: a week is worth the mean of its worn days × 7.

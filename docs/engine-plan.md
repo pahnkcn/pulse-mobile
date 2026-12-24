@@ -66,8 +66,8 @@ path, and Energy Bank on that Stress.
 
 The study lists 18 behaviours that look like bugs or quirks (`pulse-gaps.md` § Decisions for the user). The owner
 chose to fix them. Each fix needs a test that fails on the source behaviour. Fix 19 is Pulse's own correction after users
-compared Sleep Needed with WHOOP (issue #71). Fixes 20 to 22 are Pulse's own too (`docs/adr/0006`, `docs/adr/0007`,
-`docs/adr/0008`).
+compared Sleep Needed with WHOOP (issue #71). Fixes 20 to 23 are Pulse's own too (`docs/adr/0006`, `docs/adr/0007`,
+`docs/adr/0008`, `docs/adr/0009`).
 
 | # | Source behaviour | The Pulse engine |
 |---|---|---|
@@ -93,6 +93,7 @@ compared Sleep Needed with WHOOP (issue #71). Fixes 20 to 22 are Pulse's own too
 | 20 | Cardio Load starts both averages at zero, counts a day the band was off as rest and compares about four days with about three weeks; Target Strain's base folds an unworn day as 0 | One Training Load over 7 and 42 days, each average taken over the measured days only, and the ratio averaged over a week (`src/core/engine/load.ts`). Target Strain's base weighs the worn days of the last 14 (`docs/adr/0006-one-training-load-from-observed-days.md`) |
 | 21 | Stress ranks every waking minute outside a workout, so walking reads as stress, and the day's average takes in sleep. Energy Bank jumps from charging to draining at a stress of 20 | The Stress on screen reads sitting-still minutes only, ranked among those of the last 30 days, and the day's average is waking time only. Energy Bank keeps the study's Stress, but its rate runs in a straight line between 10 and 30 (`docs/adr/0007-stress-reads-sitting-still-minutes.md`) |
 | 22 | Pulse Age's reference tables step at every decade, so a birthday moves it by up to 2.4 years. Pace of Aging is Pulse Age divided by age. Days off the wrist count as no cardio, and a first short strength session adds years | Table values stand at the middle of their age band with straight lines between them. Pace of Aging is 1.0x plus this week's years against their own mean over the last 26 weeks. Weekly minutes come from the worn days (14 needed for cardio), and strength never adds years (`docs/adr/0008-pulse-age-without-birthday-jumps.md`) |
+| 23 | A vital is normal within ±1 SD of the last 30 nights, tonight among them, so three ordinary nights in four have one out of range | Within 2 σ of the baseline Recovery keeps for the vital, from the nights before (HRV's as a ratio, and only a low one is flagged). A range starts after 7 nights and is provisional until 14; a notification needs two vitals out, or one past 3 σ (`docs/adr/0009-health-monitor-judges-by-recoverys-baselines.md`) |
 
 ## Phases
 
@@ -238,6 +239,11 @@ interval (delta ± t85 · SE) in place of halo's bootstrap.
 
 Done 2026-12-05 (SCORING_VERSION 36, issue #112): HRV is one-sided, like SpO2 was. A night above the band is in range;
 only a low night is flagged, since high HRV against baseline reads as good recovery.
+
+Done 2026-12-24 (SCORING_VERSION 47): Health Monitor's range leaves the study (fix 23,
+`docs/adr/0009-health-monitor-judges-by-recoverys-baselines.md`): 2 σ either side of Recovery's own baseline
+(`src/core/engine/monitor.ts`), from the nights before. On the demo seed the nights with a vital out of range go from 118 of
+178 to 8. The illness signal still compares with the 30 nights before, as halo does.
 
 What screens still show from halo's code, with no counterpart in the reference study, kept as Pulse's own extras on
 the engine's inputs (they read the engine's Recovery, Sleep Score and strain where they read a score):

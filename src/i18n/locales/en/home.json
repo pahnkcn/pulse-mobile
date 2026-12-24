@@ -66,9 +66,10 @@
     "illnessTitle": "Possible illness signal",
     "flaggedTitle_one": "{{count}} vital outside your normal range",
     "flaggedTitle_other": "{{count}} vitals outside your normal range",
-    "illnessBody": "Several vitals moved off your normal range together. Consider an easier day.",
+    "illnessBody": "Several vitals shifted together from what is usual for you. Consider an easier day.",
     "flaggedBody_one": "{{names}} is outside your usual range. This can be an early sign of illness or heavy strain.",
     "flaggedBody_other": "{{names}} are outside your usual range. This can be an early sign of illness or heavy strain.",
+    "flaggedSlight": "{{names}} is a little outside your normal range. On its own that is common.",
     "someVitals": "Some vitals",
     "namesAnd": "{{rest}} and {{last}}"
   },

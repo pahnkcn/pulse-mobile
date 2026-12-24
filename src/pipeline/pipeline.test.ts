@@ -215,7 +215,8 @@ describe("parity with the web app", () => {
     // nothing else. Version 44's value was "426c4053c80e0fb3".
     // 46: Pulse Age without birthday jumps and a Pace of Aging that is a pace (docs/adr/0008); only healthspan moved. Version
     // 45's value was "9696bffbe9606c85".
-    "daily_scores.scoring_version": "008da66c3d7b77fd",
+    // 47: Health Monitor judges by Recovery's baselines (docs/adr/0009); only its own column moved. Version 46's value was "008da66c3d7b77fd".
+    "daily_scores.scoring_version": "3d53966185b24cf2",
     // Version 15: Activity Strain is the session's Banister TRIMP plus its muscular load through 5.05 · ln(1 + 0.09 · T)
     // (a seeded 45-minute strength session goes from 8.2 to 9.9 on 0–21), each activity stores its `cardioTrimp` and
     // `muscularTrimp`, and its zone seconds count Zone 1 from 40 % of the reserve. Version 14's value was "cb2d75373aaf4d20".
@@ -327,7 +328,10 @@ describe("parity with the web app", () => {
     // 36: HRV is one-sided, a night above the band is in range (issue #112). Version 35's value was "c17d856a2509354f".
     // Version 40: skin temperature's normal band no longer folds readings of 34 °C (its widest 34.3 → 0.5 °C). Version 39's value was "ac896bfe8ebe427f".
     // Version 41: only `stale` moved, one day whose skin-temperature baseline had no night for over 14 days. Version 40's value was "05e14a73eb8e6e14".
-    "daily_scores.health_monitor": "5f44594395bacf37",
+    // Version 47: each vital within 2 σ of Recovery's baseline for it, from the nights before (was ±1 SD of 30 nights, this one
+    // included): over the 178 nights with a result, the ones with a vital out of range go from 118 to 8 and the first week has no
+    // range (docs/adr/0009). The illness signal did not move. Version 46's value was "5f44594395bacf37".
+    "daily_scores.health_monitor": "0bdd4ad95e7cd495",
     // Mobile rebuilds Pulse Age on WHOOP's Healthspan method (src/core/algorithms/healthspan.ts): 6.0 years per ln HR
     // (WHOOP's 10 × an overlap factor of 0.6) with no 9/n rescaling (a missing term counts 0), WHOOP's references and
     // curves (sleep from 7 h, Arem and Ahmadi zone curves, strength flat after 40 min, lean mass as body fat %), zone time
@@ -593,8 +597,8 @@ describe("numbers checked by hand", () => {
     // Version 29: Recovery's resting HR is the day's (dayRestingHr), Fitbit's daily value, the one every screen shows.
     expect(col(d, "recovery").inputs.rhr).toBe(m.rhrBpm);
     expect(col(d, "strain")).toMatchObject({ restingHr: m.rhrBpm, restingHrSource: "daily" });
-    // Skin temperature: nightly − Health Connect's baseline (fix 10). Health Monitor (version 24): each vital's normal band
-    // is ±1 SD of the last 30 nights, this one included, and the status follows it.
+    // Skin temperature: nightly − Health Connect's baseline (fix 10). Health Monitor (version 47): each vital's range
+    // is 2 σ either side of Recovery's baseline, from the nights before, and the status follows it.
     expect(col(d, "recovery").inputs.skinTempDev).toBeCloseTo(Math.round((m.nightlyTempC! - m.tempBaselineC!) * 100) / 100, 9);
     const hm: HealthMonitorRow = col(d, "health_monitor");
     if (hm.reason !== null) throw new Error("no health monitor");

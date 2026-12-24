@@ -5,7 +5,7 @@
 import { i18n } from "@/i18n/config";
 import { metricLabel } from "@/lib/metricLabels";
 import { clockTick } from "@/lib/format";
-import { mean, oneKind, windowsOf } from "@/lib/trend";
+import { changeNoise, mean, oneKind, windowsOf } from "@/lib/trend";
 import { quantity } from "@/lib/units";
 import { addDays, localMidnight } from "@/lib/time";
 import { NO_CUSTOM, resolveTargets } from "@/nutrition/targets";
@@ -44,6 +44,7 @@ import {
   priorStats,
   type QueryCtx,
   todayOf,
+  usualOf,
   vitalReason,
 } from "./common";
 import { recentEntries } from "./log";
@@ -148,7 +149,8 @@ function defOf(key: DetailKey) {
 
 export type Point = { day: string; value: number | null; provisional?: boolean; estimated?: boolean; parts?: Record<string, number> | null };
 export type Extreme = { day: string; value: number } | null;
-export type RangeStats = { average: number | null; prior: number | null; high: Extreme; low: Extreme; total: number | null; withData: number; days: number };
+/** `noise`: the gap between `average` and `prior` that means nothing (changeNoise); null with too few days to tell. */
+export type RangeStats = { average: number | null; prior: number | null; noise: number | null; high: Extreme; low: Extreme; total: number | null; withData: number; days: number };
 export type Hour = { t: number; label: string; value: number | null };
 
 export type Section =
@@ -246,7 +248,7 @@ export async function getMetricDetail(key: DetailKey, day: string, ctx: QueryCtx
   const lows = m.pair && points(low);
   // Against the 30 days before the one shown.
   const at = valueDay ? days.indexOf(valueDay) : 0;
-  const usual = (ps: Point[]) => meanSd(oneKind(ps.slice(Math.max(0, at - 30), at)).map((p) => p.value));
+  const usual = (ps: Point[]) => usualOf(oneKind(ps.slice(Math.max(0, at - 30), at)).map((p) => p.value));
   const prior = usual(all);
 
   const shown: Point[] = days.slice(-SPAN).map((d) => {
@@ -266,7 +268,7 @@ export async function getMetricDetail(key: DetailKey, day: string, ctx: QueryCtx
   const rangesOf = (ps: Point[], total: boolean) => Object.fromEntries(RANGES.map((r) => [r, rangeStats(ps, RANGE_DAYS[r], total)])) as Record<TrendRange, RangeStats>;
   const out = m.baseline ? outliers(all.slice(-90)) : null;
   const monitor = monitorVital(key, rows.get(day));
-  const baseline = monitor ? monitor.baseline : out && { mean: out.mean, sd: out.sd };
+  const baseline = monitor ? monitor.baseline : m.baseline && prior.mean !== null && prior.sd !== undefined ? { mean: prior.mean, sd: prior.sd } : null;
   const source = monitor
     ? i18n.t(monitor.baseline ? "trends:metricSource.monitor" : "trends:metricSource.monitorUnavailable")
     : i18n.t(`trends:metricSource.${m.group}`);
@@ -351,11 +353,13 @@ const withValue = (ps: Point[]) => ps.flatMap((p) => (p.value === null ? [] : [{
 export function rangeStats(points: Point[], n: number, total: boolean): RangeStats {
   const { now, before } = windowsOf(points, n);
   const have = withValue(now);
+  const priorHave = withValue(before);
   const sum = have.reduce((a, x) => a + x.value, 0);
   const pick = (better: (a: number, b: number) => boolean) => have.reduce<Extreme>((best, x) => (!best || better(x.value, best.value) ? x : best), null);
   return {
     average: have.length ? sum / have.length : null,
-    prior: mean(before.map((p) => p.value)),
+    prior: mean(priorHave.map((p) => p.value)),
+    noise: changeNoise(oneKind(points).map((p) => p.value), have.length, priorHave.length),
     high: pick((a, b) => a > b),
     low: pick((a, b) => a < b),
     total: total && have.length ? sum : null,

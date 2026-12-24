@@ -101,7 +101,8 @@
   "keyStat": {
     "vsAvg": "{{diff}} vs avg",
     "yourRange": "Your range",
-    "avg30": "30-day avg"
+    "avg30": "30-day avg",
+    "usual": "usual"
   },
   "live": {
     "reconnectingAria": "Reconnecting to the band",
@@ -423,7 +424,7 @@
       "within": "within"
     },
     "noData": "No {{label}} data {{period}}.",
-    "typical": "Your average {{label}} during this 7-day period was {{where}} your usual range ({{lo}} - {{hi}}).",
+    "typical": "Your average {{label}} during this 7-day period was {{where}} what your weeks usually average ({{lo}} - {{hi}}).",
     "weeklyWeek": "During this 7-day period, your total {{label}} ({{value}}) was {{cmp}} your previous 7-day total of {{prior}}.",
     "weeklyWeekNoPrior": "During this 7-day period, your total {{label}} was {{value}}.",
     "weekly": "Your average weekly {{label}} {{period}} ({{value}}) was {{cmp}} your {{priorName}} of {{prior}}.",

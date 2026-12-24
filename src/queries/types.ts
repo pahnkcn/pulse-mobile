@@ -33,8 +33,9 @@ export type KeyStat = {
   label: string;
   metric: Metric<number>;
   unit?: string;
-  /** Mean over the 30 days before the selected day (or the comparison period). */
+  /** Mean over the 30 days before the selected day (or the comparison period); `averageLabel` names it when it is another. */
   average: number | null;
+  averageLabel?: string;
   sd?: number;
   direction: GoodDirection | "none";
   status?: SleepStatus;
@@ -136,7 +137,9 @@ export type HomeVM = {
     /** The one reason line under the dials: Recovery's, else Sleep's, else Strain's. */
     reason: { reason: ReasonCode; nightsLeft?: number } | null;
   };
-  monitorAlert: { kind: "flagged" | "illness"; count: number; names: string[] } | null;
+  /** `slight`: one vital a little out of range, which is common. */
+  monitorAlert: { kind: "slight" | "flagged" | "illness"; count: number; names: string[] } | null;
+  /** Of the vitals that have a range; `calibrating` while none has. */
   monitor: Metric<{ inRange: number; total: number; flagged: number }>;
   stress: Metric<{ value: number; level: StressLevel; at: number | null; dayAverage: boolean }>;
   /** Mobile: `detected` are workouts stage 1 found from raised heart rate with none recorded; shown dashed, never scored. */
@@ -354,7 +357,7 @@ export type Vital = {
   trend: Trend;
   /** Formatted custom display for dual-scalar vitals e.g. "120/80" for BP */
   customValue?: string;
-  /** A short note under the chip, e.g. that BP's category rests on one reading. */
+  /** A short note under the chip, e.g. that BP's category rests on one reading, or the nights until the vital has a range. */
   caption?: string;
   /** Optional paired vital payload for blood pressure */
   bp?: {
@@ -368,7 +371,8 @@ export type HealthHubVM = {
   day: string;
   /** `paceDelta`: this week's Pace of Aging minus last week's; null without both. `pace` is null before 8 weeks with a Pulse Age. */
   healthspan: Metric<{ pulseAge: number; deltaYears: number; pace: number | null; paceDelta: number | null }>;
-  monitor: Metric<{ vitals: { key: VitalKey; short: string; status: Vital["status"] }[]; inRange: number; total: number }>;
+  /** `read`: the vital has a value, though its range may still be learned (status `no_data`). `total`: the vitals with a range. */
+  monitor: Metric<{ vitals: { key: VitalKey; short: string; status: Vital["status"]; read: boolean }[]; inRange: number; total: number }>;
   stress: Metric<{ highMin: number; typicalHighMin: number | null; /** Today’s weekday, short ("Mon"). */ weekday: string; spark: TimePoint[] }>;
   fitness: Metric<{ vo2max: number; category: string; percentile: number; acwr: number | null; acwrTone: ChipTone | null }>;
   /** The newest band reading (epoch ms), today or not. */

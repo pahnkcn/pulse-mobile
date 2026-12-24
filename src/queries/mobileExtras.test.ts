@@ -24,12 +24,16 @@ beforeAll(async () => {
 }, 120_000);
 
 describe("getRecoveryExtras", () => {
-  it("gives the four rows against the prior 30 days, each opening its Trend View, and chips from the day before", async () => {
+  it("gives the four rows against your usual, each opening its Trend View, and chips from the day before", async () => {
     const day = addDays(TODAY, -1);
     const { summary, behaviors } = await getRecoveryExtras(day, ctx);
     expect(summary.map((k) => k.key)).toEqual(["hrv", "rhr", "resp", "sleep"]);
     for (const k of summary) expect(k.href).toBe(`/trend/${k.key}`);
-    expect(summary[0].average).toBeGreaterThan(0);
+    // The night vitals against the baselines Recovery scored them by, named so; Sleep Performance against its 30 days.
+    const { baselines } = (await store.scoresIn({ from: day, to: day }))[0].recovery!;
+    for (const [i, key] of (["hrv", "rhr", "resp"] as const).entries()) expect(summary[i], key).toMatchObject({ average: baselines[key]!.mean, averageLabel: "usual" });
+    expect(summary[3].average).toBeGreaterThan(0);
+    expect(summary[3]).not.toHaveProperty("averageLabel");
     for (const c of behaviors) expect(["up", "down", "neutral"]).toContain(c.effect);
   });
 });

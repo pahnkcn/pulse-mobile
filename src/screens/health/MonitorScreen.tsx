@@ -11,7 +11,7 @@ import { CircleAlert } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { i18n } from "@/i18n/config";
 import { metricLabel } from "@/lib/metricLabels";
-import { reasonCopy } from "@/lib/reasons";
+import { reasonCopy, TAG_COPY } from "@/lib/reasons";
 import { dayHref, metricHref } from "@/lib/url";
 import { InfoButton } from "@/ui/shells/InfoButton";
 import { getHeartRate, getMonitor } from "@/queries/health";
@@ -87,25 +87,28 @@ function Measurements({ rows, at }: { rows: MonitorVM["measurements"]; at: (href
   );
 }
 
-/** "4/5 metrics within range" over last night's tiles; without a count, only why. */
+/** "4/4 metrics within range" over last night's tiles, and whether the ranges are still settling; without a count, only why. */
 function Count({ count }: { count: MonitorVM["count"] }) {
   const { t } = useTranslation("health");
   const v = count.value;
-  if (!v) return <Text className="text-[15px] leading-[22px] text-foreground-secondary">{reasonCopy(count.reason).long}</Text>;
+  if (!v) return <Text className="text-[15px] leading-[22px] text-foreground-secondary">{reasonCopy(count.reason, count.nightsLeft).long}</Text>;
   const chip = CHIP[v.status];
   return (
-    <View className="flex-row items-center gap-3">
-      {/* One sentence for a screen reader; the parts are hidden from it. */}
-      <View accessible accessibilityLabel={t("monitor.countAria", { inRange: v.inRange, total: v.total })} className="min-w-0 flex-1 flex-row items-baseline gap-2">
-        <Text accessibilityElementsHidden className="font-numeric text-2xl font-bold leading-7 tabular-nums">
-          {v.inRange}
-          <Text className="text-base text-foreground-secondary">/{v.total}</Text>
-        </Text>
-        <Text accessibilityElementsHidden numberOfLines={1} className="shrink text-xs font-bold uppercase leading-4 tracking-[0.1em] text-foreground-secondary">
-          {t("monitor.metricsWithin")}
-        </Text>
+    <View className="gap-1">
+      <View className="flex-row items-center gap-3">
+        {/* One sentence for a screen reader; the parts are hidden from it. */}
+        <View accessible accessibilityLabel={t("monitor.countAria", { inRange: v.inRange, total: v.total })} className="min-w-0 flex-1 flex-row items-baseline gap-2">
+          <Text accessibilityElementsHidden className="font-numeric text-2xl font-bold leading-7 tabular-nums">
+            {v.inRange}
+            <Text className="text-base text-foreground-secondary">/{v.total}</Text>
+          </Text>
+          <Text accessibilityElementsHidden numberOfLines={1} className="shrink text-xs font-bold uppercase leading-4 tracking-[0.1em] text-foreground-secondary">
+            {t("monitor.metricsWithin")}
+          </Text>
+        </View>
+        <StatusChip tone={chip.tone}>{t(chip.key)}</StatusChip>
       </View>
-      <StatusChip tone={chip.tone}>{t(chip.key)}</StatusChip>
+      {count.provisional && <Text className="text-[13px] leading-[18px] text-muted-foreground">{TAG_COPY.provisional.explain}</Text>}
     </View>
   );
 }

@@ -10,6 +10,7 @@ import { PACE_MIN_WEEKS, PACE_NOISE } from "@/core/engine/pulseAge";
 import { type ChipTone, paceBand } from "@/lib/bands";
 import { formatValue, hmm } from "@/lib/format";
 import { metricLabel } from "@/lib/metricLabels";
+import { reasonCopy } from "@/lib/reasons";
 import { getBloodPressureSummary } from "@/queries/bloodPressure";
 import { loadDays, loadSeries, type QueryCtx, todayOf } from "@/queries/common";
 import { getHealthHub } from "@/queries/health";
@@ -118,12 +119,12 @@ function AgeBlock({ m }: { m: HealthHubVM["healthspan"] }) {
   );
 }
 
-/** The five vitals against last night's range; blood pressure only once a reading exists (MonitorScreen's rule). */
+/** The vitals against last night's ranges, or the nights until the first range; blood pressure only once a reading exists (MonitorScreen's rule). */
 function Monitor({ m, hasBp }: { m: HealthHubVM["monitor"]; hasBp: boolean }) {
   const { t } = useTranslation("health");
   const order = hasBp ? VITAL_ORDER : VITAL_ORDER.filter((k) => k !== "bp");
   return (
-    <MetricState metric={m} skeleton={skeleton} renderReason={() => <Text className={EMPTY}>{t("hub.noReadingsLastNight")}</Text>}>
+    <MetricState metric={m} skeleton={skeleton} renderReason={(reason, { nightsLeft }) => <Text className={EMPTY}>{reason === "calibrating" ? reasonCopy(reason, nightsLeft).long : t("hub.noReadingsLastNight")}</Text>}>
       {(v) => {
         const all = v.inRange === v.total;
         return (
@@ -131,9 +132,10 @@ function Monitor({ m, hasBp }: { m: HealthHubVM["monitor"]; hasBp: boolean }) {
             <View className="flex-row">
               {order.map((key, i) => {
                 const short = shortOf(key);
-                const status = v.vitals.find((x) => x.key === key)?.status ?? "no_data";
+                const vital = v.vitals.find((x) => x.key === key);
+                const status = vital?.status ?? "no_data";
                 const ok = status === "in_range";
-                const label = t("hub.vitalAria", { short, state: status === "no_data" ? t("hub.noReading") : ok ? t("hub.inRange") : t("hub.outRange") });
+                const label = t("hub.vitalAria", { short, state: status === "no_data" ? (vital?.read ? reasonCopy("calibrating").short : t("hub.noReading")) : ok ? t("hub.inRange") : t("hub.outRange") });
                 return (
                   <View key={key} accessible accessibilityLabel={label} className={cn("min-w-0 flex-1 items-center gap-2 px-1", i > 0 && "border-l border-border")}>
                     <Icon icon={VITAL_ICON[key]} size={24} tone="muted-foreground" strokeWidth={1.75} />

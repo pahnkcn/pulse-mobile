@@ -20,7 +20,7 @@
   },
   "monitor": {
     "illnessTitle": "Il tuo corpo potrebbe combattere qualcosa",
-    "illnessBody": "Diversi parametri vitali si sono allontanati insieme dal tuo intervallo normale, uno schema che spesso precede il malessere. Valuta una giornata più leggera.",
+    "illnessBody": "Diversi parametri vitali si sono spostati insieme da ciò che è abituale per te, uno schema che spesso precede il malessere. Valuta una giornata più leggera.",
     "title_one": "{{count}} parametro vitale fuori dal tuo intervallo normale",
     "title_many": "{{count}} di parametri vitali fuori dal tuo intervallo normale",
     "title_other": "{{count}} parametri vitali fuori dal tuo intervallo normale",

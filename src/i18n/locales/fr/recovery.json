@@ -1,8 +1,8 @@
 {
   "title": "Recovery",
   "loadError": "Impossible de charger cet écran.",
-  "legendPeriod": "moy. sur 30 jours",
-  "legendSkeleton": "Aujourd’hui vs moy. sur 30 jours",
+  "legendPeriod": "ta valeur habituelle",
+  "legendSkeleton": "Aujourd’hui vs ta valeur habituelle",
   "exploreInsights": "Voir la tendance",
   "weeklyTitle": {
     "recovery": "Recovery",

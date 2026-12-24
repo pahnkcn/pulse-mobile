@@ -10,7 +10,7 @@ import type { ReasonCode } from "@/lib/reasons";
 import { addDays } from "@/lib/time";
 import { weekWorth } from "@/lib/trend";
 import { metricHref, trendHref } from "@/lib/url";
-import { activityKind, against, type DayRow, exercisesBetween, finite, hrReason, loadDays, maybe, meanSd, priorStats, recoveryMetric, RUNNING, sleepMetric, dayStrainOf, vitalReason, vo2Of, workoutMinutes } from "./common";
+import { activityKind, against, type DayRow, exercisesBetween, finite, hrReason, loadDays, maybe, recoveryMetric, RUNNING, sleepMetric, dayStrainOf, usualFor, usualOf, vitalReason, vo2Of, workoutMinutes } from "./common";
 import type { QueryCtx } from "./ctx";
 import { getStress } from "./health";
 import { recorded, zoneSum } from "./trendView";
@@ -27,7 +27,7 @@ export async function dashboardKeys(ctx: QueryCtx, chosen: readonly string[] | n
 
 type StatSpec = Omit<KeyStat, "key" | "label" | "average" | "sd"> & {
   pick: (r: DayRow) => number | null | undefined;
-  /** What the value is usually; without it, the pick over the 30 days before. */
+  /** What the value is usually; without it, usualFor of the pick. */
   typical?: { mean: number | null; sd: number | undefined };
 };
 
@@ -56,7 +56,7 @@ const weekOf = (rows: Map<string, DayRow>, day: string, pick: StatSpec["pick"]) 
 
 /** The weeks ending 7 to 36 days before `day`, each its daily mean × 7: none shares a day with the week shown. */
 const typicalWeek = (rows: Map<string, DayRow>, day: string, pick: StatSpec["pick"]) =>
-  meanSd(Array.from({ length: 30 }, (_, k) => weekOf(rows, addDays(day, -7 - k), pick)).map((xs) => (xs.length >= 4 ? weekWorth(xs) : null)));
+  usualOf(Array.from({ length: 30 }, (_, k) => weekOf(rows, addDays(day, -7 - k), pick)).map((xs) => (xs.length >= 4 ? weekWorth(xs) : null)));
 
 function statSpecs(row: DayRow | undefined, isToday: boolean, rows: Map<string, DayRow>, strength: Map<string, number>): Record<DashboardKey, StatSpec> {
   const m = row?.metrics;
@@ -140,7 +140,7 @@ export type HomeDashboard = {
   stressChart: StressVM["chart"] | null;
 };
 
-/** My Dashboard for `day`: its rows against their prior 30 days, the editor's empty metrics and the stress tile's line. */
+/** My Dashboard for `day`: its rows against your usual, the editor's empty metrics and the stress tile's line. */
 export async function getHomeDashboard(day: string, ctx: QueryCtx, chosen: readonly string[] | null): Promise<HomeDashboard> {
   const today = ctx.today;
   const isToday = day === today;
@@ -155,7 +155,7 @@ export async function getHomeDashboard(day: string, ctx: QueryCtx, chosen: reado
   const specs = statSpecs(rows.get(day), isToday, rows, strength);
   const keyStats = keys.map((key) => {
     const { pick, typical, direction, ...s } = specs[key];
-    return { key, label: DASHBOARD_LABEL[key], ...s, ...against(direction, typical ?? priorStats(rows, day, pick), isToday && RUNNING.has(key)) } as KeyStat;
+    return { key, label: DASHBOARD_LABEL[key], ...s, ...against(direction, typical ?? usualFor(rows, day, key, pick), isToday && RUNNING.has(key)) } as KeyStat;
   });
   const days = Array.from({ length: 31 }, (_, k) => rows.get(addDays(day, -k))).filter((r): r is DayRow => !!r);
   const empty = DASHBOARD_METRICS.map((m) => m.key).filter((key) => !days.some((r) => finite(specs[key].pick(r))));

@@ -47,6 +47,18 @@ describe("Average heart rate", () => {
   });
 });
 
+describe("a range's change", () => {
+  it("has the same noise on the metric's page and in Trends, and none with nothing before it", async () => {
+    const [vm, t] = [await getMetricDetail("rhr", TODAY, ctx), await getTrends("rhr", ctx)];
+    for (const p of t.periods.filter((x) => x.range === "w" || x.range === "m")) {
+      expect(p.noise, p.range).toBeGreaterThan(0);
+      expect(vm.ranges[p.range].noise, p.range).toBeCloseTo(p.noise!, 9);
+    }
+    // The demo has no 6 months before these 6.
+    expect(vm.ranges["6m"].noise).toBeNull();
+  });
+});
+
 describe("metric links", () => {
   it("open a metric that has a screen", () => {
     const keys = TREND_METRICS.filter((m) => m.href.startsWith("/metric/")).map((m) => m.href.replace("/metric/", ""));

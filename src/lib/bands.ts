@@ -185,18 +185,20 @@ export const GOOD_DIRECTION = {
 } as const satisfies Record<string, GoodDirection>;
 
 /**
- * Tone of `value` against `average`. Inside ±1 σ is neutral (dir "flat"); outside, the metric's good
- * direction decides. Without `sd` the band is zero: any difference gets a direction and a tone.
+ * Tone of `value` against `average`. `spread` is the difference that means nothing: one SD of the days for a day's value,
+ * changeNoise (src/lib/trend.ts) for an average. Inside it the tone is neutral (dir "flat"); outside, the metric's good
+ * direction decides. With no spread known the arrow stands but the tone stays neutral.
  */
 export function deltaTone(
   direction: GoodDirection,
   value: number,
   average: number,
-  sd = 0,
+  spread?: number | null,
 ): { dir: DeltaDir; tone: Tone } {
   const diff = value - average;
-  if (Math.abs(diff) <= Math.abs(sd)) return { dir: "flat", tone: "neutral" };
-  const dir: DeltaDir = diff > 0 ? "up" : "down";
+  const dir: DeltaDir = diff > 0 ? "up" : diff < 0 ? "down" : "flat";
+  if (spread == null) return { dir, tone: "neutral" };
+  if (Math.abs(diff) <= Math.abs(spread)) return { dir: "flat", tone: "neutral" };
   if (direction === "neutral") return { dir, tone: "neutral" };
   if (direction === "toward_zero") return { dir, tone: Math.abs(value) < Math.abs(average) ? "good" : "bad" };
   return { dir, tone: (direction === "up") === (dir === "up") ? "good" : "bad" };

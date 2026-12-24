@@ -177,9 +177,9 @@ export function insightOf(drivers: ChargeDriver[]): string {
   return i18n.t("recovery:insight.steady");
 }
 
-/** Mean and SD of Sleep Performance over the 60 days before `row`; null without two nights. */
+/** Mean and SD of Sleep Performance over the 60 days before `row`; null without a week of nights (usualOf). */
 function sleepBase(row: DayRow | undefined, rows: Map<string, DayRow> | undefined): { mean: number; sd: number } | null {
   if (!row || !rows) return null;
   const s = priorStats(rows, row.day, (r) => r.sleep?.performance, 60);
-  return s.mean != null && s.sd != null && rows.size > 1 ? { mean: s.mean, sd: s.sd } : null;
+  return s.mean !== null && s.sd !== undefined ? { mean: s.mean, sd: s.sd } : null;
 }

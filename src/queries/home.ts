@@ -3,6 +3,7 @@ import { i18n } from "@/i18n/config";
 import { inUnits, shownValue } from "@/lib/units";
 import { addDays, localMinutes } from "@/lib/time";
 import { energyBand } from "@/core/engine/energyBank";
+import { MONITOR_FAR_SIGMAS } from "@/core/engine/monitor";
 import {
   BODY_METRICS,
   DASHBOARD_DEFAULT,
@@ -35,9 +36,9 @@ import {
   none,
   nightNeedMin,
   nightReason,
+  noRangeYet,
   ok,
   planVM,
-  priorStats,
   type QueryCtx,
   recoveryMetric,
   RUNNING,
@@ -47,6 +48,7 @@ import {
   exercisesBetween,
   timelineOf,
   todayOf,
+  usualFor,
   vitalReason,
   dayStartOf,
   finite,
@@ -230,14 +232,19 @@ function monitorAlert(row: DayRow | undefined): HomeVM["monitorAlert"] {
   const flagged = hm.vitals.filter((v) => v.status === "high" || v.status === "low");
   const illness = illnessRaised(hm);
   if (!illness && !flagged.length) return null;
-  return { kind: illness ? "illness" : "flagged", count: flagged.length, names: flagged.map((v) => VITAL_LABEL[v.key]) };
+  // One vital a little out is common: the card says so in place of naming illness.
+  const slight = flagged.length === 1 && Math.abs(flagged[0].z ?? 0) < MONITOR_FAR_SIGMAS;
+  return { kind: illness ? "illness" : slight ? "slight" : "flagged", count: flagged.length, names: flagged.map((v) => VITAL_LABEL[v.key]) };
 }
 
 function monitorSummary(row: DayRow | undefined, isToday: boolean): HomeVM["monitor"] {
   const hm = row?.healthMonitor;
   if (!hm) return none(isToday ? "awaiting_sleep_sync" : "band_not_worn");
   if (hm.reason !== null) return none(nightReason(hm.reason, isToday));
-  return ok({ inRange: hm.inRange, total: hm.vitals.length, flagged: hm.flagged });
+  // Vitals without a range yet (their first week) are not counted.
+  const judged = hm.vitals.filter((v) => v.status !== "no_data");
+  if (!judged.length) return noRangeYet(hm.vitals, row?.recovery);
+  return ok({ inRange: hm.inRange, total: judged.length, flagged: hm.flagged }, judged.some((v) => v.provisional));
 }
 
 /** `series` is the day's stored energy_bank minute series (loadSeries), fetched by the caller alongside its other reads. */
@@ -324,12 +331,12 @@ function statSpecs(row: DayRow | undefined, isToday: boolean): Record<DashboardK
   return out;
 }
 
-/** The dashboard rows for `keys`, in that order, each against its mean over the 30 days before `day`. */
+/** The dashboard rows for `keys`, in that order, each against your usual (usualFor). */
 export function keyStats(rows: Map<string, DayRow>, day: string, isToday: boolean, keys: DashboardKey[]): KeyStat[] {
   const specs = statSpecs(rows.get(day), isToday);
   return keys.map((key) => {
     const { pick, direction, ...s } = specs[key];
-    return { key, label: DASHBOARD_LABEL[key], ...s, ...against(direction, priorStats(rows, day, pick), isToday && RUNNING.has(key)) };
+    return { key, label: DASHBOARD_LABEL[key], ...s, ...against(direction, usualFor(rows, day, key, pick), isToday && RUNNING.has(key)) };
   });
 }
 

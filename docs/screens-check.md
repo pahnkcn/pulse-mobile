@@ -41,8 +41,8 @@ days ending on the day shown, that day's column highlighted, each card a link (c
 - Header: the date as the title with a small "i"; the ring is large with the percentage, the band word and any tags
   (provisional, stale baseline) as on the web.
 - A notched card under the ring: Heart rate variability, Resting heart rate, Respiratory rate, Sleep performance. Each
-  row: the value, the 30-day average under it, a coloured arrow, a chevron that opens the Trend view. The strip under the
-  rows reads "Today vs. last 30 days" with the green up and orange down arrows.
+  row: the value, your usual under it, an arrow coloured only outside it, a chevron that opens the Trend view. The strip under the
+  rows reads "Today vs. your usual" with the green up and orange down arrows.
 - The insight card (one sentence naming the input that moved the score most) with "Explore your recovery insights".
 - "Behavior insights": a lightbulb card with chips (green up, orange down, grey), shown only when yesterday had behaviours.
 - With no score (no sleep yet, too few nights): the ring shows the reason, the rows show their reasons, no insight card.
@@ -202,13 +202,13 @@ Open the web app at 390 px wide, light and dark, and the app side by side.
 - Stress Monitor: "Today's high stress" value and chip beside the small stress line (line colours follow the stress levels).
 - The orb (260 px, no card around it): colour for the years younger or older, the number, "Pulse Age", the delta line. On load the particles gather in over about a second; press and hold pulls them in and swirls them; scrolling the page still works while a finger is on it. Compare how smooth it feels on a release build (see "Orb" below).
 - Pace of Aging card: the chip (Slower, Faster, No change), the ruler with Slow and Fast ends, GO TO HEALTHSPAN.
-- Health Monitor: five icons with a check, warning or `--`, and the "n/5 within range" bar.
+- Health Monitor: four icons (five once a blood pressure exists) with a check, warning or `--`, and the "n/4 within range" bar, out of the vitals that have a range. In the first week: "Calibrating: n nights left".
 - Fitness: VO2 max, category colour, percentile, Training load and its chip. Heart rate: the newest reading and "x minutes ago" (the dot pulses when it is under 5 minutes old).
 - The loading skeleton shows for a moment on a cold start and matches the final layout.
 
 ### Health Monitor (`/health/monitor`)
 - The heart rate hero (WHOOP's layout): label, heart, bpm, "BPM", "Zone n" with five segments, the recent line on the right. Today with the band live: it beats, the Live pill, RMSSD, Stop. Today without it: "n minutes ago" and Go live. A past day: its average, "Day average", no zone.
-- The "n/5 metrics within range" row with its chip at the top of Last night; the date switcher steps days; the illness alert (red ring) appears only when the web shows it.
+- The "n/4 metrics within range" row with its chip at the top of Last night; the date switcher steps days; the illness alert (red ring) appears only when the web shows it.
 - Five vital tiles (two per row, the last across both) with the sparkline and the range chip; each opens its metric screen on the same day.
 - Heart rhythm: with no readings, the one quiet row; with readings, the latest ECG card, earlier rows, the irregular rhythm count and the disclaimer. A reading opens the ECG sheet (bottom sheet: value, chip, date, explanation, disclaimer).
 - After the tiles: the day's heart rate chart (scrub) and Time in zones with its note; neither on a day without a reading.

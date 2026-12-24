@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "./url";
 import { setLocale } from "./locale";
-import { bandCounts, monthSegments, parseOffset, periodLabel, periodWindow, relativeChange, verdict, weeklyTotals, weekWorth, windowDays } from "./trend";
+import { bandCounts, changeNoise, monthSegments, parseOffset, periodLabel, periodWindow, relativeChange, verdict, weeklyTotals, weekWorth, wholeMonths, windowDays } from "./trend";
 
 const days = (from: string, values: (number | null)[]) => values.map((value, i) => ({ day: addDays(from, i), value }));
 const fmt = (v: number) => String(Math.round(v));
@@ -58,8 +58,8 @@ describe("monthSegments", () => {
   it("averages each month and compares it with the month before", () => {
     const pts = [...days("2026-02-27", [10, 10]), ...days("2026-03-01", [12, null, 12])];
     expect(monthSegments(pts)).toEqual([
-      { month: "2026-02", from: "2026-02-27", to: "2026-02-28", value: 10, change: null },
-      { month: "2026-03", from: "2026-03-01", to: "2026-03-03", value: 12, change: 20 },
+      { month: "2026-02", from: "2026-02-27", to: "2026-02-28", value: 10, change: null, real: false },
+      { month: "2026-03", from: "2026-03-01", to: "2026-03-03", value: 12, change: 20, real: false },
     ]);
   });
   it("turns weekly metrics into a weekly total per month", () => {
@@ -69,6 +69,65 @@ describe("monthSegments", () => {
     expect(monthSegments(days("2026-03-01", [40, null, 40, 40, null, 40, 40]), "weekly")[0].value).toBe(280);
     expect(weekWorth([40, null, 40, 40, null, 40, 40])).toBe(280);
     expect(weekWorth([null, null])).toBeNull();
+  });
+  it("calls a change real only past the days' own ups and downs", () => {
+    const month = (from: string, base: number) => days(from, Array.from({ length: 28 }, (_, i) => base + (i % 2 ? 2 : -2)));
+    const real = (march: number) => monthSegments([...month("2026-02-01", 50), ...month("2026-03-01", march)]).map((s) => s.real);
+    expect(real(50.5)).toEqual([false, false]);
+    expect(real(56)).toEqual([false, true]);
+  });
+  it("gives the first whole month no change, real or not", () => {
+    const pts = [...days("2026-01-20", Array(12).fill(40)), ...days("2026-02-01", Array(28).fill(60)), ...days("2026-03-01", Array(31).fill(60))];
+    expect(monthSegments(pts).map((s) => s.real)).toEqual([false, true, false]);
+    expect(wholeMonths(monthSegments(pts)).map(({ change, real }) => ({ change, real }))).toEqual([{ change: null, real: false }, { change: 0, real: false }]);
+  });
+});
+
+describe("changeNoise", () => {
+  // Mulberry32 through Box–Muller: the same days every run. `alike` is how much a day takes after the one before.
+  const noisy = (seed: number, n: number, alike = 0) => {
+    let s = seed;
+    const u = () => {
+      s = (s + 0x6d2b79f5) | 0;
+      let t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    const out: number[] = [];
+    let x = 0;
+    for (let i = 0; i < n; i++) {
+      x = alike * x + Math.sqrt(1 - alike ** 2) * Math.sqrt(-2 * Math.log(1 - u())) * Math.cos(2 * Math.PI * u());
+      out.push(50 + 5 * x);
+    }
+    return out;
+  };
+  const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  /** The share of steady people whose last `n` days read as a change from the `n` before. */
+  const falseAlarms = (n: number, alike: number, shift = 0) => {
+    let hits = 0;
+    for (let p = 0; p < 1000; p++) {
+      const xs = noisy(p, 90, alike).map((v, i) => (i >= 90 - n ? v + shift : v));
+      if (Math.abs(avg(xs.slice(-n)) - avg(xs.slice(-2 * n, -n))) > changeNoise(xs, n)!) hits++;
+    }
+    return hits / 1000;
+  };
+  it("lets about one steady week in ten through, also when days take after each other", () => {
+    for (const alike of [0, 0.3, 0.6]) {
+      expect(falseAlarms(7, alike), `week ${alike}`).toBeLessThan(0.13);
+      expect(falseAlarms(30, alike), `month ${alike}`).toBeLessThan(0.13);
+    }
+  });
+  it("sees a real change of one SD over a month", () => {
+    expect(falseAlarms(30, 0.3, 5)).toBeGreaterThan(0.75);
+  });
+  it("sees no change in a value that never moved, whatever its averages round to", () => {
+    // VO2 max can stand still for weeks, and the means of 7 and of 28 such days still differ in the last binary digit.
+    for (let v = 30; v < 60; v += 0.1) expect(Math.abs(avg(Array(7).fill(v)) - avg(Array(28).fill(v))), `${v}`).toBeLessThanOrEqual(changeNoise(Array(67).fill(v), 7, 28)!);
+  });
+  it("says nothing with under two weeks of days, and skips gaps", () => {
+    expect(changeNoise(noisy(1, 13), 7)).toBeNull();
+    expect(changeNoise([...noisy(1, 20), null, null, ...noisy(2, 20)], 7)).toBeGreaterThan(0);
+    expect(changeNoise(noisy(1, 30), 7, 0)).toBeNull();
   });
 });
 
@@ -94,7 +153,7 @@ describe("verdict", () => {
   });
   it("uses the typical range on the week when one is given", () => {
     expect(verdict({ ...base, label: "RHR", now: 60, prior: 59, typical: [58, 62] })).toBe(
-      "Your average RHR during this 7-day period was within your usual range (58 - 62).",
+      "Your average RHR during this 7-day period was within what your weeks usually average (58 - 62).",
     );
   });
   it("words weekly totals", () => {

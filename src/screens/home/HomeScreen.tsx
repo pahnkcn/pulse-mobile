@@ -9,6 +9,7 @@ import { isDashboardKey } from "@/lib/dashboard";
 import { dashboardChoice } from "@/actions/dashboard";
 import { homeLayout } from "@/actions/homeLayout";
 import type { HomeLayout, HomeModule } from "@/lib/homeLayout";
+import { reasonCopy } from "@/lib/reasons";
 import type { QueryCtx } from "@/queries/ctx";
 import { addDays } from "@/lib/time";
 import { clock, DAY, formatDay, formatValue, rangeLabel } from "@/lib/format";
@@ -383,7 +384,7 @@ function MonitorAlert({ alert, href }: { alert: NonNullable<HomeVM["monitorAlert
         <Text className="text-base font-semibold leading-[22px]">{illness ? t("alert.illnessTitle") : t("alert.flaggedTitle", { count: alert.count })}</Text>
         <View className="gap-2">
           <Text className="text-[15px] leading-[22px] text-foreground-secondary">
-            {illness ? t("alert.illnessBody") : t("alert.flaggedBody", { names, count: alert.names.length })}
+            {illness ? t("alert.illnessBody") : alert.kind === "slight" ? t("alert.flaggedSlight", { names }) : t("alert.flaggedBody", { names, count: alert.names.length })}
           </Text>
           <Press activeOpacity={0.7} accessibilityRole="link" onPress={() => go(href)} hitSlop={{ left: 8, right: 8, top: 14, bottom: 14 }} className="flex-row items-center gap-0.5 self-start">
             <Text className="text-xs font-bold uppercase leading-4 tracking-[0.1em]">{t("monitor.view")}</Text>
@@ -441,9 +442,9 @@ function MonitorCard({ vm, href }: { vm: HomePageVM; href: string }) {
   const m = vm.monitor;
   return (
     <SectionShell variant="card" title={t("monitor.title")} info={false} href={href} fill>
-      {m.value === null || m.value.inRange + m.value.flagged === 0 ? (
-        // No vital judged yet (no readings, or every baseline still calibrating): never "Within range".
-        <EmptyLine text={t("monitor.noReadings")} />
+      {m.value === null ? (
+        // No vital judged yet: no readings, or no range to judge them by in the first week.
+        <EmptyLine text={m.reason === "calibrating" ? reasonCopy(m.reason, m.nightsLeft).long : t("monitor.noReadings")} />
       ) : m.value.flagged === 0 ? (
         <MonitorLine chip={<Icon icon={Check} size={16} tone="optimal-text" strokeWidth={2.5} />} chipClass="bg-optimal/15" top={t("monitor.withinRange")} topClass="text-optimal-text" bottom={t("monitor.ofMetrics", { n: m.value.inRange, total: m.value.total })} />
       ) : (

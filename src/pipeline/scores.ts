@@ -11,7 +11,7 @@ import { creditedSleepMin, hypnogramMetrics, ledger, minNeedNights, personalized
 import { toStrainScale } from "@/core/scoring/strain";
 import { foldDaytimeBaseline } from "@/core/scoring/stressBase";
 import { fitnessEstimate as fitnessEstimateOf, type FitnessEstimateDay, fitnessLevel } from "@/core/algorithms/fitnessLevel";
-import { healthMonitor, healthMonitorConfig, type HealthMonitorDay, type VitalKey } from "@/core/algorithms/healthMonitor";
+import { healthMonitor, type HealthMonitorDay } from "@/core/algorithms/healthMonitor";
 import { HEALTHSPAN_STRENGTH_TYPES, healthspan, type HealthspanDay } from "@/core/algorithms/healthspan";
 import type { OutcomeDay } from "@/core/algorithms/journalImpact";
 import type { ReportDay } from "@/core/algorithms/reports";
@@ -522,24 +522,8 @@ export function scoreHealthMonitor(f: Fold, d: Day, inputs: Inputs, rec: Recover
           sauna: inputs.tagOn(yesterday, "sauna"),
           travelPhaseJump: inputs.tagOn(yesterday, "travel"),
           alreadyUnwell: inputs.tagOn(yesterday, "illness"),
-        }, googleRanges(d)),
+        }),
       };
-}
-
-/**
- * Google's ranges for last night: resting HR and HRV from its personal-range roll-ups, skin temperature as
- * ± 2 of its 30-night SD around the baseline (the deviation's zero). A vital without one keeps Pulse's.
- */
-function googleRanges(d: Day): Partial<Record<VitalKey, { low: number; high: number }>> {
-  const m = d.dm;
-  const out: Partial<Record<VitalKey, { low: number; high: number }>> = {};
-  if (m?.rhrRangeLow != null && m.rhrRangeHigh != null) out.restingHr = { low: m.rhrRangeLow, high: m.rhrRangeHigh };
-  if (m?.hrvRangeLow != null && m.hrvRangeHigh != null) out.hrv = { low: m.hrvRangeLow, high: m.hrvRangeHigh };
-  if (m?.tempBaselineC != null && m.tempSdC != null && m.tempSdC > 0) {
-    const half = healthMonitorConfig.rangeSigmas * m.tempSdC;
-    out.skinTempDev = { low: -half, high: half };
-  }
-  return out;
 }
 
 // ── Healthspan ───────────────────────────────────────────────────────────────

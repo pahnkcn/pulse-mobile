@@ -24,7 +24,7 @@ export function RangeStatsCard({ ranges, format, unit, direction, total, range, 
   return (
     <SectionShell variant="card" {...cardOf(r.infoId, name ? `${r.label} · ${name}` : r.label)}>
       <Divided>
-        <KeyStatRow {...row} label={t("rangeStats.dailyAverage")} caption={r.vsPrior} metric={metric(s.average)} average={s.prior} averageLabel={r.prior} direction={direction} />
+        <KeyStatRow {...row} label={t("rangeStats.dailyAverage")} caption={r.vsPrior} metric={metric(s.average)} average={s.prior} averageLabel={r.prior} sd={s.noise ?? undefined} direction={direction} />
         {total && <KeyStatRow {...row} label={t("rangeStats.total")} metric={metric(s.total)} direction="none" />}
         <KeyStatRow {...row} label={t("rangeStats.highest")} caption={s.high ? formatDay(s.high.day, DAY.short) : undefined} metric={metric(s.high?.value ?? null)} direction="none" />
         <KeyStatRow {...row} label={t("rangeStats.lowest")} caption={s.low ? formatDay(s.low.day, DAY.short) : undefined} metric={metric(s.low?.value ?? null)} direction="none" />

@@ -55,7 +55,7 @@
     "stress": "How hard your body is working, from 0 to 100, from heart rate against your usual range and HRV at night. Workouts are left out.",
     "hoursOfSleep": "Time asleep during your main sleep session, excluding awake periods.",
     "stressMonitor": "How hard your body is working, from 0 to 100, from heart rate against your last 30 days and HRV at night. Workouts are left out.",
-    "healthMonitor": "Your nightly vital signs against your last 30 nights. Unusual readings are signals to watch, not diagnoses.",
+    "healthMonitor": "Your nightly vital signs against the range your own earlier nights set. Unusual readings are signals to watch, not diagnoses.",
     "healthspan": "Pulse Age turns eight sleep, activity and fitness factors from the 28 days ending each Sunday into years older or younger than your age.",
     "fitness": "Your estimated aerobic fitness and training load, based on the measurements available from Health Connect.",
     "heartRate": "Heartbeats per minute recorded throughout the day. Gaps mean no reading was available.",

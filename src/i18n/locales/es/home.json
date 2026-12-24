@@ -67,10 +67,11 @@
     "flaggedTitle_one": "{{count}} signo vital fuera de tu rango normal",
     "flaggedTitle_many": "{{count}} de signos vitales fuera de tu rango normal",
     "flaggedTitle_other": "{{count}} signos vitales fuera de tu rango normal",
-    "illnessBody": "Varios signos vitales se alejaron juntos de tu rango normal. Considera un día más tranquilo.",
+    "illnessBody": "Varios signos vitales se desviaron juntos de lo habitual en ti. Considera un día más tranquilo.",
     "flaggedBody_one": "{{names}} está fuera de tu rango habitual. Puede ser una señal temprana de enfermedad o de mucho esfuerzo.",
     "flaggedBody_many": "{{names}} están fuera de tu rango habitual. Puede ser una señal temprana de enfermedad o de mucho esfuerzo.",
     "flaggedBody_other": "{{names}} están fuera de tu rango habitual. Puede ser una señal temprana de enfermedad o de mucho esfuerzo.",
+    "flaggedSlight": "{{names}} está un poco fuera de tu rango normal. Por sí solo, es algo común.",
     "someVitals": "Algunos signos vitales",
     "namesAnd": "{{rest}} y {{last}}"
   },

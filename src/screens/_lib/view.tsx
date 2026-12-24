@@ -70,7 +70,7 @@ export { CAPTION, LABEL } from "@/ui/metrics/primitives"
 /** The inset legend strip under a summary card (spec §7.2, §7.3, §7.5). */
 export const LEGEND = `${INSET_ROW} mt-1 mb-3 py-2 text-xs leading-4 font-medium text-foreground-secondary`
 
-/** The strip under a score's rows: the two arrows, unless the rows draw none, and "Today vs. prior 30 days" (Strain) or "last 30 days" (Recovery). */
+/** The strip under a score's rows: the two arrows, unless the rows draw none, and "Today vs. 30-day avg" (Strain) or "your usual" (Recovery). */
 export function TodayVsLegend({ period, arrows = true }: { period: string; arrows?: boolean }) {
   return (
     <View className={cn(LEGEND, "flex-row items-center gap-2")}>
@@ -163,6 +163,7 @@ export function statProps(s: KeyStat, link?: { d: string; today: string }, icons
     unit: s.unit === "min" ? undefined : s.unit,
     format: s.format ?? (s.unit ? (FORMAT_BY_UNIT[s.unit] ?? "decimal1") : "grouped"),
     average: s.average,
+    averageLabel: s.averageLabel,
     sd: s.sd,
     direction: s.direction,
     status: s.status,

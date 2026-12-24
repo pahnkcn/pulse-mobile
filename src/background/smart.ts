@@ -4,6 +4,7 @@
 // notif/ScheduledReportNotifier.kt and alarm/WindDownScheduler.kt (© 2026 NoopApp, PolyForm Noncommercial 1.0.0); the
 // copy and the inputs (strain_target, health_monitor, the reports, sleep_planner) are Pulse's own.
 import { isoWeek, type Report } from "@/core/algorithms/reports";
+import { MONITOR_FAR_SIGMAS } from "@/core/engine/monitor";
 import type { ScoreRow } from "@/data/store";
 import { i18n } from "@/i18n/config";
 import { clock, rangeLabel } from "@/lib/format";
@@ -19,11 +20,16 @@ const RANK: Record<MonitorLevel, number> = { clear: 0, flagged: 1, illness: 2 };
 
 export type MonitorState = { level: MonitorLevel; names: string[] };
 
-/** A night's Health Monitor as Home's card reads it: the illness flag, else vitals out of range, else clear; null with no result. */
+/**
+ * A night's Health Monitor as a notification reads it: the illness flag, else two vitals out of range together or one far
+ * out, else clear; null with no result. Home's card shows a single vital a little out; at one night in eight that is no
+ * news. A vital whose baseline is under two weeks old does not count.
+ */
 export function monitorState(hm: ScoreRow["health_monitor"] | undefined): MonitorState | null {
   if (!hm || hm.reason !== null) return null;
-  const out = hm.vitals.filter((v) => v.status === "high" || v.status === "low");
-  return { level: illnessRaised(hm) ? "illness" : out.length ? "flagged" : "clear", names: out.map((v) => VITAL_LABEL[v.key]) };
+  const out = hm.vitals.filter((v) => (v.status === "high" || v.status === "low") && !v.provisional);
+  const notable = out.length >= 2 || out.some((v) => Math.abs(v.z ?? 0) >= MONITOR_FAR_SIGMAS);
+  return { level: illnessRaised(hm) ? "illness" : notable ? "flagged" : "clear", names: out.map((v) => VITAL_LABEL[v.key]) };
 }
 
 /** Nights back the Health Monitor looks for the level it rose from: a night or two off the band is no new episode. */

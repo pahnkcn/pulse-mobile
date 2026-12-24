@@ -1,8 +1,8 @@
 {
   "title": "การฟื้นตัว",
   "loadError": "โหลดหน้านี้ไม่ได้",
-  "legendPeriod": "เฉลี่ย 30 วัน",
-  "legendSkeleton": "วันนี้เทียบกับเฉลี่ย 30 วัน",
+  "legendPeriod": "ระดับปกติของคุณ",
+  "legendSkeleton": "วันนี้เทียบกับระดับปกติของคุณ",
   "exploreInsights": "ดูแนวโน้ม",
   "weeklyTitle": {
     "recovery": "การฟื้นตัว",

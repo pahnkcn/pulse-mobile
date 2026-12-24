@@ -5,6 +5,7 @@ import { FEATURES } from "@/lib/features";
 import { formatDay, formatValue, type FormatKey } from "@/lib/format";
 import {
   bandCounts,
+  changeNoise,
   mean,
   monthSegments,
   wholeMonths,
@@ -22,7 +23,7 @@ import {
 } from "@/lib/trend";
 import { getLocale } from "@/lib/locale";
 import { addDays, localMinutes } from "@/lib/time";
-import { ACTIVITY_NAME, shownName, activityKind, exercisesBetween, finite, firstDay, loadDays, meanSd, todayOf, dayStrainOf, type DayRow, type ExerciseRow, type QueryCtx, vo2Of } from "./common";
+import { ACTIVITY_NAME, shownName, activityKind, exercisesBetween, finite, firstDay, loadDays, todayOf, dayStrainOf, type DayRow, type ExerciseRow, type QueryCtx, usualOf, vo2Of } from "./common";
 
 // The Trend View `/trend/[key]` (spec §11 R29): one metric over a W / M / 6M window that steps back through time,
 // against the window before it, with a verdict, a breakdown and an explainer.
@@ -56,7 +57,7 @@ type Def = {
   bands?: { title: string; round?: number; list: readonly (BreakdownBand & { detail: string })[] };
   /** Part totals ("HR Zones Breakdown"): sums each series, or the strength minutes by activity type. */
   partBreakdown?: "series" | "strength";
-  /** Shades the personal typical range (mean ± 1 σ over the 60 days to the window's end). */
+  /** Shades the usual range: mean ± 1 σ of the 30 days before the window, or of the last 30 of a 6M one. */
   typical?: boolean;
   /** Accrues through the day: today's value is drawn but left out of the average. */
   partialToday?: boolean;
@@ -353,12 +354,14 @@ export async function getTrendView(key: TrendViewKey, end: string, range: TrendV
   const today = todayOf(ctx);
   const win = periodWindow(end, range, offset, m.agg);
   const prior = periodWindow(end, range, offset + 1, m.agg);
-  // The typical range looks back 60 days from the window's end, so it may reach before the prior window.
-  const loadFrom = m.typical ? (addDays(win.to, -59) < prior.from ? addDays(win.to, -59) : prior.from) : prior.from;
+  // Your usual is the 30 days before the window; over 6 months, the window's own last 30.
+  const usualTo = range === "6m" ? win.to : addDays(win.from, -1);
+  const usualFrom = addDays(usualTo, -29);
+  const loadFrom = usualFrom < prior.from ? usualFrom : prior.from;
   const [rows, first, exs] = await Promise.all([
     loadDays(ctx, addDays(loadFrom, -1), win.to),
     firstDay(ctx),
-    m.partBreakdown === "strength" ? exercisesBetween(ctx, prior.from, win.to) : Promise.resolve([] as ExerciseRow[]),
+    m.partBreakdown === "strength" ? exercisesBetween(ctx, loadFrom, win.to) : Promise.resolve([] as ExerciseRow[]),
   ]);
   const strength: Ctx["strength"] = new Map();
   for (const e of exs) {
@@ -393,18 +396,25 @@ export async function getTrendView(key: TrendViewKey, end: string, range: TrendV
   // Today's running total is drawn, not averaged; the week's own total is so far.
   const settled = (ps: typeof cur) => (m.agg === "weekly" && range === "w" ? ps : ps.map((p) => (p.provisional ? { ...p, value: null } : p)));
 
-  const known = (ps: typeof cur) => ps.filter((p) => p.value !== null).length;
+  const counted = (ps: typeof cur) => settled(ps).filter((p) => p.value !== null).length;
   // One week shows what it recorded; an average of weeks counts the days that have a value.
   const headline = (ps: typeof cur) => (m.agg === "weekly" ? (range === "w" ? weeklyTotals(ps)[0]?.value ?? null : weekWorth(ps.map((p) => p.value))) : mean(ps.map((p) => p.value)));
   const value = headline(settled(cur));
   // Two single weeks compare only when the same number of days have a value.
-  const priorValue = m.agg === "weekly" && range === "w" && known(old) !== known(cur) ? null : headline(old);
+  const priorValue = m.agg === "weekly" && range === "w" && counted(old) !== counted(cur) ? null : headline(old);
   const change = relativeChange(value, priorValue);
-  const tone: Tone = value === null || priorValue === null || change === 0 ? "neutral" : deltaTone(m.direction, value, priorValue).tone;
+  // What the days' own ups and downs explain, judged from every day loaded: two weeks alone are too few. A weekly total is
+  // that many days' worth, and so is its noise.
+  const noise = changeNoise(span(loadFrom, win.to).map((p) => (p.provisional ? null : p.value)), counted(cur), counted(old));
+  const worth = m.agg !== "weekly" ? 1 : range === "w" ? counted(cur) : 7;
+  const tone: Tone = value === null || priorValue === null ? "neutral" : deltaTone(m.direction, value, priorValue, noise && noise * worth).tone;
 
-  const typicalStats = m.typical ? meanSd(span(addDays(win.to, -59), win.to).map((p) => p.value)) : null;
-  const typical: [number, number] | null =
-    typicalStats?.mean != null && typicalStats.sd !== undefined ? [typicalStats.mean - typicalStats.sd, typicalStats.mean + typicalStats.sd] : null;
+  const before = m.typical ? span(usualFrom, usualTo).map((p) => p.value) : [];
+  const usual = usualOf(before);
+  const typical: [number, number] | null = usual.mean !== null && usual.sd !== undefined ? [usual.mean - usual.sd, usual.mean + usual.sd] : null;
+  // A week's average moves less than a day does, so the sentence judges it by the range of a week's average.
+  const weekNoise = changeNoise(before, counted(cur), before.filter(finite).length);
+  const typicalWeek: [number, number] | null = usual.mean !== null && weekNoise !== null ? [usual.mean - weekNoise, usual.mean + weekNoise] : null;
 
   const fmt = (v: number) => `${formatValue(m.format, v)}${m.unit === "%" ? "%" : ""}`;
   const weeklyBars = m.agg === "weekly" && range !== "w";
@@ -477,7 +487,7 @@ export async function getTrendView(key: TrendViewKey, end: string, range: TrendV
     prior: priorValue,
     change,
     tone,
-    verdict: verdict({ label: m.short, range, agg: m.agg, now: value, prior: priorValue, fmt, typical }),
+    verdict: verdict({ label: m.short, range, agg: m.agg, now: value, prior: priorValue, fmt, typical: typicalWeek }),
     bars,
     segments: range === "6m" && !rangeBars ? wholeMonths(monthSegments(settled(cur), m.agg)) : null,
     typical,

@@ -55,7 +55,7 @@
     "stress": "À quel point ton corps travaille, de 0 à 100, d’après la fréquence cardiaque par rapport à ta plage habituelle et le HRV la nuit. Les séances sont exclues.",
     "hoursOfSleep": "Temps de sommeil pendant ta session principale, périodes d’éveil exclues.",
     "stressMonitor": "À quel point ton corps travaille, de 0 à 100, d’après la fréquence cardiaque par rapport à tes 30 derniers jours et le HRV la nuit. Les séances sont exclues.",
-    "healthMonitor": "Tes constantes de la nuit comparées à tes 30 dernières nuits. Les mesures inhabituelles sont des signaux à surveiller, pas des diagnostics.",
+    "healthMonitor": "Tes constantes de la nuit comparées à la plage que fixent tes propres nuits précédentes. Les mesures inhabituelles sont des signaux à surveiller, pas des diagnostics.",
     "healthspan": "Pulse Age transforme huit facteurs de sommeil, d’activité et de forme des 28 jours se terminant chaque dimanche en années de plus ou de moins que ton âge.",
     "fitness": "Ta forme aérobie estimée et ta charge d’entraînement, d’après les mesures disponibles dans Health Connect.",
     "heartRate": "Battements par minute enregistrés tout au long de la journée. Les trous signifient qu’aucune mesure n’était disponible.",

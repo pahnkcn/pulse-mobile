@@ -63,6 +63,8 @@ export type HistoryChartProps = {
   data: Metric<HistoryPoint[]> | null | undefined;
   /** Each range's average minus the one before. */
   deltas: Partial<Record<TrendRange, number | null>>;
+  /** The delta each range's own days explain (changeNoise): inside it the chip is neutral, as without one. */
+  noise: Partial<Record<TrendRange, number | null>>;
   /** Stack parts, bottom first (`parts` keys on each point). */
   series?: readonly { key: string; label: string }[];
   /** `series` are two lines, the first under the second (blood pressure), not a stack; the average reads "upper/lower". */
@@ -131,7 +133,7 @@ function History({ points, ...p }: HistoryChartProps & { points: HistoryPoint[] 
   }, [points, range, p.pair, p.series, p.format]);
   // A pair's change would be one line's only.
   const delta = p.pair ? null : (p.deltas[range] ?? null);
-  const tone = delta === null || delta === 0 || p.direction === "neutral" ? null : deltaTone(p.direction, delta, 0).tone;
+  const tone = delta === null || frame.average === null ? null : deltaTone(p.direction, frame.average, frame.average - delta, p.noise[range]).tone;
   const chart = p.series ? (p.pair ? "pair" : "stack") : p.level ? "line" : "bars";
   const typical: [number, number] | null = p.baseline ? [p.baseline.mean - p.baseline.sd, p.baseline.mean + p.baseline.sd] : null;
   return (

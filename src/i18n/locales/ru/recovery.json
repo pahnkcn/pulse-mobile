@@ -1,8 +1,8 @@
 {
   "title": "Recovery",
   "loadError": "Не удалось загрузить экран.",
-  "legendPeriod": "среднее за 30 дней",
-  "legendSkeleton": "Сегодня и среднее за 30 дней",
+  "legendPeriod": "твой обычный уровень",
+  "legendSkeleton": "Сегодня и твой обычный уровень",
   "exploreInsights": "Посмотреть тренд",
   "weeklyTitle": {
     "recovery": "Recovery",

@@ -55,7 +55,7 @@
     "stress": "Jak mocno pracuje Twoje ciało, od 0 do 100, na podstawie tętna względem Twojego zwykłego zakresu i HRV w nocy. Treningi są pomijane.",
     "hoursOfSleep": "Czas snu podczas Twojej głównej sesji snu, bez okresów czuwania.",
     "stressMonitor": "Jak mocno pracuje Twoje ciało, od 0 do 100, na podstawie tętna względem ostatnich 30 dni i HRV w nocy. Treningi są pomijane.",
-    "healthMonitor": "Twoje nocne parametry życiowe na tle ostatnich 30 nocy. Nietypowe odczyty to sygnały do obserwacji, nie diagnozy.",
+    "healthMonitor": "Twoje nocne parametry życiowe na tle zakresu, który wyznaczyły Twoje wcześniejsze noce. Nietypowe odczyty to sygnały do obserwacji, nie diagnozy.",
     "healthspan": "Pulse Age zamienia osiem czynników snu, aktywności i kondycji z 28 dni kończących się w każdą niedzielę na lata starsze lub młodsze od Twojego wieku.",
     "fitness": "Twoja szacowana wydolność tlenowa i Training Load, na podstawie pomiarów dostępnych w Health Connect.",
     "heartRate": "Uderzenia serca na minutę zapisane w ciągu dnia. Luki oznaczają brak odczytu.",

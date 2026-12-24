@@ -63,6 +63,27 @@ export const mean = (xs: readonly (number | null)[]) => {
   return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
 };
 
+/** Values a change's noise is judged from: two weeks at least. */
+const NOISE_MIN_DAYS = 14;
+
+/**
+ * The difference between two averages, of `n1` and `n2` days, that the days' own ups and downs explain nine times in ten;
+ * null with too few days to tell. `values` is the history they come from, oldest first. Days that follow each other are
+ * alike, which makes an average less certain than its count of days says: the lag-1 correlation widens the noise for it.
+ */
+export function changeNoise(values: readonly (number | null)[], n1: number, n2 = n1): number | null {
+  const v = values.filter((x): x is number => x !== null && Number.isFinite(x));
+  if (v.length < NOISE_MIN_DAYS || !n1 || !n2) return null;
+  const m = v.reduce((a, b) => a + b, 0) / v.length;
+  const sumSq = v.reduce((a, x) => a + (x - m) ** 2, 0);
+  // The same value every day: two averages of it differ by floating-point rounding alone.
+  if (sumSq < 1e-9) return 1e-6;
+  let cross = 0;
+  for (let i = 1; i < values.length; i++) if (values[i] !== null && values[i - 1] !== null) cross += (values[i]! - m) * (values[i - 1]! - m);
+  const r = Math.min(0.8, Math.max(0, cross / sumSq));
+  return 1.64 * Math.sqrt((sumSq / (v.length - 1)) * (1 / n1 + 1 / n2) * ((1 + r) / (1 - r)));
+}
+
 type OfAKind = { value: number | null; estimated?: boolean };
 
 /** Days as one average may take them: a wearable's blood pressure estimates (`estimated`) are blank beside a cuff's reading. */
@@ -94,7 +115,8 @@ export function weeklyTotals(points: readonly DayValue[]) {
   return out;
 }
 
-export type MonthSegment = { month: string; from: string; to: string; value: number | null; change: number | null };
+/** `change`: whole percent from the month before; `real`: more than the days' own ups and downs explain (changeNoise). */
+export type MonthSegment = { month: string; from: string; to: string; value: number | null; change: number | null; real: boolean };
 
 /**
  * The ranges a period chart reads by month: 6M and 1Y draw one level segment per calendar month over the faint daily
@@ -105,18 +127,25 @@ export const byMonth = (range: TrendRange) => range === "6m" || range === "1y";
 /** The calendar months a window covers whole: a part month at its start is left out, and the first kept has no change. */
 export function wholeMonths(segs: MonthSegment[]) {
   const out = segs[0] && !segs[0].from.endsWith("-01") ? segs.slice(1) : segs;
-  return out.map((s, i) => (i === 0 ? { ...s, change: null } : s));
+  return out.map((s, i) => (i === 0 ? { ...s, change: null, real: false } : s));
 }
 
 /** 6M: one segment per calendar month, its average (or mean weekly total) and the change from the month before. */
 export function monthSegments(points: readonly DayValue[], agg: TrendAgg = "daily"): MonthSegment[] {
   const months = new Map<string, DayValue[]>();
   for (const p of points) months.set(p.day.slice(0, 7), [...(months.get(p.day.slice(0, 7)) ?? []), p]);
+  const values = points.map((p) => p.value);
   const segs: MonthSegment[] = [];
+  let before: { n: number; value: number | null } = { n: 0, value: null };
   for (const [month, ps] of months) {
     // A month's weekly total is its daily mean times seven, so a part-month compares fairly with a whole one.
-    const value = (agg === "weekly" ? weekWorth : mean)(ps.map((p) => p.value));
-    segs.push({ month, from: ps[0].day, to: ps.at(-1)!.day, value, change: relativeChange(value, segs.at(-1)?.value ?? null) });
+    const known = ps.map((p) => p.value);
+    const value = (agg === "weekly" ? weekWorth : mean)(known);
+    const n = known.filter((v) => v !== null).length;
+    const noise = changeNoise(values, n, before.n);
+    const real = value !== null && before.value !== null && noise !== null && Math.abs(value - before.value) > noise * (agg === "weekly" ? 7 : 1);
+    segs.push({ month, from: ps[0].day, to: ps.at(-1)!.day, value, change: relativeChange(value, before.value), real });
+    before = { n, value };
   }
   return segs;
 }
@@ -136,7 +165,7 @@ export function bandCounts<B extends BreakdownBand>(values: readonly (number | n
 }
 
 /**
- * The one-sentence verdict. `typical` (the normal range) wins for vitals on W, as the reference app words RHR;
+ * The one-sentence verdict. `typical` (what a usual week averages) wins for vitals on W, as the reference app words RHR;
  * otherwise the change against the prior period decides: under 1% reads "consistent with".
  */
 export function verdict(o: {

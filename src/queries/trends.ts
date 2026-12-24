@@ -3,7 +3,7 @@
 import { i18n } from "@/i18n/config";
 import { inUnits } from "@/lib/units";
 import { addDays } from "@/lib/time";
-import { mean, windowsOf } from "@/lib/trend";
+import { changeNoise, mean, oneKind, windowsOf } from "@/lib/trend";
 import { EXTRA_METRICS, type ExtraKey, type FormatKey, GOOD_DIRECTION, type GoodDirection, metricHref, RANGE_DAYS, RANGES, type TrendRange } from "./_lib";
 import { bpHistory } from "./bloodPressure";
 import { type DayRow, finite, loadDays, none, ok, type QueryCtx, todayOf, dayStrainOf } from "./common";
@@ -133,8 +133,8 @@ export type TrendsVM = {
   metric: TrendMetricKey;
   /** 365 days ending today, oldest first; a reason when there is nothing to draw yet. */
   points: Metric<DayPoint[]>;
-  /** Per range: the average and the average of the range before it (null where a range has no values). */
-  periods: { range: TrendRange; average: Metric<number>; prior: number | null }[];
+  /** Per range: the average, the average of the range before it (null where a range has no values), and the gap between them that means nothing (changeNoise; null with too few days to tell). */
+  periods: { range: TrendRange; average: Metric<number>; prior: number | null; noise: number | null }[];
 };
 
 /** Why a metric has nothing to show yet: Recovery calibrates for its first nights, the rest just have no data. */
@@ -161,11 +161,13 @@ export async function getTrends(metric: TrendMetricKey, ctx: QueryCtx): Promise<
     all.push({ day: d, value: finite(v) ? v : null, ...((m.provisional?.(r) || partial) && { provisional: true }), ...(partial && { partial: true }), ...(bp?.estimated.has(d) && { estimated: true }) });
   }
   const settled = all.map((p) => (p.partial ? { ...p, value: null } : p));
+  const history = oneKind(settled).map((p) => p.value);
   const shown = all.slice(-SPAN);
   const periods = RANGES.map((range) => {
     const { now, before } = windowsOf(settled, RANGE_DAYS[range]);
     const avg = mean(now.map((p) => p.value));
-    return { range, average: avg === null ? none<number>("no_data") : ok(avg), prior: mean(before.map((p) => p.value)) };
+    const known = (ps: DayPoint[]) => ps.filter((p) => p.value !== null).length;
+    return { range, average: avg === null ? none<number>("no_data") : ok(avg), prior: mean(before.map((p) => p.value)), noise: changeNoise(history, known(now), known(before)) };
   });
   return {
     metric: m.key,

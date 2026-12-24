@@ -18,7 +18,7 @@
   },
   "monitor": {
     "illnessTitle": "Your body may be fighting something",
-    "illnessBody": "Several vitals moved away from your normal range together, a pattern that often comes before feeling unwell. Consider an easier day.",
+    "illnessBody": "Several vitals shifted together from what is usual for you, a pattern that often comes before feeling unwell. Consider an easier day.",
     "title_one": "{{count}} vital outside your normal range",
     "title_other": "{{count}} vitals outside your normal range",
     "body_one": "{{names}} is outside your usual range. This can be an early sign of illness or heavy strain.",

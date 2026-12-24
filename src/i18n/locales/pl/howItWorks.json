@@ -287,7 +287,7 @@
     "s0R3Term": "Temperatura skóry",
     "s0R3Detail": "Ostatnia noc na tle Twojej bazy temperatury skóry, w stopniach.",
     "s1Title": "Jak jest ważone",
-    "s1P0": "Dla każdego parametru Twoja norma to średnia z ostatnich 30 nocy, razem z ostatnią, ± jedno odchylenie standardowe. Wartość w jej obrębie jest w normie; poniżej lub powyżej jest niska lub podwyższona.",
+    "s1P0": "Dla każdego parametru Twoja norma to jego baza z poprzednich nocy, ± dwa odchylenia standardowe: ta sama baza, z której korzysta Recovery. Zakres HRV to proporcja, bo HRV waha się proporcjonalnie do swojej wielkości. Wartość w jej obrębie jest w normie; poniżej lub powyżej jest niska lub podwyższona. Wysokie HRV nigdy nie jest oznaczane.",
     "s1P1": "Sygnał choroby porównuje tętno spoczynkowe, HRV, temperaturę skóry i częstość oddechów z Twoimi 30 nocami wcześniej. Parametr się aktywuje przy 2 odchyleniach standardowych w stronę złego samopoczucia i dodaje 22 punkty za każde dodatkowe odchylenie, do 40. Przy co najmniej 2 aktywnych parametrach 25 punktów to łagodny sygnał, a 50 podwyższony. Jeśli dzień wcześniej zapisałeś alkohol, saunę lub podróż, Pulse uznaje to za prawdopodobną przyczynę.",
     "s2Title": "Co znaczą progi",
     "s2R0Term": "W normie",
@@ -297,7 +297,7 @@
     "s2R2Term": "Sygnał choroby",
     "s2R2Detail": "Kilka parametrów poruszyło się razem, wzorzec często widoczny na początku choroby.",
     "s3Title": "Ograniczenia",
-    "s3P0": "Zakres jednego odchylenia standardowego jest wąski celowo: około jedna trzecia zwykłych nocy wypada poza nim, więc pojedynczy oznaczony parametr jest częsty. Sygnał choroby milczy, dopóki 14 z ostatnich 30 nocy nie ma tętna spoczynkowego lub HRV. Oznaczony parametr to sygnał do zauważenia, nie diagnoza."
+    "s3P0": "Zakres pojawia się po 7 nocach i jest wstępny do 14. Mniej więcej jedna zwykła noc na dwadzieścia wypada poza pojedynczy zakres, więc jeden oznaczony parametr jest częsty; Pulse powiadamia Cię tylko wtedy, gdy dwa są poza zakresem jednocześnie albo jeden jest daleko poza nim. Sygnał choroby milczy, dopóki 14 z ostatnich 30 nocy nie ma tętna spoczynkowego lub HRV. Oznaczony parametr to sygnał do zauważenia, nie diagnoza."
   },
   "fitness": {
     "name": "Poziom kondycji",

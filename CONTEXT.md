@@ -53,3 +53,13 @@ _Avoid_: resting minute, inactive minute
 **Pace of Aging**:
 This week's Pulse Age factors compared with the person's own average over the last half year. 1.0x means nothing has changed, whatever their Pulse Age; each year the factors add or take off moves it by 1.0x.
 _Avoid_: aging rate, Pulse Age ratio
+
+### Ranges
+
+**Usual range**:
+Where a person's own values fall on about two days in three: one standard deviation either side of their average. It describes a person; leaving it is ordinary.
+_Avoid_: normal range (for medical limits), typical range
+
+**Health Monitor range**:
+Where a night's vital sign is expected to fall: two standard deviations either side of the baseline Recovery keeps for it, learned from the nights before. About one ordinary night in twenty falls outside; a high heart rate variability never counts as outside.
+_Avoid_: normal range (for medical limits), typical range

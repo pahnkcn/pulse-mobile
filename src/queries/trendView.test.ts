@@ -66,10 +66,16 @@ describe("getTrendView", () => {
     expect(now.period).toMatch(/^\w{3} \d+ - \w{3} \d+, \d{2}$/);
   });
 
+  it("colours the week that was ill, and leaves an ordinary one grey", async () => {
+    // The demo's illness is 58 days before today: eight weeks back.
+    for (const key of ["recovery", "rhr", "steps"] as const) expect((await getTrendView(key, TODAY, "w", 8, ctx)).tone, key).toBe("bad");
+    expect((await getTrendView("recovery", TODAY, "w", 0, ctx)).tone).toBe("neutral");
+  });
+
   it("6M has month segments; weekly metrics total by week", async () => {
     const six = await getTrendView("recovery", dayAt(150), "6m", 0, ctx);
     expect(six.segments!.length).toBeGreaterThanOrEqual(6);
-    expect(six.segments![0].change).toBeNull();
+    expect(six.segments![0]).toMatchObject({ change: null, real: false });
     const zones = await getTrendView("zones13", dayAt(150), "m", 0, ctx);
     expect(zones.bars).toHaveLength(4);
     expect(zones.caption).toBe("Avg. weekly total");

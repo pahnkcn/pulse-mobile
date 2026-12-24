@@ -18,7 +18,8 @@ import { spanMinutes, timeline } from "@/core/engine/context";
 import { DEFAULT_SLEEP_GOAL_HOURS } from "@/core/engine/days";
 import { awakeSeconds, BLIND_S, type Drain, energyBand, energyStep, WARMUP_DAYS } from "@/core/engine/energyBank";
 import { loadDay, newLoadFold } from "@/core/engine/load";
-import { mean, popStats, roundHalfAway } from "@/core/engine/math";
+import { mean, roundHalfAway } from "@/core/engine/math";
+import { judgeVital, MONITOR_BASELINE } from "@/core/engine/monitor";
 import { PACE_WEEKS, paceOfAging, pulseAge, type PulseAgeDay, pulseAgeFactors, type PulseAgeWeek, references, WINDOW_DAYS } from "@/core/engine/pulseAge";
 import { known, recovery, type RecoveryBaselines, type RecoveryResult, zOf } from "@/core/engine/recovery";
 import {
@@ -711,30 +712,12 @@ export function engineJournalImpact(entries: JournalDay[], outcomes: OutcomeDay[
   return result.sort((a, b) => rank(b) - rank(a) || (a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : 0));
 }
 
-// ── Health Monitor (Phase 7) ────────────────────────────────────────────────
+// ── Health Monitor (docs/adr/0009) ──────────────────────────────────────────
 
-/** Nights the Health Monitor's normal band is drawn from, the night shown included. */
-export const MONITOR_WINDOW = 30;
-
-const MONITOR_FIELD = { restingHr: "rhr", hrv: "hrv", resp: "resp", spo2: "spo2", skinTempDev: "skinTempDev" } as const;
-
-/**
- * Health Monitor's vitals on the engine's rule (reference study, other-calculators.md § Vitals): normal within ±1 SD
- * (population) of the mean over the window, the night shown included; low below, high above. halo's illness signal stays.
- * HRV is one-sided: above the band is in range (issue #112).
- */
-export function engineMonitor(f: Fold, row: HealthMonitorRow): HealthMonitorRow {
+/** Health Monitor's vitals on the engine's rule (core/engine/monitor.ts), by the baselines `rec` was scored on; halo's illness signal stays. */
+export function engineMonitor(row: HealthMonitorRow, rec: RecoveryRow): HealthMonitorRow {
   if (row.reason !== null) return row;
-  const nights = f.monitorRows.slice(-MONITOR_WINDOW);
-  // No SpO2: Fitbit does not write it to Health Connect, so it is left out rather than shown empty.
-  const vitals = row.vitals.filter((v) => v.key !== "spo2").map((v) => {
-    const xs = nights.map((n) => n[MONITOR_FIELD[v.key]]).filter((x): x is number => x != null && Number.isFinite(x));
-    const s = popStats(xs);
-    const range = s && { low: roundHalfAway(s.mean - s.sd, 2), high: roundHalfAway(s.mean + s.sd, 2) };
-    const status: typeof v.status =
-      v.value == null || !s ? "no_data" : s.sd === 0 ? "in_range" : v.value < s.mean - s.sd ? "low" : v.value > s.mean + s.sd && v.key !== "hrv" ? "high" : "in_range";
-    return { ...v, range, rangeSource: "pulse" as const, status };
-  });
+  const vitals = row.vitals.flatMap(({ key, value }) => (key === "spo2" ? [] : [judgeVital(key, value, rec.baselines[MONITOR_BASELINE[key]])]));
   return {
     ...row,
     vitals,

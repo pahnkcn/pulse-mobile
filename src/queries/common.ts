@@ -1,9 +1,11 @@
 // Shared by the screen queries: the batched day loader over the Store and the Metric builders.
 // Ported from Pulse's src/server/queries/common.ts; every Postgres read is a Store read.
 import type { DetectedActivity } from "@/core/algorithms/autoWorkout";
+import type { VitalReading } from "@/core/algorithms/healthMonitor";
 import { STRENGTH_TYPES } from "@/core/algorithms/healthspan";
 import { spanMinutes } from "@/core/engine/context";
 import { maxHrOn } from "@/core/engine/maxHr";
+import { MONITOR_BASELINE, nightsToRange } from "@/core/engine/monitor";
 import { zonesOf as engineZones } from "@/core/engine/strain";
 import { i18n } from "@/i18n/config";
 import type { Exercise, Metrics } from "@/data/types";
@@ -199,6 +201,12 @@ export function vitalReason(row: DayRow | undefined, isToday: boolean, hrv = fal
   return hrv ? "no_hrv_last_night" : "no_data";
 }
 
+/** Why none of a night's readings could be judged: their ranges are still being learned, with the nights until the first one. */
+export function noRangeYet<T>(vitals: readonly VitalReading[], rec: RecoveryRow | null | undefined): Metric<T> {
+  const left = vitals.flatMap((v) => (v.value === null || v.key === "spo2" ? [] : [nightsToRange(rec?.baselines[MONITOR_BASELINE[v.key]] ?? null)]));
+  return left.length ? none("calibrating", Math.min(...left)) : none("no_data");
+}
+
 /** A value metric when finite, else the given reason. */
 export const maybe = (v: number | null | undefined, reason: ReasonCode, provisional = false, tags: MetricTag[] = []): Metric<number> =>
   finite(v) ? ok(v, provisional, tags) : none(reason);
@@ -224,8 +232,9 @@ export function meanSd(xs: (number | null | undefined)[]) {
  * A stat's average, range and arrow against the days before. A running total (`soFar`) keeps the average and has no arrow:
  * against whole days it would always read "below".
  */
-export const against = (direction: KeyStat["direction"], { mean, sd }: { mean: number | null; sd?: number }, soFar = false): Pick<KeyStat, "average" | "sd" | "direction"> => ({
+export const against = (direction: KeyStat["direction"], { mean, sd, label }: { mean: number | null; sd?: number; label?: string }, soFar = false): Pick<KeyStat, "average" | "averageLabel" | "sd" | "direction"> => ({
   average: mean,
+  ...(label && { averageLabel: label }),
   ...(sd !== undefined && { sd }),
   direction: soFar ? "none" : direction,
 });
@@ -233,14 +242,29 @@ export const against = (direction: KeyStat["direction"], { mean, sd }: { mean: n
 /** Dashboard metrics that build up through the day: today's value is so far. */
 export const RUNNING: ReadonlySet<string> = new Set(["calories", "steps", "strain", "stress", ...(EXTRA_METRICS as readonly ExtraMetric[]).filter((m) => m.partialToday).map((m) => m.key)]);
 
-/** Mean and SD over the `n` days before `day` (exclusive). */
+/** Days with a value before their spread says what is usual. */
+export const USUAL_MIN_DAYS = 7;
+
+/** Your usual: the mean of the values given, and their SD once there are a week of them (no SD, no good or bad). */
+export function usualOf(xs: (number | null | undefined)[]): { mean: number | null; sd: number | undefined } {
+  const { mean, sd } = meanSd(xs);
+  return { mean, sd: xs.filter(finite).length >= USUAL_MIN_DAYS ? sd : undefined };
+}
+
+/** Your usual over the `n` days before `day` (exclusive). */
 export function priorStats(rows: Map<string, DayRow>, day: string, pick: (r: DayRow) => number | null | undefined, n = 30) {
   const xs: (number | null | undefined)[] = [];
   for (let k = 1; k <= n; k++) {
     const r = rows.get(addDays(day, -k));
     if (r) xs.push(pick(r));
   }
-  return meanSd(xs);
+  return usualOf(xs);
+}
+
+/** A dashboard metric's usual. A night vital's is the baseline Recovery and Health Monitor judge it by, which is no 30-day average: `label` names it. */
+export function usualFor(rows: Map<string, DayRow>, day: string, key: string, pick: (r: DayRow) => number | null | undefined): { mean: number | null; sd?: number; label?: string } {
+  const b = key === "hrv" || key === "rhr" || key === "resp" ? rows.get(day)?.recovery?.baselines[key] : null;
+  return b && b.nValid >= USUAL_MIN_DAYS ? { mean: b.mean, sd: b.sd, label: i18n.t("ui:keyStat.usual") } : priorStats(rows, day, pick);
 }
 
 /** `n` days ending on `day`, oldest first. */

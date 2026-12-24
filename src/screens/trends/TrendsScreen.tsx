@@ -17,12 +17,12 @@ import { SkeletonText } from "@/ui/Skeleton";
 import { MetricPicker } from "./MetricPage";
 import { Divided, HistoryChart, HistoryChartSkeleton, LoadError, infoAs, period } from "./parts";
 
-/** The chart's points and each range's change against the one before, once per loaded view model. */
+/** The chart's points and each range's change against the one before with its noise, once per loaded view model. */
 function shape(vm: TrendsVM, m: TrendMetric) {
   // Rounded as the chip shows it, so 0.04 km reads "+0.04", not "0.00".
   const k = m.format === "decimal2" ? 100 : 10;
   const deltas = Object.fromEntries(vm.periods.map((p) => [p.range, p.average.value === null || p.prior === null ? null : Math.round((p.average.value - p.prior) * k) / k])) as Record<TrendRange, number | null>;
-  return { data: mapMetric(vm.points, (ps) => ps.map((p) => ({ date: p.day, value: p.value, provisional: p.provisional, estimated: p.estimated }))), deltas };
+  return { data: mapMetric(vm.points, (ps) => ps.map((p) => ({ date: p.day, value: p.value, provisional: p.provisional, estimated: p.estimated }))), deltas, noise: Object.fromEntries(vm.periods.map((p) => [p.range, p.noise])) as Record<TrendRange, number | null> };
 }
 
 export default function TrendsScreen() {
@@ -47,12 +47,12 @@ export default function TrendsScreen() {
           <MetricPicker current={m.key} r={r} />
           <View className="gap-3">
             <SectionShell variant="card" title={m.label} info={infoAs(m.infoTitle, m.label)} aside={<ActionLink label={t("explore")} href={chartHref({ metric: m.key, r: range as ChartRange })} />} action={{ label: t("details"), href: m.href }}>
-              <HistoryChart key={m.key} range={range} label={m.label} unit={m.unit} format={m.format} colorBy={m.colorBy} level={isLevelMetric(m.key)} direction={m.direction} data={shaped.data} deltas={shaped.deltas} />
+              <HistoryChart key={m.key} range={range} label={m.label} unit={m.unit} format={m.format} colorBy={m.colorBy} level={isLevelMetric(m.key)} direction={m.direction} data={shaped.data} deltas={shaped.deltas} noise={shaped.noise} />
             </SectionShell>
             <SectionShell variant="card" title={t("averages")} info={infoAs("Averages", t("averages"))}>
               <Divided>
                 {vm.periods.map((p) => (
-                  <KeyStatRow key={p.range} variant="row" label={period(p.range).label} caption={period(p.range).vsPrior} metric={p.average} unit={m.unit} format={m.format} average={p.prior} averageLabel={period(p.range).prior} direction={m.direction} />
+                  <KeyStatRow key={p.range} variant="row" label={period(p.range).label} caption={period(p.range).vsPrior} metric={p.average} unit={m.unit} format={m.format} average={p.prior} averageLabel={period(p.range).prior} sd={p.noise ?? undefined} direction={m.direction} />
                 ))}
               </Divided>
             </SectionShell>

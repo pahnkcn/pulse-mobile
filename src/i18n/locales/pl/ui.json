@@ -105,7 +105,8 @@
   "keyStat": {
     "vsAvg": "{{diff}} vs śr.",
     "yourRange": "Twój zakres",
-    "avg30": "Śr. 30 dni"
+    "avg30": "Śr. 30 dni",
+    "usual": "zwykły poziom"
   },
   "live": {
     "reconnectingAria": "Ponowne łączenie z opaską",
@@ -439,7 +440,7 @@
       "within": "w granicach"
     },
     "noData": "Brak danych: {{label}} {{period}}.",
-    "typical": "Twoja średnia ({{label}}) w tym 7-dniowym okresie była {{where}} typowego zakresu ({{lo}} - {{hi}}).",
+    "typical": "Twoja średnia ({{label}}) w tym 7-dniowym okresie była {{where}} zakresu Twoich zwykłych średnich tygodniowych ({{lo}} - {{hi}}).",
     "weeklyWeek": "W tym 7-dniowym okresie Twoja suma ({{label}}: {{value}}) była {{cmp}} sumy z poprzednich 7 dni, czyli {{prior}}.",
     "weeklyWeekNoPrior": "W tym 7-dniowym okresie Twoja suma ({{label}}) wyniosła {{value}}.",
     "weekly": "Twoja średnia tygodniowa ({{label}}) {{period}} ({{value}}) była {{cmp}} wartości: {{priorName}}, czyli {{prior}}.",

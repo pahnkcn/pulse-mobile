@@ -19,7 +19,6 @@ import {
   loadSeries,
   maxHrOf,
   maybe,
-  meanSd,
   minutePoints,
   ms,
   fromReason,
@@ -29,6 +28,7 @@ import {
   type QueryCtx,
   strainMetric,
   todayOf,
+  usualOf,
   dayStrainOf,
   type ExerciseRow,
   trendPoints,
@@ -70,7 +70,7 @@ export async function getStrain(day: string, ctx: QueryCtx): Promise<StrainVM> {
   const stat = (key: string, label: string, read: (d: string) => number | null, unit: string | undefined, why = reason, direction: KeyStat["direction"] = "up"): KeyStat => {
     // In the person's units (src/lib/units.ts): distance in miles, elevation in feet.
     const { pick, unit: shown } = inUnits({ unit, pick: read });
-    const prior = meanSd(Array.from({ length: 30 }, (_, k) => pick(addDays(day, -k - 1))));
+    const prior = usualOf(Array.from({ length: 30 }, (_, k) => pick(addDays(day, -k - 1))));
     return { key, label, metric: maybe(pick(day), why), ...(shown && { unit: shown }), ...against(direction, prior, isToday) };
   };
   // The source's roll-ups beside Steps: a missing one is the band left off, or a day the account has none.

@@ -1,8 +1,8 @@
 {
   "title": "Recovery",
   "loadError": "Impossibile caricare questa schermata.",
-  "legendPeriod": "media a 30 giorni",
-  "legendSkeleton": "Oggi vs. media a 30 giorni",
+  "legendPeriod": "la tua media abituale",
+  "legendSkeleton": "Oggi vs. la tua media abituale",
   "exploreInsights": "Vedi andamento",
   "weeklyTitle": {
     "recovery": "Recovery",

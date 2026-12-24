@@ -20,7 +20,7 @@
   },
   "monitor": {
     "illnessTitle": "Tu cuerpo podría estar combatiendo algo",
-    "illnessBody": "Varios signos vitales se alejaron de tu rango normal a la vez, un patrón que suele aparecer antes de sentirse mal. Considera un día más tranquilo.",
+    "illnessBody": "Varios signos vitales se desviaron juntos de lo habitual en ti, un patrón que suele aparecer antes de sentirse mal. Considera un día más tranquilo.",
     "title_one": "{{count}} signo vital fuera de tu rango normal",
     "title_many": "{{count}} de signos vitales fuera de tu rango normal",
     "title_other": "{{count}} signos vitales fuera de tu rango normal",

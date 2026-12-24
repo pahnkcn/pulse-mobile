@@ -259,7 +259,9 @@ function geometry(m: Model, chart: TrendViewChartProps["chart"], segments: Trend
     const idx = keys.flatMap((k, i) => (k >= s.from && k <= s.to ? [i] : []));
     if (s.value === null || !idx.length) return [];
     const [a, b] = [x0 + step * idx[0], x0 + step * (idx.at(-1)! + 1)];
-    return [{ month: s.month, value: s.value, change: s.change, x1: a, x2: b, mid: (a + b) / 2, cy: y(s.value), tone: s.change === null || s.change === 0 ? ("neutral" as const) : deltaTone(direction, s.change, 0).tone }];
+    // A percent of a value near zero (skin temperature against its baseline) means nothing.
+    const change = direction === "toward_zero" ? null : s.change;
+    return [{ month: s.month, value: s.value, change, x1: a, x2: b, mid: (a + b) / 2, cy: y(s.value), tone: change === null || !s.real ? ("neutral" as const) : deltaTone(direction, change, 0, 0).tone }];
   });
   return { x0, x1, y0, y1, y, xs, step, bw: barWidth(step, 0.1, MAX_BAR), floor: y(Math.max(0, m.domain[0])), draws, segs };
 }

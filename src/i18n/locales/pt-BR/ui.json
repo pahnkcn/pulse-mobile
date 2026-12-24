@@ -103,7 +103,8 @@
   "keyStat": {
     "vsAvg": "{{diff}} vs. média",
     "yourRange": "Sua faixa",
-    "avg30": "Média 30 dias"
+    "avg30": "Média 30 dias",
+    "usual": "média habitual"
   },
   "live": {
     "reconnectingAria": "Reconectando à pulseira",
@@ -431,7 +432,7 @@
       "within": "dentro de"
     },
     "noData": "Sem dados de {{label}} {{period}}.",
-    "typical": "Sua média de {{label}} neste período de 7 dias ficou {{where}} sua faixa típica ({{lo}} - {{hi}}).",
+    "typical": "Sua média de {{label}} neste período de 7 dias ficou {{where}} sua faixa habitual de médias semanais ({{lo}} - {{hi}}).",
     "weeklyWeek": "Neste período de 7 dias, seu total de {{label}} ({{value}}) ficou {{cmp}} seu total anterior de 7 dias, {{prior}}.",
     "weeklyWeekNoPrior": "Neste período de 7 dias, seu total de {{label}} foi {{value}}.",
     "weekly": "Sua média semanal de {{label}} {{period}} ({{value}}) ficou {{cmp}} sua média {{priorName}} de {{prior}}.",
