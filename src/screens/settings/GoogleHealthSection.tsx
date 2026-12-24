@@ -33,9 +33,9 @@ export function GoogleHealthSection({ now }: { now: number }) {
 
   const after = (r: Awaited<ReturnType<typeof connectGoogle>>) => {
     if (!r) return;
+    void googleFetched(r);
     if (r.ok) {
       haptic.success();
-      void googleFetched(r);
       toast.success(t("fetched", { count: r.ecg + r.irn + r.hrv }));
     } else if (r.problem !== "cancelled") {
       haptic.error();

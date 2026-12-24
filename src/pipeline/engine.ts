@@ -264,10 +264,11 @@ function drivers(
 export const engineTonight = (s: EngineSleep, strainToday: number | null): SleepNeed => sleepNeeded(s.need.goalS / 3600, strainToday, s.bankMin);
 
 /**
- * Recovery's HRV and resting HR baselines: halo's, over all Health Connect allows (HRV from 1 ms, resting HR to 300 bpm), in
- * place of 8 ms and 30 to 120 bpm. A person whose nights all fall outside would never get a baseline, and so never a Recovery.
+ * Recovery's HRV and resting HR baselines: halo's, over all their sources give (HRV from 1 ms, and up to 1,000 ms for the
+ * nights Google Health fills; resting HR to 300 bpm), in place of 8 to 250 ms and 30 to 120 bpm. A person whose nights all
+ * fall outside would never get a baseline, and so never a Recovery.
  */
-const HRV_LN_CFG: MetricCfg = { ...recoveryHRVLnCfg, minVal: 0 };
+const HRV_LN_CFG: MetricCfg = { ...recoveryHRVLnCfg, minVal: 0, maxVal: Math.log(1000) };
 const RHR_CFG: MetricCfg = { ...restingHRCfg, minVal: 1, maxVal: 300 };
 
 /** Folds day D into the engine's state, after every scorer has read it. */

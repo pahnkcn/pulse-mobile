@@ -3,15 +3,16 @@
 // Google Health app and never arrives. The value is laid over the imported row on every read and never written into it:
 // Health Connect's own value wins whenever there is one, and a re-import leaves the fill alone.
 import type { Store } from "./store";
-import type { Metrics } from "./types";
+import { emptyMetrics, type Metrics } from "./types";
 
-/** `store.allMetrics()` with Google Health's HRV on the days that have none; no day is added. */
+/** `store.allMetrics()` with Google Health's HRV on the nights that have none, sorted by day like the store's own list. */
 export async function metricsWithGoogleHrv(store: Store): Promise<Metrics[]> {
   const [metrics, nights] = await Promise.all([store.allMetrics(), store.healthRecords(undefined, "hrv")]);
   if (!nights.length) return metrics;
-  const ms = new Map(nights.map((r) => [r.day, r.data.ms]));
-  return metrics.map((m) => {
-    const fill = m.hrvMs == null ? ms.get(m.day) : undefined;
-    return typeof fill === "number" ? { ...m, hrvMs: fill } : m;
-  });
+  const byDay = new Map(metrics.map((m) => [m.day, m]));
+  for (const { day, data } of nights) {
+    const m = byDay.get(day) ?? emptyMetrics(day);
+    if (m.hrvMs == null && typeof data.ms === "number") byDay.set(day, { ...m, hrvMs: data.ms });
+  }
+  return [...byDay.values()].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
 }

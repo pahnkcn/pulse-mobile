@@ -84,6 +84,13 @@ describe("Recovery's baselines", () => {
     expect((await recoveries(3, () => 58, () => 1))[2].value).toBeTypeOf("number");
   });
 
+  it("learn an HRV that is always high, past Health Connect's 200 ms, as Google Health gives it", async () => {
+    const high = await recoveries(30, () => 58, around(300));
+    expect(high.slice(1).every((r) => typeof r.value === "number")).toBe(true);
+    expect(high[29].baselines.hrv!.mean / 300).toBeCloseTo(1, 1);
+    expect(high[29].provisional).toBe(false);
+  });
+
   it("are shown in ms and bpm: HRV's centre is e to its ln centre, its σ the same share of it", async () => {
     const { hrv, rhr } = (await recoveries(40, () => 58))[39].baselines;
     expect(hrv!.mean).toBeCloseTo(50, 0);

@@ -41,11 +41,13 @@ refuses the rest. A night above that shows in the Google Health app, but the app
 "No HRV last night" and no Recovery on the nights with the highest HRV, while their sleep, resting heart rate and
 respiratory rate arrived as always. Importing again or granting access again changes nothing.
 
-- Only nights with sleep and no HRV are asked for and kept. With none, the API isn't called for HRV.
+- Only nights with sleep and no HRV are asked for and kept, also when sleep is all Health Connect has for the day. With
+  none, the API isn't called for HRV.
 - `src/data/googleHrv.ts` lays the value over the day's row each time it is read. It never writes into the imported row, so
-  Health Connect's own value wins as soon as there is one, a re-import changes nothing, and it adds no day.
-- The night scores as if Health Connect had carried it (`src/pipeline/googleHrv.test.ts`). New or changed HRV rescores the
-  days (`googleFetched` in `src/state/app.ts`); so does removing the records.
+  Health Connect's own value wins as soon as there is one, and a re-import changes nothing.
+- The night scores as if Health Connect had carried it (`src/pipeline/googleHrv.test.ts`), and counts in the person's
+  baseline up to 1,000 ms (`docs/adr/0003-recovery-on-robust-baselines.md`). New or changed HRV rescores the days
+  (`googleFetched` in `src/state/app.ts`); so does removing the records.
 - Stress reads HRV samples with their times. The API's value is one figure for a night, without a time, so Stress leaves
   that night's HRV out, as before.
 
@@ -142,7 +144,7 @@ after consent: Pulse shows "Google needs your consent again" and **Fetch now** o
 | Play services `DEVELOPER_ERROR` (10): no Android client for this package and SHA-1 | "Google doesn't know this build yet"; Settings shows the package name and SHA-1 to register |
 | 401 | Drops the token (`clearToken`), asks Play services for another (opening the consent screen on Connect or Fetch now; silent on background refreshes), retries once; then "consent again" |
 | 403 `SERVICE_DISABLED` ("has not been used in project … or it is disabled") | "The Google Health API is off in your Google Cloud project", with a link to enable it |
-| 403 `MISSING_OAUTH_SCOPE` (or 403 JSON without a reason) | "Allow all three on the consent screen" (drops the token so the next tap asks again); non-JSON or other 403 reasons report a fetch failure. HRV is asked for last, so ECG and IRN records already fetched are kept |
+| 403 `MISSING_OAUTH_SCOPE` (or 403 JSON without a reason) | "Allow all three on the consent screen" (drops the token so the next tap asks again); non-JSON or other 403 reasons report a fetch failure. HRV is asked for last, so ECG and IRN records already fetched are kept and shown |
 | 403 "Could not mint UberMint from GaiaMint" | A legacy Fitbit account: treated as not linked |
 | 400 `FAILED_PRECONDITION` / `ACCOUNT_NOT_LINKED` | Not connected; Settings links to the Google Health sign-up |
 | 429 | Waits with full jitter (up to 1, 2 and 4 seconds) and retries three times |

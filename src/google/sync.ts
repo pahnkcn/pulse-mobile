@@ -33,8 +33,10 @@ async function listOf(client: GoogleClient, dataType: string, filter: string | u
  */
 async function fetchHrv(store: Store, client: GoogleClient, timeZone: string, from: string | null) {
   const [metrics, sessions, kept] = await Promise.all([store.allMetrics(), store.allSessions(), store.healthRecords(undefined, "hrv")]);
+  const have = new Set(metrics.filter((m) => m.hrvMs != null).map((m) => m.day));
+  // From the nights, not the daily rows: a day with nothing but its sleep has no row (mapMetrics in src/health/import.ts).
   const slept = new Set(sessions.filter((s) => s.isMain).map((s) => s.day));
-  const missing = metrics.filter((m) => m.hrvMs == null && slept.has(m.day) && (from === null || m.day >= from)).map((m) => m.day).sort();
+  const missing = [...slept].filter((d) => !have.has(d) && (from === null || d >= from)).sort();
   if (!missing.length) return { hrv: 0, hrvChanged: false, rejected: 0 };
   const date = "daily_heart_rate_variability.date";
   const filter = `${date} >= "${missing[0]}" AND ${date} < "${addDays(missing[missing.length - 1]!, 1)}"`;

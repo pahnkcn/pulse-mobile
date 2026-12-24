@@ -413,9 +413,10 @@ export const rescore = (): Promise<void> => run(true);
 
 /** After a Google Health fetch, quiet or from Settings: new HRV changes the scores, other records only what is shown. */
 export async function googleFetched(r: GoogleSyncResult | null): Promise<void> {
-  if (!r?.ok) return;
-  if (r.hrvChanged) await rescoreHrv();
-  else if (r.ecg + r.irn > 0) dataChanged();
+  if (!r) return;
+  if (r.ok && r.hrvChanged) return rescoreHrv();
+  // The ECG and rhythm records are kept before HRV is asked for: a fetch that failed there may have brought some.
+  if (r.ok ? r.ecg + r.irn > 0 : r.stage === "daily-heart-rate-variability") dataChanged();
 }
 
 /** Rescores after Google Health's HRV came or went. */

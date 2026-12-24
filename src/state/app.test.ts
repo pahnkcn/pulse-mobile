@@ -129,6 +129,12 @@ describe("staying current without a pull", () => {
     await googleFetched({ ...HRV, hrvChanged: false, ecg: 1 });
     expect(dataVersion()).toBe(shown + 1);
     await googleFetched(null);
+    // A fetch that fails at HRV has kept the ECG readings before it; one that fails earlier has kept nothing.
+    const failed = { ok: false, problem: "network", status: null, authCode: null } as const;
+    await googleFetched({ ...failed, stage: "electrocardiogram" });
+    expect(dataVersion()).toBe(shown + 1);
+    await googleFetched({ ...failed, stage: "daily-heart-rate-variability" });
+    expect(dataVersion()).toBe(shown + 2);
     expect(scoreOnly(from)).toEqual([]);
   });
 

@@ -323,6 +323,13 @@ describe("syncGoogleHealth, nights without HRV", () => {
     expect(whole.calls).toHaveLength(2);
   });
 
+  it("asks for a night that is all its day has: Health Connect gave that day no row", async () => {
+    const store = openMemoryStore();
+    await store.upsertSessions([night("2026-10-12")], []);
+    const s = scripted([NONE, NONE, [200, { dataPoints: [hrvPoint("2026-10-12", 214)] }]]);
+    expect(await fetchNow(store, s, { interactive: false, lastFetchedAt: LAST })).toMatchObject({ ok: true, hrv: 1, hrvChanged: true });
+  });
+
   it("keeps the ECG readings when HRV's permission is missing", async () => {
     const store = await nights({ "2026-10-12": null });
     const s = scripted([[200, { dataPoints: [ecgPoint("a", "2026-11-30T20:15:00Z")] }], NONE, [403, { error: { details: [{ reason: "ACCESS_TOKEN_SCOPE_INSUFFICIENT" }] } }]]);
