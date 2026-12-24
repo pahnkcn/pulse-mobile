@@ -195,9 +195,10 @@ export type StrengthSet = {
  * (src/google): Health Connect carries neither, and a Health Connect re-import leaves them. `day` is the local day of
  * `ts`, the start. `data` is `{ result, avgBpm }` for an ECG, plus `{ hz, scale, lead, waveform }` when the reading's
  * trace was kept (`waveform`: little-endian Int16 samples in base64; a sample / `scale` is millivolts), and
- * `{ alertWindows, endTs }` for a notification.
+ * `{ alertWindows, endTs }` for a notification. Kind `hrv` is one night's HRV that Health Connect had none for (one per
+ * `day`, the wake day; `data` is `{ ms }`): the API gives a date and no time, so `ts` is that day's local midnight.
  */
-export type HealthRecord = { id: string; kind: "ecg" | "irn"; ts: number; day: string; data: Record<string, unknown> };
+export type HealthRecord = { id: string; kind: "ecg" | "irn" | "hrv"; ts: number; day: string; data: Record<string, unknown> };
 
 export type SyncState = {
   /** Unix seconds of the last completed import, or null before the first. */

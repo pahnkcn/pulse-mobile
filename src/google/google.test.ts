@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { openMemoryStore } from "@/data/memory";
+import { emptyMetrics, type Session } from "@/data/types";
+import { localMidnight } from "@/lib/time";
 import { authProblem, createClient, GoogleAuthError, problemOf, type GoogleDeps } from "./client";
-import { ECG_RESULTS, mapEcg, mapIrn } from "./records";
+import { ECG_RESULTS, mapDailyHrv, mapEcg, mapIrn } from "./records";
 import { OVERLAP_S, syncGoogleHealth } from "./sync";
 import { decodeWaveform, encodeWaveform } from "./waveform";
 
@@ -32,6 +34,11 @@ const irnPoint = (id: string, start: string) => ({
     ],
   },
 });
+
+const hrvPoint = (day: string, ms: number | undefined) => {
+  const [year, month, d] = day.split("-").map(Number);
+  return { dataSource: { platform: "FITBIT", recordingMethod: "DERIVED" }, dailyHeartRateVariability: { date: { year, month, day: d }, averageHeartRateVariabilityMilliseconds: ms, entropy: 3.1 } };
+};
 
 describe("waveform", () => {
   it("round-trips Int16 samples and refuses what doesn't fit", () => {
@@ -68,6 +75,22 @@ describe("records", () => {
     expect(w.map((x) => x.start)).toEqual([Date.parse("2026-11-30T18:00:00Z") / 1000, Date.parse("2026-11-30T18:10:00Z") / 1000]);
     expect(w[1].beats.map((b) => b.bpm)).toEqual([96, 112]);
     expect(rows[0].data.endTs).toBe(Date.parse("2026-11-30T19:00:00Z") / 1000);
+  });
+
+  it("maps a night's HRV above Health Connect's 200 ms, one record a day whatever the order of its points", () => {
+    const { rows, rejected } = mapDailyHrv([hrvPoint("2026-10-12", 214.37), hrvPoint("2026-09-07", 221)], TZ);
+    expect(rejected).toBe(0);
+    expect(rows[0]).toEqual({ id: "hrv:2026-10-12", kind: "hrv", ts: localMidnight("2026-10-12", TZ), day: "2026-10-12", data: { ms: 214.4 } });
+    expect(rows[1]).toMatchObject({ id: "hrv:2026-09-07", data: { ms: 221 } });
+    const two = [hrvPoint("2026-10-12", 200), hrvPoint("2026-10-12", 210)];
+    expect(mapDailyHrv(two, TZ).rows).toEqual(mapDailyHrv([...two].reverse(), TZ).rows);
+    expect(mapDailyHrv(two, TZ).rows.map((r) => r.data)).toEqual([{ ms: 205 }]);
+  });
+
+  it("keeps no HRV for a day without its average, and drops a point without a whole date", () => {
+    expect(mapDailyHrv([hrvPoint("2026-10-12", undefined), hrvPoint("2026-10-11", 0)], TZ)).toEqual({ rows: [], rejected: 0 });
+    const undated = { dailyHeartRateVariability: { date: { year: 2026, month: 10, day: 0 }, averageHeartRateVariabilityMilliseconds: 91 } };
+    expect(mapDailyHrv([undated, { dailyHeartRateVariability: { averageHeartRateVariabilityMilliseconds: 91 } }, null], TZ)).toEqual({ rows: [], rejected: 3 });
   });
 });
 
@@ -215,7 +238,7 @@ describe("syncGoogleHealth", () => {
     ];
     const s = scripted([...answers]);
     const r = await syncGoogleHealth(store, s.deps, { interactive: true, timeZone: TZ, lastFetchedAt: null, checkIdentity: true });
-    expect(r).toEqual({ ok: true, ecg: 1, irn: 1, rejected: 0 });
+    expect(r).toEqual({ ok: true, ecg: 1, irn: 1, hrv: 0, hrvChanged: false, rejected: 0 });
     expect(s.calls.map((c) => c.url.split("?")[0].split("/v4/")[1])).toEqual(["users/me/identity", "users/me/dataTypes/electrocardiogram/dataPoints", "users/me/dataTypes/irregular-rhythm-notification/dataPoints"]);
     expect(s.calls.some((c) => c.url.includes("filter="))).toBe(false);
     const before = await store.healthRecords();
@@ -232,7 +255,7 @@ describe("syncGoogleHealth", () => {
       [200, { dataPoints: [] }],
     ]);
     const r = await syncGoogleHealth(openMemoryStore(), s.deps, { interactive: false, timeZone: TZ, lastFetchedAt: last, checkIdentity: false });
-    expect(r).toEqual({ ok: true, ecg: 0, irn: 0, rejected: 0 });
+    expect(r).toEqual({ ok: true, ecg: 0, irn: 0, hrv: 0, hrvChanged: false, rejected: 0 });
     expect(decodeURIComponent(s.calls[0].url)).toContain(`electrocardiogram.interval.start_time >= "${new Date((last - OVERLAP_S) * 1000).toISOString().replace(".000", "")}"`);
     expect(decodeURIComponent(s.calls[1].url)).toContain('irregular_rhythm_notification.interval.civil_start_time >= "2026-11-10"');
     expect(s.calls[2].url).not.toContain("filter=");
@@ -250,5 +273,67 @@ describe("syncGoogleHealth", () => {
     expect(await syncGoogleHealth(openMemoryStore(), cancelled, { interactive: true, timeZone: TZ, lastFetchedAt: null, checkIdentity: true })).toEqual({ ok: false, problem: "cancelled", status: null, stage: "identity", authCode: "CANCELLED" });
     const unknownBuild: GoogleDeps = { ...scripted([]).deps, token: async () => Promise.reject(new GoogleAuthError("DEVELOPER")) };
     expect(await syncGoogleHealth(openMemoryStore(), unknownBuild, { interactive: true, timeZone: TZ, lastFetchedAt: null, checkIdentity: true })).toEqual({ ok: false, problem: "setup", status: null, stage: "identity", authCode: "DEVELOPER" });
+  });
+});
+
+describe("syncGoogleHealth, nights without HRV", () => {
+  const NONE: [number, unknown] = [200, { dataPoints: [] }];
+  const night = (day: string): Session => {
+    const endTs = localMidnight(day, TZ) + 7 * 3600;
+    return { id: `s-${day}`, day, startTs: endTs - 8 * 3600, endTs, isMain: true, processed: true, stagesStatus: "SUCCEEDED", asleepMin: 480, awakeMin: 0, deepMin: 80, lightMin: 290, remMin: 110 };
+  };
+  /** A store with a night of sleep and resting HR per day, and the HRV Health Connect gave it (null: none). */
+  async function nights(hrv: Record<string, number | null>) {
+    const store = openMemoryStore();
+    await store.upsertSessions(Object.keys(hrv).map(night), []);
+    await store.upsertMetrics(Object.entries(hrv).map(([day, hrvMs]) => ({ ...emptyMetrics(day), rhrBpm: 52, hrvMs })));
+    return store;
+  }
+  const fetchNow = (store: Awaited<ReturnType<typeof nights>>, s: ReturnType<typeof scripted>, o: { interactive: boolean; lastFetchedAt: number | null }) =>
+    syncGoogleHealth(store, s.deps, { ...o, timeZone: TZ, checkIdentity: false });
+  const LAST = Date.parse("2026-10-12T01:00:00Z") / 1000;
+
+  it("asks from Settings for every night missing it, keeps only those, and says when the scores must follow", async () => {
+    const store = await nights({ "2026-09-07": null, "2026-09-08": 95, "2026-10-11": 88, "2026-10-12": null });
+    // A day with a row and no sleep has no night to ask for.
+    await store.upsertMetrics([{ ...emptyMetrics("2026-09-01"), steps: 900 }]);
+    const answer: [number, unknown] = [200, { dataPoints: [hrvPoint("2026-10-12", 214), hrvPoint("2026-10-11", 88), hrvPoint("2026-09-08", 95), hrvPoint("2026-09-07", 221)] }];
+    const s = scripted([NONE, NONE, answer]);
+    expect(await fetchNow(store, s, { interactive: true, lastFetchedAt: LAST })).toEqual({ ok: true, ecg: 0, irn: 0, hrv: 2, hrvChanged: true, rejected: 0 });
+    const url = decodeURIComponent(s.calls[2].url);
+    expect(url).toContain("/users/me/dataTypes/daily-heart-rate-variability/dataPoints?");
+    expect(url).toContain('filter=daily_heart_rate_variability.date >= "2026-09-07" AND daily_heart_rate_variability.date < "2026-10-13"');
+    expect((await store.healthRecords()).map((r) => [r.id, r.data.ms])).toEqual([["hrv:2026-10-12", 214], ["hrv:2026-09-07", 221]]);
+    // Health Connect's own rows are left as they came.
+    expect((await store.allMetrics()).find((m) => m.day === "2026-10-12")?.hrvMs).toBeNull();
+
+    expect(await fetchNow(store, scripted([NONE, NONE, answer]), { interactive: true, lastFetchedAt: LAST })).toMatchObject({ hrv: 2, hrvChanged: false });
+    const revised: [number, unknown] = [200, { dataPoints: [hrvPoint("2026-10-12", 215), hrvPoint("2026-09-07", 221)] }];
+    expect(await fetchNow(store, scripted([NONE, NONE, revised]), { interactive: true, lastFetchedAt: LAST })).toMatchObject({ hrv: 2, hrvChanged: true });
+  });
+
+  it("asks quietly for the recent nights only, and not at all when none is missing", async () => {
+    const store = await nights({ "2026-09-07": null, "2026-10-11": 88, "2026-10-12": null });
+    const s = scripted([NONE, NONE, [200, { dataPoints: [hrvPoint("2026-10-12", 214)] }]]);
+    expect(await fetchNow(store, s, { interactive: false, lastFetchedAt: LAST })).toMatchObject({ ok: true, hrv: 1, hrvChanged: true });
+    expect(decodeURIComponent(s.calls[2].url)).toContain('daily_heart_rate_variability.date >= "2026-10-12"');
+
+    const whole = scripted([NONE, NONE]);
+    expect(await fetchNow(await nights({ "2026-10-11": 88, "2026-10-12": 91 }), whole, { interactive: true, lastFetchedAt: null })).toMatchObject({ ok: true, hrv: 0, hrvChanged: false });
+    expect(whole.calls).toHaveLength(2);
+  });
+
+  it("asks for a night that is all its day has: Health Connect gave that day no row", async () => {
+    const store = openMemoryStore();
+    await store.upsertSessions([night("2026-10-12")], []);
+    const s = scripted([NONE, NONE, [200, { dataPoints: [hrvPoint("2026-10-12", 214)] }]]);
+    expect(await fetchNow(store, s, { interactive: false, lastFetchedAt: LAST })).toMatchObject({ ok: true, hrv: 1, hrvChanged: true });
+  });
+
+  it("keeps the ECG readings when HRV's permission is missing", async () => {
+    const store = await nights({ "2026-10-12": null });
+    const s = scripted([[200, { dataPoints: [ecgPoint("a", "2026-11-30T20:15:00Z")] }], NONE, [403, { error: { details: [{ reason: "ACCESS_TOKEN_SCOPE_INSUFFICIENT" }] } }]]);
+    expect(await fetchNow(store, s, { interactive: true, lastFetchedAt: null })).toEqual({ ok: false, problem: "scope", status: 403, stage: "daily-heart-rate-variability", authCode: null });
+    expect((await store.healthRecords()).map((r) => r.id)).toEqual(["ecg:a"]);
   });
 });

@@ -84,8 +84,8 @@ well inside the free tier's 5M spans; logs are a handful per sync, well inside i
 | `coach.<problem>` | `provider`, `status` | The AI Coach failed: `problem` is `key_test_failed`, `key`, `unavailable`, `refused` (the provider answered 400, 404 or 422), `provider`, `network`, or a pre-stream code (`bad_request` is Pulse's own saved chat failing validation); `provider` is the kind (gemini, openai, anthropic, openai-compatible, custom), `status` the HTTP status or 0 |
 | `labs.extract.failed` | `provider`, `reason` | Reading a lab report's photo or PDF through the person's Coach provider failed: `reason` is `timeout`, `refused`, `unreadable`, `no_results`, `key`, `busy`, `network` or `provider`; `provider` is the kind (gemini, openai, anthropic, openai-compatible, custom). A cancel is not reported |
 | `google.auth.failed` | `reason` | Google Play services couldn't give a Google Health API token: `reason` is the native code (`BUSY`, `NETWORK`, `DEVELOPER`, `FAILED`). A cancel or a build without the module is not reported |
-| `google.fetch.failed` | `status`, `dataType` | A Google Health API request failed: `status` is the HTTP status, `dataType` is `identity`, `electrocardiogram` or `irregular-rhythm-notification` |
-| `google.ecg.rejected` | `count` | Google Health API data points (ECG or irregular rhythm) dropped for lacking a usable start time |
+| `google.fetch.failed` | `status`, `dataType` | A Google Health API request failed: `status` is the HTTP status, `dataType` is `identity`, `electrocardiogram`, `irregular-rhythm-notification` or `daily-heart-rate-variability` |
+| `google.ecg.rejected` | `count` | Google Health API data points (ECG, irregular rhythm or a night's HRV) dropped for lacking a usable start time or date |
 | `coach.memory_extract_failed` | `provider`, `status` | Extracting a memory from a chat turn failed; `provider` is the kind (gemini, openai, anthropic, openai-compatible, custom), `status` the HTTP status or 0 |
 | `workout.command_failed` | `code`, `kind` | A workout start, pause, resume or finish failed |
 | `workout.storage_failed` | `kind` | The recorder could not read or write its storage |

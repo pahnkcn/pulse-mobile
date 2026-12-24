@@ -678,12 +678,11 @@ class SqliteStore implements Store {
       ? this.db.getAllAsync<DailyValue>("select day, key, value from daily_values where day >= ? and day <= ? order by day, key", [range.from, range.to])
       : this.db.getAllAsync<DailyValue>("select day, key, value from daily_values order by day, key");
   }
-  async healthRecords(toDay?: string) {
+  async healthRecords(toDay?: string, kind?: HealthRecord["kind"]) {
+    const where = [toDay === undefined ? "" : "day <= ?", kind === undefined ? "" : "kind = ?"].filter(Boolean);
     const rows = await this.db.getAllAsync<{ id: string; kind: HealthRecord["kind"]; ts: number; day: string; data: string }>(
-      toDay === undefined
-        ? "select id, kind, ts, day, data from health_records order by ts desc, id"
-        : "select id, kind, ts, day, data from health_records where day <= ? order by ts desc, id",
-      toDay === undefined ? [] : [toDay],
+      `select id, kind, ts, day, data from health_records ${where.length ? `where ${where.join(" and ")} ` : ""}order by ts desc, id`,
+      [toDay, kind].filter((v) => v !== undefined),
     );
     return rows.map((r): HealthRecord => ({ id: r.id, kind: r.kind, ts: r.ts, day: r.day, data: JSON.parse(r.data) as Record<string, unknown> }));
   }

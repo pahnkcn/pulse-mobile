@@ -50,14 +50,14 @@ export interface Store {
    * segments, workouts, daily values, blood pressure and blood glucose readings, by their `day`), the Health Connect log
    * entries there (`source: "health_connect"`), the heart-rate, HRV and step samples with fromTs <= ts < toTs, and those
    * days' scores and series, before a re-import (or the other source) writes them afresh. Pulse's own logs, the journal,
-   * the profile and the health records (ECG and irregular rhythm, from the Google Health API) stay.
+   * the profile and the health records (from the Google Health API) stay.
    */
   clearImported(range: DayRange, fromTs: number, toTs: number, opts?: { keepScores?: boolean }): Promise<void>;
   /** Removes sleep sessions and their segments by id: nights the source no longer has (deleted in Fitbit). */
   deleteSessions(ids: string[]): Promise<void>;
   /** Removes workouts by id: workouts the source no longer has. */
   deleteExercises(ids: string[]): Promise<void>;
-  /** ECG readings and irregular-rhythm notifications from the Google Health API (src/google), upserted by id. */
+  /** ECG readings, irregular-rhythm notifications and nights' HRV from the Google Health API (src/google), upserted by id. */
   upsertHealthRecords(rows: HealthRecord[]): Promise<void>;
   /** Deletes every health record (Settings › Google Health › Remove). */
   deleteHealthRecords(): Promise<void>;
@@ -82,8 +82,8 @@ export interface Store {
   allExercises(): Promise<Exercise[]>;
   allJournal(): Promise<JournalEntry[]>;
   dailyValues(range?: DayRange): Promise<DailyValue[]>;
-  /** Health records with day <= `toDay` (every one without), newest first. */
-  healthRecords(toDay?: string): Promise<HealthRecord[]>;
+  /** Health records with day <= `toDay` (every one without), of one `kind` when given, newest first. */
+  healthRecords(toDay?: string, kind?: HealthRecord["kind"]): Promise<HealthRecord[]>;
   /** All blood pressure readings, newest first. */
   allBloodPressure(): Promise<BloodPressureReading[]>;
   /** Blood glucose readings with lo <= ts < hi, oldest first. */
