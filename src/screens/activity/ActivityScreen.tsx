@@ -23,7 +23,7 @@ import { ZoneBars, ZoneBarsSkeleton } from "@/ui/charts/ZoneBars"
 import { ACTIVITY_ICON } from "@/ui/metrics/ActivityCard"
 import { InsightCard, InsightCardSkeleton } from "@/ui/metrics/InsightCard"
 import { KeyStatRow, KeyStatRowSkeleton } from "@/ui/metrics/KeyStatRow"
-import { LABEL, StatusChip, ValueUnit } from "@/ui/metrics/primitives"
+import { CAPTION, LABEL, StatusChip, ValueUnit } from "@/ui/metrics/primitives"
 import { ReasonPlaceholder } from "@/ui/metrics/ReasonPlaceholder"
 import { DetailShell } from "@/ui/shells/DetailShell"
 import { EmptyState } from "@/ui/shells/EmptyState"
@@ -209,10 +209,24 @@ function noHrCopy(reason: string | null | undefined) {
   return reason === "band_not_worn" ? i18n.t("strain:activity.noHrBand") : i18n.t("strain:activity.noHrData")
 }
 
+/** The falls one and two minutes after the end, side by side; one with no reading near it is left out. */
 function HeartRateRecovery({ hrr }: { hrr: NonNullable<ActivityVM["hrr"]["value"]> }) {
+  const { t } = useTranslation("strain")
   return (
-    <View className="flex-row flex-wrap items-center gap-3">
-      <ValueUnit value={formatValue("int", hrr.value)} unit="bpm" className="font-numeric text-4xl font-bold leading-10 tracking-[-0.01em]" />
+    <View className="flex-row flex-wrap items-center gap-x-6 gap-y-3">
+      {(
+        [
+          [t("activity.hrrAfter1"), hrr.after1],
+          [t("activity.hrrAfter2"), hrr.after2],
+        ] as const
+      ).map(([label, fall]) =>
+        fall === null ? null : (
+          <View key={label} accessible>
+            <ValueUnit value={formatValue("int", fall)} unit="bpm" className="font-numeric text-4xl font-bold leading-10 tracking-[-0.01em]" />
+            <Text className={CAPTION}>{label}</Text>
+          </View>
+        ),
+      )}
       <StatusChip tone={hrr.tone} className="self-center">{hrr.label}</StatusChip>
     </View>
   )

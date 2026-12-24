@@ -16,17 +16,17 @@ import {
 const DAY_MS = 86_400_000;
 const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
 
-const blank = (day: string): PlanDay => ({ day, zone13Min: null, zone45Min: null, strengthSessions: 0, steps: null, consistency: null, sleptMin: null, needMin: null });
+const blank = (day: string): PlanDay => ({ day, moderateMin: null, vigorousMin: null, strengthSessions: 0, steps: null, consistency: null, sleptMin: null, needMin: null });
 const d = (day: string, x: Partial<PlanDay> = {}): PlanDay => ({ ...blank(day), ...x });
 
 /** A week that meets every default: 30 moderate and 15 vigorous min a day, lifts on Mon and Thu, 9k steps, 85 %, need met. */
 const goodWeek = (monday: string): PlanDay[] =>
   Array.from({ length: 7 }, (_, k) =>
-    d(addDays(monday, k), { zone13Min: 30, zone45Min: 15, strengthSessions: k === 0 || k === 3 ? 1 : 0, steps: 9000, consistency: 85, sleptMin: 480, needMin: 450 }),
+    d(addDays(monday, k), { moderateMin: 30, vigorousMin: 15, strengthSessions: k === 0 || k === 3 ? 1 : 0, steps: 9000, consistency: 85, sleptMin: 480, needMin: 450 }),
   );
 /** A week that misses every default. */
 const poorWeek = (monday: string): PlanDay[] =>
-  Array.from({ length: 7 }, (_, k) => d(addDays(monday, k), { zone13Min: 10, zone45Min: 0, steps: 5000, consistency: 60, sleptMin: 380, needMin: 460 }));
+  Array.from({ length: 7 }, (_, k) => d(addDays(monday, k), { moderateMin: 10, vigorousMin: 0, steps: 5000, consistency: 60, sleptMin: 380, needMin: 460 }));
 
 describe("plan settings", () => {
   it("parses stored JSON, falling back to the defaults for anything missing or out of range", () => {
@@ -59,7 +59,7 @@ describe("plan settings", () => {
 });
 
 describe("weekValue", () => {
-  const days = [d("2026-10-05", { zone13Min: 40, steps: 9000, consistency: 70, sleptMin: 470, needMin: 460 }), d("2026-10-06", { zone13Min: 20, steps: 6000, consistency: 74, sleptMin: 400, needMin: 460 }), undefined];
+  const days = [d("2026-10-05", { moderateMin: 40, steps: 9000, consistency: 70, sleptMin: 470, needMin: 460 }), d("2026-10-06", { moderateMin: 20, steps: 6000, consistency: 74, sleptMin: 400, needMin: 460 }), undefined];
 
   it("totals minutes, averages steps, takes the latest consistency and counts nights at need", () => {
     expect(weekValue("zone13", days)).toBe(60);
@@ -85,9 +85,9 @@ describe("weeklyPlan", () => {
   // Wednesday 2026-10-07, mid-afternoon. Weeks of Sep 14 (poor), Sep 21 and Sep 28 (good), then this one.
   const TODAY = "2026-10-07";
   const thisWeek = [
-    d("2026-10-05", { zone13Min: 40, zone45Min: 0, strengthSessions: 1, steps: 9000, consistency: 82, sleptMin: 470, needMin: 460 }),
-    d("2026-10-06", { zone13Min: 30, zone45Min: 0, steps: 6000, consistency: 80, sleptMin: 400, needMin: 460 }),
-    d("2026-10-07", { zone13Min: 10, zone45Min: 0, steps: 3000, consistency: 78, sleptMin: 480, needMin: 460 }),
+    d("2026-10-05", { moderateMin: 40, vigorousMin: 0, strengthSessions: 1, steps: 9000, consistency: 82, sleptMin: 470, needMin: 460 }),
+    d("2026-10-06", { moderateMin: 30, vigorousMin: 0, steps: 6000, consistency: 80, sleptMin: 400, needMin: 460 }),
+    d("2026-10-07", { moderateMin: 10, vigorousMin: 0, steps: 3000, consistency: 78, sleptMin: 480, needMin: 460 }),
   ];
   const rows = [...poorWeek("2026-09-14"), ...goodWeek("2026-09-21"), ...goodWeek("2026-09-28"), ...thisWeek];
   const plan = weeklyPlan(rows, PLAN_DEFAULTS.targets, PLAN_KEYS, TODAY, true);
@@ -139,7 +139,7 @@ describe("weeklyPlan", () => {
   });
 
   it("a count is missed once the days left can't close the gap", () => {
-    const quiet = Array.from({ length: 7 }, (_, k) => d(addDays("2026-10-05", k), { zone13Min: 30 }));
+    const quiet = Array.from({ length: 7 }, (_, k) => d(addDays("2026-10-05", k), { moderateMin: 30 }));
     const sat = weeklyPlan(quiet, PLAN_DEFAULTS.targets, ["strength"], "2026-10-10", true).items[0];
     expect(sat).toMatchObject({ value: 0, status: "behind" });
     const sun = weeklyPlan(quiet, PLAN_DEFAULTS.targets, ["strength"], "2026-10-11", true).items[0];

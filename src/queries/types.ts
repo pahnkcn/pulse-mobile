@@ -288,7 +288,8 @@ export type ActivityVM = {
   maxHr: number;
   /** How the zones are set: five on % of max heart rate (the Pulse engine's). */
   zoneNote: string;
-  hrr: Metric<{ value: number; tone: ChipTone; label: string }>;
+  /** How far heart rate fell one and two minutes after the end, bpm (null where no reading is near), and the word for it. */
+  hrr: Metric<{ after1: number | null; after2: number | null; tone: ChipTone; label: string }>;
   /** Mobile: this kind's Activity Cost and the Recovery the morning after this workout; null before the pipeline stored one. */
   cost: (Omit<ActivityCostVM, "items"> & { item: ActivityCostEntry; nextMorning: number | null }) | null;
 };

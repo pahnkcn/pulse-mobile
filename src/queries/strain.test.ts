@@ -2,19 +2,20 @@
 // time of a workout two apps saved, which counts once on every page.
 import { beforeAll, describe, expect, it } from "vitest";
 import { PLAN_DEFAULTS } from "@/core/algorithms/weeklyPlan";
+import { unitsFor } from "@/core/engine/strain";
 import { MemoryStore } from "@/data/memory";
 import { seedDemo } from "@/data/seed";
 import type { Exercise, Profile } from "@/data/types";
 import { addDays } from "@/lib/time";
 import { runPipeline } from "@/pipeline";
 import { getActivities } from "./activities";
-import { getActivity } from "./activity";
+import { getActivity, hrrWord } from "./activity";
 import { getChartSeries } from "./chart";
-import { type DayRow, loadDays } from "./common";
+import { type DayRow, loadDays, ok } from "./common";
 import type { QueryCtx } from "./ctx";
 import { getHeartRate } from "./health";
 import { getHomeDashboard } from "./homeExtras";
-import { dayZoneNote, getStrain, zoneRows } from "./strain";
+import { coach, dayZoneNote, getStrain, wayTo, zoneRows } from "./strain";
 import { getTrendView } from "./trendView";
 import { getWeeklyPlan } from "./weeklyPlan";
 
@@ -86,6 +87,69 @@ describe("the summary's arrows", () => {
   it("wait until the day is over", async () => {
     for (const s of (await getStrain(TODAY, ctx)).summary) expect(s.direction, s.key).toBe("none");
     for (const s of (await getStrain(addDays(TODAY, -1), ctx)).summary) expect(s.direction, s.key).not.toBe("none");
+  });
+});
+
+describe("the Strain Coach's minutes", () => {
+  /** The day at `from` percent after 4,000 steps, on a max HR of 184 (zone 2 from 111 bpm, zone 3 from 129). */
+  const at = (from: number): DayRow => ({
+    ...row,
+    recovery: null,
+    s1: { ...row.s1!, engine: { ...row.s1!.engine!, strain: { value: from, steps: 4000, units: unitsFor(from, 4000)!, maxHr: 184 } } },
+  });
+
+  it("follow the Strain curve: the easiest zone that gets there, none when even zone 3 takes over 90 minutes", () => {
+    expect(wayTo(30, at(20))).toEqual({ minutes: 20, zone: 2 }); // 15.4, rounded up
+    expect(wayTo(60, at(30))).toEqual({ minutes: 40, zone: 3 }); // 62 minutes in zone 2
+    expect(wayTo(70, at(60))).toEqual({ minutes: 35, zone: 2 });
+    expect(wayTo(90, at(80))).toEqual({ minutes: 65, zone: 3 }); // the same 10 points, the curve is flat up here
+    expect(wayTo(100, at(80))).toBeNull();
+    expect(wayTo(115, at(90))).toBeNull(); // out of reach by any workout
+    expect(wayTo(30, at(29.9))).toEqual({ minutes: 5, zone: 2 });
+    expect(wayTo(30, undefined)).toBeNull();
+  });
+
+  it("are in the line with their zone, or the line says to build up over the week", () => {
+    expect(coach(ok(30), { low: 60, high: 85 }, at(30))).toBe("Your target today is 60 - 85%. You are at 30%, so a workout of about 40 minutes in zone 3 would put you in range.");
+    expect(coach(ok(80), { low: 100, high: 120 }, at(80))).toBe(
+      "Your target today is 100 - 120%. You are at 80%, and getting there would take a long or hard workout. Build up over the week instead.",
+    );
+  });
+});
+
+describe("a workout's heart-rate recovery", () => {
+  const word = (after1: number | null, after2: number | null) => hrrWord({ after1, after2 });
+
+  it("is judged after one minute, and after two only as typical or low", () => {
+    expect([word(20, 22), word(19, 60), word(13, 60), word(12, 60)].map((w) => w.label)).toEqual(["Good", "Typical", "Typical", "Low"]);
+    expect([word(null, 60), word(null, 22), word(null, 21)]).toEqual([{ tone: "neutral", label: "Typical" }, { tone: "neutral", label: "Typical" }, { tone: "warning", label: "Low" }]);
+  });
+
+  it("shows both falls when the workout ended in zone 4 or 5, and no card when it ended below", async () => {
+    const seen = { shown: 0, below: 0 };
+    for (const e of await ctx.store.allExercises()) {
+      const day = (await loadDays(ctx, e.day, e.day)).get(e.day)!;
+      const zone4 = day.s1!.zoneLower[3];
+      const peak = Math.max(...(await ctx.store.readHr(e.endTs - 60, e.endTs + 1)).map((x) => x.bpm));
+      const { hrr } = (await getActivity(e.id, ctx))!;
+      if (peak < zone4) {
+        expect(hrr, e.id).toMatchObject({ value: null, reason: "insufficient_hr_data" });
+        seen.below++;
+      } else if (hrr.value) {
+        expect(hrr.value.after2, e.id).toBeTypeOf("number");
+        seen.shown++;
+      }
+    }
+    expect(seen.shown).toBeGreaterThan(3);
+    expect(seen.below).toBeGreaterThan(3);
+  });
+
+  it("shows no card from a row stored before version 43, until it is rescored", async () => {
+    const drop = { drop: 48, startHr: 170, endHr: 122, startTs: lift.startTs, endTs: lift.startTs + 120 };
+    const scores = (await ctx.store.getScores(lift.day))!;
+    const activities = scores.activities!.map((a) => (a.id === lift.id ? { ...a, engine: { ...a.engine!, hrr: drop as never } } : a));
+    const store = Object.assign(Object.create(ctx.store) as typeof ctx.store, { scoresIn: async () => [{ ...scores, activities }] });
+    expect((await getActivity(lift.id, { ...ctx, store }))!.hrr).toMatchObject({ value: null, reason: "insufficient_hr_data" });
   });
 });
 

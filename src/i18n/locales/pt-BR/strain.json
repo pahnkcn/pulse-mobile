@@ -231,9 +231,10 @@
   },
   "coach": {
     "rest": "Seu corpo precisa de descanso hoje. Mantenha o Strain entre {{low}} e {{high}}.",
-    "below_one": "Sua meta de hoje é {{range}}. Você está em {{strain}}, então cerca de {{count}} minuto de atividade moderada colocaria você na faixa.",
-    "below_many": "Sua meta de hoje é {{range}}. Você está em {{strain}}, então cerca de {{count}} de minutos de atividade moderada colocariam você na faixa.",
-    "below_other": "Sua meta de hoje é {{range}}. Você está em {{strain}}, então cerca de {{count}} minutos de atividade moderada colocariam você na faixa.",
+    "below_one": "Sua meta de hoje é {{range}}. Você está em {{strain}}, então um treino de cerca de {{count}} minuto na zona {{zone}} colocaria você na faixa.",
+    "below_many": "Sua meta de hoje é {{range}}. Você está em {{strain}}, então um treino de cerca de {{count}} de minutos na zona {{zone}} colocaria você na faixa.",
+    "below_other": "Sua meta de hoje é {{range}}. Você está em {{strain}}, então um treino de cerca de {{count}} minutos na zona {{zone}} colocaria você na faixa.",
+    "farBelow": "Sua meta de hoje é {{range}}. Você está em {{strain}}, e chegar lá exigiria um treino longo ou intenso. Prefira aumentar aos poucos ao longo da semana.",
     "inside": "Você está dentro da meta de hoje, {{range}}. Mais Strain a partir daqui soma carga mais rápido do que benefício.",
     "past": "Você passou da meta de hoje. Priorize o sono esta noite para se recuperar."
   },
@@ -326,7 +327,9 @@
     "spokenAverage": "Média de 30 dias para este tipo de atividade {{value}}",
     "noHrBand": "Pulseira não usada, então não há frequência cardíaca, zonas nem Strain para esta atividade.",
     "noHrData": "Poucos dados de frequência cardíaca para mostrar frequência cardíaca, zonas ou Strain desta atividade.",
-    "hrrNote": "Queda nos primeiros 60 segundos depois que você parou. Acima de 20 é típico para adultos em forma.",
+    "hrrNote": "Quanto sua frequência cardíaca caiu 1 e 2 minutos depois do fim da atividade, a partir do pico do último minuto. Depois de 1 minuto, uma queda de 12 bpm ou menos é baixa. Aparece quando a atividade terminou na zona 4 ou 5 e sua frequência cardíaca caiu depois.",
+    "hrrAfter1": "Após 1 minuto",
+    "hrrAfter2": "Após 2 minutos",
     "avgChip": "média {{value}}"
   },
   "zoneNoteOwn": "Suas próprias zonas, definidas em Ajustes › Perfil.",

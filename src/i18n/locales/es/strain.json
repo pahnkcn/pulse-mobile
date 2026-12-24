@@ -231,9 +231,10 @@
   },
   "coach": {
     "rest": "Tu cuerpo necesita descanso hoy. Mantén el Strain entre {{low}} y {{high}}.",
-    "below_one": "Tu objetivo de hoy es {{range}}. Estás en {{strain}}, así que unos {{count}} minuto de actividad moderada te pondrían en rango.",
-    "below_many": "Tu objetivo de hoy es {{range}}. Estás en {{strain}}, así que unos {{count}} de minutos de actividad moderada te pondrían en rango.",
-    "below_other": "Tu objetivo de hoy es {{range}}. Estás en {{strain}}, así que unos {{count}} minutos de actividad moderada te pondrían en rango.",
+    "below_one": "Tu objetivo de hoy es {{range}}. Estás en {{strain}}, así que un entrenamiento de {{count}} minuto en la zona {{zone}} te pondría en rango.",
+    "below_many": "Tu objetivo de hoy es {{range}}. Estás en {{strain}}, así que un entrenamiento de unos {{count}} de minutos en la zona {{zone}} te pondría en rango.",
+    "below_other": "Tu objetivo de hoy es {{range}}. Estás en {{strain}}, así que un entrenamiento de unos {{count}} minutos en la zona {{zone}} te pondría en rango.",
+    "farBelow": "Tu objetivo de hoy es {{range}}. Estás en {{strain}}, y llegar ahí exigiría un entrenamiento largo o duro. Mejor suma poco a poco durante la semana.",
     "inside": "Estás dentro del objetivo de hoy de {{range}}. Más Strain a partir de aquí suma carga más rápido que beneficio.",
     "past": "Pasaste el objetivo de hoy. Prioriza dormir esta noche para recuperarte."
   },
@@ -326,7 +327,9 @@
     "spokenAverage": "Promedio de 30 días para este tipo de actividad {{value}}",
     "noHrBand": "No llevabas la pulsera, así que no hay frecuencia cardíaca, zonas ni Strain para esta actividad.",
     "noHrData": "Hay muy pocos datos de frecuencia cardíaca para mostrar frecuencia cardíaca, zonas o Strain de esta actividad.",
-    "hrrNote": "Descenso en los primeros 60 segundos tras parar. Más de 20 es típico en adultos en forma.",
+    "hrrNote": "Cuánto bajó tu frecuencia cardíaca 1 y 2 minutos después de terminar la actividad, desde su pico en el último minuto. Tras 1 minuto, una bajada de 12 bpm o menos es baja. Se muestra cuando la actividad terminó en la zona 4 o 5 y tu frecuencia cardíaca bajó después.",
+    "hrrAfter1": "Tras 1 minuto",
+    "hrrAfter2": "Tras 2 minutos",
     "avgChip": "media {{value}}"
   },
   "zoneNoteOwn": "Tus propias zonas, fijadas en Ajustes › Perfil.",

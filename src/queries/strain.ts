@@ -1,5 +1,6 @@
 // Strain `/strain` (spec §7.3). Ported from Pulse's src/server/queries/strain.ts.
 import { WORK_ABOVE_SITTING_BPM } from "@/core/engine/dayLedger";
+import { minutesTo, zonesOf } from "@/core/engine/strain";
 import { i18n } from "@/i18n/config";
 import { inUnits } from "@/lib/units";
 import { addDays } from "@/lib/time";
@@ -134,6 +135,25 @@ export function calorieSplit(rows: Map<string, DayRow>, day: string, provisional
 /** Strain as a whole percent: "42%". */
 const pct = (x: number) => `${Math.round(x)}%`;
 
+/** The longest workout the coach names; past it the line gives no minutes. */
+const COACH_MAX_MIN = 90;
+
+/**
+ * The easiest workout that reaches `low` percent on the day's own zones: minutes in zone 2, or in zone 3 when zone 2 takes
+ * more than an hour, rounded up to 5. Null when zone 3 takes more than COACH_MAX_MIN or no amount gets there.
+ */
+export function wayTo(low: number, row: DayRow | undefined): { minutes: number; zone: 2 | 3 } | null {
+  const s1 = row?.s1;
+  const day = s1?.engine?.strain;
+  if (!s1 || !day) return null;
+  const z = zonesOf(day.maxHr ?? s1.maxHr, day.zones);
+  for (const [zone, most] of [[2, 60], [3, COACH_MAX_MIN]] as const) {
+    const min = minutesTo(low, day, zone, z);
+    if (min != null && min <= most) return { minutes: Math.max(5, Math.ceil(min / 5) * 5), zone };
+  }
+  return null;
+}
+
 /** Strain Coach copy (spec §7.3), by position against today's target. */
 export function coach(strain: Metric<number>, target: { low: number; high: number } | null, row: DayRow | undefined): string | null {
   if (strain.value == null || !target) return null;
@@ -141,9 +161,8 @@ export function coach(strain: Metric<number>, target: { low: number; high: numbe
   const range = `${Math.round(low)} - ${pct(high)}`;
   if (row?.recovery?.value != null && recoveryBand(row.recovery.value) === "red") return i18n.t("strain:coach.rest", { low: Math.round(low), high: pct(high) });
   if (strain.value < low) {
-    // ponytail: about 1.7 minutes of moderate activity per strain percent near the target; a rough guide, not a model.
-    const minutes = Math.max(10, Math.round(((low - strain.value) * 1.7) / 5) * 5);
-    return i18n.t("strain:coach.below", { range, strain: pct(strain.value), count: minutes });
+    const way = wayTo(low, row);
+    return way ? i18n.t("strain:coach.below", { range, strain: pct(strain.value), count: way.minutes, zone: way.zone }) : i18n.t("strain:coach.farBelow", { range, strain: pct(strain.value) });
   }
   if (strain.value <= high) return i18n.t("strain:coach.inside", { range });
   return i18n.t("strain:coach.past");

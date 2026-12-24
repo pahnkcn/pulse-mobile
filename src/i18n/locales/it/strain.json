@@ -231,9 +231,10 @@
   },
   "coach": {
     "rest": "Oggi il tuo corpo ha bisogno di riposo. Tieni lo Strain tra {{low}} e {{high}}.",
-    "below_one": "Il tuo obiettivo di oggi è {{range}}. Sei a {{strain}}, quindi circa {{count}} minuto di attività moderata ti porterebbe nell’intervallo.",
-    "below_many": "Il tuo obiettivo di oggi è {{range}}. Sei a {{strain}}, quindi circa {{count}} di minuti di attività moderata ti porterebbero nell’intervallo.",
-    "below_other": "Il tuo obiettivo di oggi è {{range}}. Sei a {{strain}}, quindi circa {{count}} minuti di attività moderata ti porterebbero nell’intervallo.",
+    "below_one": "Il tuo obiettivo di oggi è {{range}}. Sei a {{strain}}, quindi un allenamento di circa {{count}} minuto in zona {{zone}} ti porterebbe nell’intervallo.",
+    "below_many": "Il tuo obiettivo di oggi è {{range}}. Sei a {{strain}}, quindi un allenamento di circa {{count}} di minuti in zona {{zone}} ti porterebbe nell’intervallo.",
+    "below_other": "Il tuo obiettivo di oggi è {{range}}. Sei a {{strain}}, quindi un allenamento di circa {{count}} minuti in zona {{zone}} ti porterebbe nell’intervallo.",
+    "farBelow": "Il tuo obiettivo di oggi è {{range}}. Sei a {{strain}}, e per arrivarci servirebbe un allenamento lungo o intenso. Meglio aumentare un po’ alla volta durante la settimana.",
     "inside": "Sei dentro l’obiettivo di oggi di {{range}}. Altro Strain da qui aggiunge carico più in fretta del beneficio.",
     "past": "Hai superato l’obiettivo di oggi. Dai la priorità al sonno stanotte per recuperare."
   },
@@ -326,7 +327,9 @@
     "spokenAverage": "Media di 30 giorni per questo tipo di attività {{value}}",
     "noHrBand": "Il braccialetto non era indossato, quindi per questa attività non ci sono frequenza cardiaca, zone o Strain.",
     "noHrData": "Troppo pochi dati di frequenza cardiaca per mostrare frequenza cardiaca, zone o Strain di questa attività.",
-    "hrrNote": "Calo nei primi 60 secondi dopo che ti sei fermato. Sopra 20 è nella norma per gli adulti allenati.",
+    "hrrNote": "Di quanto è scesa la tua frequenza cardiaca 1 e 2 minuti dopo la fine dell’attività, dal picco dell’ultimo minuto. Dopo 1 minuto, un calo di 12 bpm o meno è basso. Appare quando l’attività è finita in zona 4 o 5 e la tua frequenza cardiaca è poi scesa.",
+    "hrrAfter1": "Dopo 1 minuto",
+    "hrrAfter2": "Dopo 2 minuti",
     "avgChip": "media {{value}}"
   },
   "zoneNoteOwn": "Le tue zone, impostate in Impostazioni › Profilo.",

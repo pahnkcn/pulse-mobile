@@ -207,7 +207,9 @@ describe("parity with the web app", () => {
     // (the lines below say what). Version 39's value was "a8f7af4505b2c6c5".
     // 41: Recovery on robust baselines and a smooth curve (docs/adr/0003); the lines below say what each moved. Version 40's value was "0d1e2513d7836db3".
     // 42: Sleep Performance on published marks (docs/adr/0004); the lines below say what each moved. Version 41's value was "e098e7b9ab445581".
-    "daily_scores.scoring_version": "3aeee0025401667e",
+    // 43: heart-rate recovery one and two minutes after a workout ends (docs/adr/0005), and TRIMP by sex and capped at max HR; only
+    // the activities moved. Version 42's value was "3aeee0025401667e".
+    "daily_scores.scoring_version": "132e47cfe60b7871",
     // Version 15: Activity Strain is the session's Banister TRIMP plus its muscular load through 5.05 · ln(1 + 0.09 · T)
     // (a seeded 45-minute strength session goes from 8.2 to 9.9 on 0–21), each activity stores its `cardioTrimp` and
     // `muscularTrimp`, and its zone seconds count Zone 1 from 40 % of the reserve. Version 14's value was "cb2d75373aaf4d20".
@@ -215,7 +217,9 @@ describe("parity with the web app", () => {
     // Effect's inputs); every earlier field is unchanged. Version 18's value was "ea888703b987b5a2".
     // Version 38: only the peak EPOC and the time by % of max HR moved, as a reading now stands for up to a minute (was
     // 10 s; the seed's come further apart). Version 37's value was "630ee2607f93bac5".
-    "daily_scores.activities": "c16583800546f037",
+    // Version 43: only the engine's heart-rate recovery moved, now one and two minutes after the end (46 workouts with one → 39);
+    // the seed is a man who never passes his max HR, so TRIMP and the units did not. Version 42's value was "c16583800546f037".
+    "daily_scores.activities": "bcf2e67c69cc57f3",
     "daily_scores.session_rhr_bpm": "2f808b51bd7a0bc8",
     // Version 15: only the forecast moved (it reads today's and the last 14 days' Effort); every Recovery score, input,
     // baseline and driver is unchanged. Version 14's value was "f30d80524db0f63f".

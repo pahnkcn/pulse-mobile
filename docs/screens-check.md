@@ -79,7 +79,9 @@ days ending on the day shown, that day's column highlighted, each card a link (c
   typical band per zone once there are three earlier workouts of that kind).
 - "Key statistics": tiles scroll sideways, the next one peeking at the edge, snapping tile by tile: Calories, Average heart
   rate, Max heart rate, Duration, then Distance and Pace for runs and walks, Distance for rides.
-- "Heart rate recovery": the drop in the first minute with Good, Typical or Low, and the one-line explanation.
+- "Heart rate recovery": how far heart rate fell 1 and 2 minutes after the end, side by side, with one word (Good, Typical or
+  Low) and the explanation behind its "i". No card when the workout ended below zone 4, has no readings after it
+  or heart rate didn't fall after it.
 - The templated insight card under everything ("You spent N minutes in zones ...").
 - With the band off: one "Band not worn" notice replaces the chart, the zones and the empty tiles.
 - An unknown id shows "This activity isn’t available." (the web shows its 404 page).

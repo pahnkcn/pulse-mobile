@@ -242,7 +242,7 @@ function valueOf(key: AssessKey, days: readonly AssessmentDay[]): { value: numbe
       return pick((d) => d.sleptMin);
     case "zone13":
     case "zone45": {
-      const p = pick((d) => (key === "zone13" ? d.zone13Min : d.zone45Min));
+      const p = pick((d) => (key === "zone13" ? d.moderateMin : d.vigorousMin));
       return { value: p.value === null ? null : p.value * 7, n: p.n };
     }
     case "strength": {

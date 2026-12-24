@@ -25,7 +25,7 @@ import { joinSpans, minuteHr, timeline, within } from "@/core/engine/context";
 import { baseline, BASELINE_DAYS } from "@/core/engine/baselines";
 import { dayLedger } from "@/core/engine/dayLedger";
 import { maxHrOn } from "@/core/engine/maxHr";
-import { epoc, hrRecovery as engineHrr, segmentsOf, trimp, units, workoutStrain, zoneSeconds, zonesOf } from "@/core/engine/strain";
+import { epoc, HRR_MAX_GAP_S, hrRecovery as engineHrr, segmentsOf, trimp, units, workoutStrain, zoneSeconds, zonesOf } from "@/core/engine/strain";
 import { dayAggregates } from "@/core/engine/days";
 import type { HrvSample } from "@/data/types";
 
@@ -296,7 +296,6 @@ function engineDay(
     const u = units(segs, zones);
     const t = trimp(segs, rhrBase, maxHr, sex);
     const ep = segs.length ? epoc(segs, rhrBase ?? s1.restingHr, maxHr) : null;
-    const rec = engineHrr(hr.filter((s) => s.ts >= e.startTs && s.ts < e.endTs + 120), e.endTs, zones);
     workouts.set(e.id, {
       units: round(u, 1),
       zoneS: zoneSeconds(segs, zones).map((v) => Math.round(v)),
@@ -304,7 +303,7 @@ function engineDay(
       trimp: t == null ? null : round(t, 2),
       epocPeak: ep && round(ep.peak, 2),
       focus: ep && { lowAerobic: round(ep.focus.lowAerobic, 2), highAerobic: round(ep.focus.highAerobic, 2), anaerobic: round(ep.focus.anaerobic, 2) },
-      hrr: rec && { drop: round(rec.drop, 1), startHr: rec.startHr, endHr: rec.endHr, startTs: rec.startTs, endTs: rec.endTs },
+      hrr: engineHrr(within(hr, e.endTs - 60, e.endTs + 120 + HRR_MAX_GAP_S + 1), e.endTs, zones),
     });
   }
   const led = dayLedger({

@@ -231,9 +231,10 @@
   },
   "coach": {
     "rest": "Ton corps a besoin de repos aujourd’hui. Garde un Strain entre {{low}} et {{high}}.",
-    "below_one": "Ta cible du jour est {{range}}. Tu es à {{strain}}, donc environ {{count}} minute d’activité modérée te mettrait dans la plage.",
-    "below_many": "Ta cible du jour est {{range}}. Tu es à {{strain}}, donc environ {{count}} de minutes d’activité modérée te mettrait dans la plage.",
-    "below_other": "Ta cible du jour est {{range}}. Tu es à {{strain}}, donc environ {{count}} minutes d’activité modérée te mettraient dans la plage.",
+    "below_one": "Ta cible du jour est {{range}}. Tu es à {{strain}}, donc un entraînement d’environ {{count}} minute en zone {{zone}} te mettrait dans la plage.",
+    "below_many": "Ta cible du jour est {{range}}. Tu es à {{strain}}, donc un entraînement d’environ {{count}} de minutes en zone {{zone}} te mettrait dans la plage.",
+    "below_other": "Ta cible du jour est {{range}}. Tu es à {{strain}}, donc un entraînement d’environ {{count}} minutes en zone {{zone}} te mettrait dans la plage.",
+    "farBelow": "Ta cible du jour est {{range}}. Tu es à {{strain}}, et l’atteindre demanderait un entraînement long ou intense. Augmente plutôt petit à petit au fil de la semaine.",
     "inside": "Tu es dans la cible du jour de {{range}}. Plus de Strain à partir de là ajoute de la charge plus vite que du bénéfice.",
     "past": "Tu as dépassé la cible du jour. Privilégie le sommeil cette nuit pour récupérer."
   },
@@ -326,7 +327,9 @@
     "spokenAverage": "Moyenne sur 30 jours pour ce type d’activité {{value}}",
     "noHrBand": "Bracelet non porté, donc pas de fréquence cardiaque, de zones ni de Strain pour cette activité.",
     "noHrData": "Trop peu de données de fréquence cardiaque pour afficher fréquence cardiaque, zones ou Strain pour cette activité.",
-    "hrrNote": "Baisse durant les 60 premières secondes après l’arrêt. Plus de 20 est typique chez un adulte en forme.",
+    "hrrNote": "De combien ta fréquence cardiaque a baissé 1 et 2 minutes après la fin de l’activité, depuis son pic de la dernière minute. Après 1 minute, une baisse de 12 bpm ou moins est faible. Affiché quand l’activité s’est terminée en zone 4 ou 5 et que ta fréquence cardiaque a baissé ensuite.",
+    "hrrAfter1": "Après 1 minute",
+    "hrrAfter2": "Après 2 minutes",
     "avgChip": "moy. {{value}}"
   },
   "zoneNoteOwn": "Tes propres zones, définies dans Réglages › Profil.",

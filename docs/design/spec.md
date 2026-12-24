@@ -1655,7 +1655,7 @@ Shell: `DetailShell title="Strain" dateSwitcher={{ mode: "day" }} info={How Stra
 |---|---|---|---|
 | hero | ScoreDial `strain lg` with target | value; "Day strain"; today adds tag "So far" | reason `insufficient_hr_data` / `band_not_worn` |
 | summary | Card with KeyStatRow rows (row variant, vs. 30-day average) | "Strain Target" `12.0 - 15.0` (no arrow), "Heart rate zones 1-3" `h:mm`, "Heart rate zones 4-5" `h:mm`, "Strength activity time" `h:mm`, "Steps"; legend inset "▲▼ Today vs. prior 30 days" | Strain Target before 14 days shows the band default with tag "Estimate" |
-| insight | InsightCard (Strain Coach) | U10 templates by position: below target "Your target today is 12.0 - 15.0. You are at 9.4, so about 40 minutes of moderate activity would put you in range."; in range "You are inside today's target of 12.0 - 15.0. More strain from here adds load faster than benefit."; above "You are past today's target. Prioritise sleep tonight to recover."; red recovery "Your body needs rest today. Keep strain between 6.0 and 9.0." Action "Plan tonight's sleep" → `/sleep?d=#planner` | hidden in reason |
+| insight | InsightCard (Strain Coach) | U10 templates by position: below target "Your target today is 12.0 - 15.0. You are at 9.4, so a workout of about 40 minutes in zone 2 would put you in range." (zone 3 when zone 2 takes over an hour; past 90 minutes in zone 3 no minutes: "You are at 9.4, and getting there would take a long or hard workout. Build up over the week instead."); in range "You are inside today's target of 12.0 - 15.0. More strain from here adds load faster than benefit."; above "You are past today's target. Prioritise sleep tonight to recover."; red recovery "Your body needs rest today. Keep strain between 6.0 and 9.0." Action "Plan tonight's sleep" → `/sleep?d=#planner` | hidden in reason |
 | primary | SectionShell `card` "Heart rate" + IntradayHrChart (whole day) | n/a | "No heart-rate data for this day." |
 | secondary 1 | SectionShell `card` "Time in zones" + ZoneBars `rows` | footer caption "Zones from your max heart rate of 186 bpm." | "No heart-rate zones yet today." |
 | secondary 2 | SectionShell `card` "Activities" + ActivityCard rows | n/a | "No activities on this day." |
@@ -1753,7 +1753,7 @@ Shell: `DetailShell title={activity name} subtitle="07:02 to 07:44"` (no date sw
 | insight | InsightCard | e.g. "You spent 31 minutes in zones 2 and 3, steady aerobic work that builds your base." | hidden when no zones |
 | primary | SectionShell `card` "Heart rate" + IntradayHrChart (window = activity ± 10 min, zones) | n/a | reason `insufficient_hr_data` |
 | secondary 1 | SectionShell `card` "Time in zones" + ZoneBars `rows` | as Strain | as Strain |
-| secondary 2 | SectionShell `card` "Heart rate recovery" + value block | value `32` + " bpm" and caption "Drop in the first 60 seconds after you stopped. Above 20 is typical for fit adults."; tone chip: ≥ 20 optimal "Good", 12-19 neutral "Typical", < 12 warning "Low" | reason `insufficient_hr_data`: "Not enough heart-rate data after the workout." |
+| secondary 2 | SectionShell `card` "Heart rate recovery" + value block | two values side by side, `25` + " bpm" over "After 1 minute" and `42` + " bpm" over "After 2 minutes" (one without a reading near it is left out); the (i) says what they are: "How far your heart rate fell 1 and 2 minutes after the activity ended, from its peak in the last minute. After 1 minute, 12 bpm or less is low. Shown when the activity ended in zone 4 or 5 and your heart rate fell after it."; one tone chip, by the 1-minute fall: ≥ 20 optimal "Good", 13-19 neutral "Typical", ≤ 12 warning "Low"; without it by the 2-minute fall: ≥ 22 "Typical", else "Low" (`docs/adr/0005`) | no card when the activity ended below zone 4, has no readings after it or heart rate didn't fall after it |
 
 Phone, 390:
 
@@ -1785,8 +1785,8 @@ Phone, 390:
 │ │ ...                                    │ │
 │ └────────────────────────────────────────┘ │
 │ ┌ HEART RATE RECOVERY ───────────────────┐ │
-│ │32 bpm  [GOOD]                          │ │
-│ │Drop in the first 60 seconds after…     │ │
+│ │25 bpm          42 bpm           [GOOD] │ │
+│ │After 1 minute  After 2 minutes         │ │
 │ └────────────────────────────────────────┘ │
 └────────────────────────────────────────────┘
 ```

@@ -21,7 +21,7 @@ import type { RecoveryBand } from "@/core/scoring/recovery";
 import type { DayAggs } from "@/core/engine/days";
 import type { LearnedMaxHr } from "@/core/engine/maxHr";
 import type { PulseAgePlanItem } from "@/core/engine/pulseAge";
-import type { LoadStatus } from "@/core/engine/strain";
+import type { HrRecovery, LoadStatus } from "@/core/engine/strain";
 
 /**
  * Bump on any scoring change; a mismatch at startup reruns both stages for every day.
@@ -115,8 +115,11 @@ import type { LoadStatus } from "@/core/engine/strain";
  * efficiency from none at 70 % to full at 90 %, in place of a fifteenth power; an awakening is over 5 minutes and the first
  * is free; the heart-rate dip from none at 10 %, in place of a cube. A sleep goal outside 6.5–11 h is no longer pulled into
  * that range, in the night's need and in tonight's plan. The weights and the age targets stay.
+ * 43: heart-rate recovery is the fall one and two minutes after a workout ends, from the peak of its last minute, and only
+ * when it ended in zone 4 or 5 (docs/adr/0005), in place of the largest drop anywhere in the workout. TRIMP takes a woman's
+ * own factor (0.86, it was 0.64 for everyone), and a reading above max HR counts as max HR in TRIMP and in Day Strain.
  */
-export const SCORING_VERSION = 42;
+export const SCORING_VERSION = 43;
 
 export type PipelineOptions = {
   timeZone: string;
@@ -218,7 +221,8 @@ export type EngineDayAggs = Pick<DayAggs, "restingHRV" | "averageHRV" | "resting
 
 /**
  * Version 21: a workout on the Pulse engine: its cardio units and strain (a percent), Banister TRIMP on the 60-day
- * resting-HR baseline (null without one), peak EPOC and cardio focus, and heart-rate recovery (null below zone 4).
+ * resting-HR baseline (null without one), peak EPOC and cardio focus, and heart-rate recovery one and two minutes after the
+ * end (version 43; null when the workout ended below zone 4 or heart rate didn't fall after it).
  */
 export type EngineWorkout = {
   units: number;
@@ -228,7 +232,7 @@ export type EngineWorkout = {
   trimp: number | null;
   epocPeak: number | null;
   focus: { lowAerobic: number; highAerobic: number; anaerobic: number } | null;
-  hrr: { drop: number; startHr: number; endHr: number; startTs: number; endTs: number } | null;
+  hrr: HrRecovery | null;
 };
 
 /** Stage 1, `daily_scores.activities`. */

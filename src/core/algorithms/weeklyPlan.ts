@@ -3,6 +3,7 @@
 // and pace, and streaks of weeks met. Pure: the query (src/queries/weeklyPlan.ts) maps the Store's days into PlanDay.
 import { weekStreaks, type Streaks } from "./streaks";
 
+/** The keys are in the plan stored on the phone, so they keep their names: `zone13` is moderate minutes (zones 2–3), `zone45` vigorous. */
 export const PLAN_KEYS = ["zone13", "zone45", "strength", "steps", "consistency", "sleepNeed"] as const;
 export type PlanKey = (typeof PLAN_KEYS)[number];
 export type PlanTargets = Record<PlanKey, number>;
@@ -91,13 +92,10 @@ export const withPlanEnabled = (plan: PlanSettings, key: PlanKey, on: boolean): 
 /** One local day's inputs; null where the day has none. */
 export interface PlanDay {
   day: string;
-  /**
-   * Moderate minutes: 40 % of heart-rate reserve to the top of Zone 3, Pulse Age's band but every minute once (no bout
-   * rule, no doubling of 60–80 %). Null without HR.
-   */
-  zone13Min: number | null;
-  /** Minutes in zones 4–5. Null without HR. */
-  zone45Min: number | null;
+  /** Moderate minutes: zones 2–3 (60–80 % of max HR unless the person set their own), as Pulse Age counts them. Null without HR. */
+  moderateMin: number | null;
+  /** Vigorous minutes: zones 4–5. Null without HR. */
+  vigorousMin: number | null;
   /** Strength, weightlifting, HIIT or calisthenics sessions that day. */
   strengthSessions: number;
   steps: number | null;
@@ -157,16 +155,16 @@ const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 
 const nightMet = (d: PlanDay) => finite(d.sleptMin) && finite(d.needMin) && d.needMin > 0 && d.sleptMin >= d.needMin;
 /** The day recorded anything the plan reads. */
-export const hasPlanData = (d: PlanDay) => finite(d.zone13Min) || finite(d.steps) || finite(d.sleptMin) || d.strengthSessions > 0;
+export const hasPlanData = (d: PlanDay) => finite(d.moderateMin) || finite(d.steps) || finite(d.sleptMin) || d.strengthSessions > 0;
 
 /** A day's own value for `key`, for the day bars. */
 function dayValue(key: PlanKey, d: PlanDay | undefined): number | null {
   if (!d) return null;
   switch (key) {
     case "zone13":
-      return d.zone13Min;
+      return d.moderateMin;
     case "zone45":
-      return d.zone45Min;
+      return d.vigorousMin;
     case "strength":
       return hasPlanData(d) ? d.strengthSessions : null;
     case "steps":
