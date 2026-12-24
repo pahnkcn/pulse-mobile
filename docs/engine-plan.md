@@ -174,6 +174,12 @@ up by the average gap between the day's value and the estimate over the last 60 
 however often Fitbit's value comes (`src/pipeline/restingHr.ts`). A night whose skin temperature has no baseline has no
 deviation.
 
+Done 2026-12-24 (SCORING_VERSION 43): heart-rate recovery is the fall one and two minutes after the workout ends
+(`docs/adr/0005-heart-rate-recovery-at-one-and-two-minutes.md`). TRIMP takes the factor of each sex (0.64 and 0.86) with its
+exponent, and a reading above max heart rate weighs what max heart rate does, in TRIMP and in the zone weights. The Strain
+Coach reads its minutes back from the Day Strain curve (`minutesTo`), and the Weekly Plan's moderate minutes are zones 2-3,
+as Pulse Age counts them.
+
 Done 2026-12-23 (SCORING_VERSION 41): Recovery leaves the study on four points
 (`docs/adr/0003-recovery-on-robust-baselines.md`). HRV is judged as ln(RMSSD), each vital against a winsorised running
 baseline whose spread has a floor (`src/core/scoring/baselines.ts`, kept in the engine's fold), a vital's part follows a

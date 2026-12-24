@@ -22,7 +22,7 @@ export type PlanMeta = {
   label: string;
   /** A short name ("Moderate"). */
   short: string;
-  /** What the number counts ("Zones 1–3, a week"). */
+  /** What the number counts ("Zones 2-3, from a brisk walk up"). */
   detail: string;
   /** After the value ("min", "sessions"). */
   unit: string;
@@ -80,7 +80,7 @@ export function strengthByDay(exs: readonly ExerciseRow[]): Map<string, number> 
 }
 
 /**
- * One stored day as the plan's inputs. Zone minutes are the Pulse engine's (the Time in zones card's): zones 1–3 and 4–5,
+ * One stored day as the plan's inputs. Zone minutes are the Pulse engine's (the Time in zones card's): zones 2–3 and 4–5,
  * every minute once, on any day with HR. Sleep is the night ending that morning, credited as the debt ledger does.
  */
 export function planDay(r: DayRow, strengthSessions: number): PlanDay {
@@ -92,8 +92,8 @@ export function planDay(r: DayRow, strengthSessions: number): PlanDay {
   const need = nightNeedMin(sleep);
   return {
     day: r.day,
-    zone13Min: z ? (z[0] + z[1] + z[2]) / 60 : null,
-    zone45Min: z ? (z[3] + z[4]) / 60 : null,
+    moderateMin: z ? (z[1] + z[2]) / 60 : null, // zones 2–3; zone 1 is light activity
+    vigorousMin: z ? (z[3] + z[4]) / 60 : null,
     strengthSessions,
     steps: finite(steps) ? steps : null,
     consistency: finite(sleep?.consistency) ? sleep.consistency : null,

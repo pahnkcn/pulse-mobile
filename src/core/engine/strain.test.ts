@@ -6,12 +6,14 @@ import {
   loadConfidence,
   loadStatus,
   loadStep,
+  minutesTo,
   segmentsOf,
   strainRing,
   targetBase,
   targetRange,
   trimp,
   units,
+  unitsFor,
   weight,
   zoneBoundsError,
   zoneOf,
@@ -28,6 +30,7 @@ describe("zones and weights", () => {
     expect(weight(133, z)).toBe(4);
     expect(weight(142.5, z)).toBe(5.5);
     expect(weight(190, z)).toBe(20);
+    expect(weight(205, z)).toBe(20);
     expect(zoneOf(200, z)).toBe(5);
   });
   it("segments run start to start, capped", () => {
@@ -85,6 +88,8 @@ describe("TRIMP", () => {
   it("golden: an hour at 100 of a 140 bpm reserve, male", () => {
     const x = 100 / 140;
     expect(trimp([{ bpm: 150, seconds: 3600 }], 50, 190, "male")).toBeCloseTo(0.64 * Math.exp(1.92 * x) * x * 60, 10);
+    expect(trimp([{ bpm: 150, seconds: 3600 }], 50, 190, "female")).toBeCloseTo(0.86 * Math.exp(1.67 * x) * x * 60, 10);
+    expect(trimp([{ bpm: 205, seconds: 60 }], 50, 190, "male")).toBe(trimp([{ bpm: 190, seconds: 60 }], 50, 190, "male"));
     expect(trimp([{ bpm: 40, seconds: 3600 }], 50, 190, "female")).toBe(0);
     expect(trimp([{ bpm: 150, seconds: 60 }], null, 190, "male")).toBeNull();
   });
@@ -110,19 +115,33 @@ describe("EPOC", () => {
 });
 
 describe("heart-rate recovery", () => {
-  const xs = [
-    { ts: 0, bpm: 150 },
-    { ts: 100, bpm: 175 },
-    { ts: 160, bpm: 160 },
-    { ts: 220, bpm: 140 },
-    { ts: 400, bpm: 120 },
-  ];
-  it("the largest drop within 120 s from a reading at or before the active end", () => {
-    expect(hrRecovery(xs, 100, z)).toEqual({ drop: 35, startHr: 175, endHr: 140, startTs: 100, endTs: 220 });
+  // Max HR 190: zone 4 from 152. The workout ends at 600 s, readings every 15 s.
+  const at = (ts: number, bpm: number) => ({ ts, bpm });
+  const steady = [at(540, 168), at(570, 172), at(600, 170), at(615, 160), at(630, 150), at(645, 142), at(660, 136), at(690, 126), at(720, 120), at(735, 118)];
+  it("the peak of the last minute less the heart rate one and two minutes after the end", () => {
+    expect(hrRecovery(steady, 600, z)).toEqual({ peak: 172, after1: 36, after2: 52 });
   });
-  it("none below zone 4, or with too few readings", () => {
-    expect(hrRecovery(xs.map((x) => ({ ...x, bpm: x.bpm - 40 })), 100, z)).toBeNull();
-    expect(hrRecovery(xs.slice(0, 1), 100, z)).toBeNull();
+  it("reads between two readings up to a minute apart, and not across a longer gap", () => {
+    expect(hrRecovery([at(600, 170), at(640, 150), at(680, 130), at(760, 110)], 600, z)).toEqual({ peak: 170, after1: 30, after2: null });
+    expect(hrRecovery([at(600, 170), at(700, 120)], 600, z)).toBeNull();
+  });
+  it("a rest in the middle of the workout doesn't count, nor does a cool-down inside it", () => {
+    const intervals = [at(100, 175), at(160, 120), at(560, 158), at(600, 156), at(660, 150), at(720, 146)];
+    expect(hrRecovery(intervals, 600, z)).toEqual({ peak: 158, after1: 8, after2: 12 });
+    expect(hrRecovery([at(100, 175), at(560, 120), at(600, 118), at(660, 110), at(720, 105)], 600, z)).toBeNull();
+  });
+});
+
+describe("minutes to a target", () => {
+  it("the units a target needs, and the minutes of a zone that bring them", () => {
+    expect(unitsFor(0, 4000)).toBe(0);
+    expect(dayStrain(4000, unitsFor(60, 4000)!)).toBeCloseTo(60, 10);
+    expect(unitsFor(125, 0)).toBeNull(); // 66·π/2 is the most heart rate can bring
+    const day = { units: 2000, steps: 4000 };
+    const min = minutesTo(60, day, 3, z)!;
+    expect(dayStrain(4000, 2000 + min * 60 * weight(142.5, z))).toBeCloseTo(60, 10);
+    expect(minutesTo(60, day, 2, z)!).toBeGreaterThan(min);
+    expect(minutesTo(10, { units: 20000, steps: 4000 }, 2, z)).toBe(0);
   });
 });
 

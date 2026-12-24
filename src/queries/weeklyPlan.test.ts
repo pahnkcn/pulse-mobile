@@ -54,8 +54,8 @@ describe("planDays", () => {
     for (const d of days) {
       const r = rows.get(d.day)!;
       const z = r.s1!.zoneSeconds;
-      expect(d.zone13Min).toBeCloseTo(((r.s1!.moderateSeconds ?? 0) + z[0] + z[1] + z[2]) / 60, 10);
-      expect(d.zone45Min).toBeCloseTo((z[3] + z[4]) / 60, 10);
+      expect(d.moderateMin).toBeCloseTo((z[1] + z[2]) / 60, 10);
+      expect(d.vigorousMin).toBeCloseTo((z[3] + z[4]) / 60, 10);
       expect(d.steps).toBe(r.metrics?.steps ?? null);
       expect(d.strengthSessions).toBe(exs.filter((e) => e.day === d.day && RESISTANCE_TYPES.test(e.type)).length);
       if (r.sleep?.main) expect(d.needMin).toBeCloseTo(r.sleep.needMin!, 10);
@@ -73,7 +73,7 @@ describe("getWeeklyPlan", () => {
     expect(vm.items.map((i) => i.key)).toEqual(PLAN_KEYS);
     const days = planDays(await loadDays(ctx, MONDAY, TODAY), await exercisesBetween(ctx, MONDAY, TODAY));
     const by = Object.fromEntries(vm.items.map((i) => [i.key, i]));
-    expect(by.zone13.value).toBeCloseTo(days.reduce((a, d) => a + (d.zone13Min ?? 0), 0), 8);
+    expect(by.zone13.value).toBeCloseTo(days.reduce((a, d) => a + (d.moderateMin ?? 0), 0), 8);
     expect(by.strength.value).toBe(days.reduce((a, d) => a + d.strengthSessions, 0));
     expect(by.consistency.value).toBe(days.findLast((d) => d.consistency !== null)?.consistency ?? null);
     expect(by.zone13).toMatchObject({ label: "Moderate activity", unit: "min", target: 150 });

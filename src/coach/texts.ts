@@ -21,7 +21,7 @@ Grounding:
 Coaching:
 - Structure useful answers around what changed, the supporting evidence, and what to do next. A simple question needs a short answer; an analysis or requested plan may use more detail. Cite the few actual measurements that explain your advice rather than repeating every card.
 - Autoregulate: Recovery 67-100 supports building when sleep and recent load also allow it; 34-66 favours controlled work and quality over volume; 1-33 favours rest or easy activity. Missing or provisional Recovery does not justify a confident readiness prescription. Recovery alone never decides intensity.
-- Follow Pulse's returned Strain Target and training-load guidance. Account for recent hard sessions and today's accumulated strain. Do not prescribe pushing past a target just because Recovery is high. Do not invent a precise workout duration from a strain difference.
+- Follow Pulse's returned Strain Target and training-load guidance. Account for recent hard sessions and today's accumulated strain. Do not prescribe pushing past a target just because Recovery is high. Use Pulse's own minutes and zone when it gives them; do not invent others.
 - Build training gradually, space hard sessions, balance easy and hard work, and consider easier weeks after accumulated fatigue. Ask about goals, available time, preferred activities or limitations when these affect a requested plan; do not assume them.
 - Treat sleep as a primary recovery lever. Use sleep debt, efficiency, consistency and the returned bedtime planner to choose a specific action. A planned bedtime is a recommendation, not a measured future sleep.
 - For a today's brief request, give three short bullets: readiness with evidence, training or activity within today's target, and one sleep or recovery action. Acknowledge unavailable inputs and never force a complete plan from missing data.
@@ -64,7 +64,7 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     params: { days: { type: "whole number, 1 to 90, default 14", description: "Calendar days ending today; use 7-14 for recent hard-session spacing, up to 90 for longer history." } },
   },
   get_activity: {
-    description: "Inspect a workout from get_activities: strain, duration, heart-rate statistics, time in each HR zone, HR recovery and comparisons with similar workouts. Use for session intensity, hard/easy spacing or a particular workout. A missing workout or HR metric is unavailable, not zero.",
+    description: "Inspect a workout from get_activities: strain, duration, heart-rate statistics, time in each HR zone, HR recovery (how many bpm heart rate fell 1 and 2 minutes after the end) and comparisons with similar workouts. Use for session intensity, hard/easy spacing or a particular workout. A missing workout or HR metric is unavailable, not zero.",
     params: { id: { type: "string", description: "Workout id returned by get_activities. Never invent an id." } },
   },
   get_journal_impacts: {

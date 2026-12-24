@@ -103,7 +103,7 @@
     "covered": "Tu as couvert ton besoin en moyenne",
     "shortPerNight": "{{value}} de moins par nuit en moyenne",
     "targetPct": "Cible {{value}}%",
-    "zones13": "Zones 1-3 par semaine · cible {{value}}",
+    "zones13": "Zones 2-3 par semaine · cible {{value}}",
     "zones45": "Zones 4-5 par semaine · cible {{value}}",
     "strengthWeek": "Par semaine · cible {{value}}",
     "stepsTarget": "Cible {{value}} par jour",

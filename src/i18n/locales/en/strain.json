@@ -223,8 +223,9 @@
   },
   "coach": {
     "rest": "Your body needs rest today. Keep strain between {{low}} and {{high}}.",
-    "below_one": "Your target today is {{range}}. You are at {{strain}}, so about {{count}} minute of moderate activity would put you in range.",
-    "below_other": "Your target today is {{range}}. You are at {{strain}}, so about {{count}} minutes of moderate activity would put you in range.",
+    "below_one": "Your target today is {{range}}. You are at {{strain}}, so a workout of about {{count}} minute in zone {{zone}} would put you in range.",
+    "below_other": "Your target today is {{range}}. You are at {{strain}}, so a workout of about {{count}} minutes in zone {{zone}} would put you in range.",
+    "farBelow": "Your target today is {{range}}. You are at {{strain}}, and getting there would take a long or hard workout. Build up over the week instead.",
     "inside": "You are inside today’s target of {{range}}. More strain from here adds load faster than benefit.",
     "past": "You are past today’s target. Prioritise sleep tonight to recover."
   },
@@ -312,7 +313,9 @@
     "spokenAverage": "30-day average for this kind of activity {{value}}",
     "noHrBand": "Band not worn, so there's no heart rate, zones or strain for this activity.",
     "noHrData": "Too little heart-rate data to show heart rate, zones or strain for this activity.",
-    "hrrNote": "Drop in the first 60 seconds after you stopped. Above 20 is typical for fit adults.",
+    "hrrNote": "How far your heart rate fell 1 and 2 minutes after the activity ended, from its peak in the last minute. After 1 minute, 12 bpm or less is low. Shown when the activity ended in zone 4 or 5.",
+    "hrrAfter1": "After 1 minute",
+    "hrrAfter2": "After 2 minutes",
     "avgChip": "avg {{value}}"
   },
   "zoneNoteOwn": "Your own zones, set in Settings › Profile.",

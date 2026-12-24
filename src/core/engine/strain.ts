@@ -1,6 +1,6 @@
 // The strain family: Daily Strain (a percent), workout units and TRIMP, Cardio Load, Target Strain, heart-rate recovery
 // after a workout and EPOC. Reference study, strain-load.md, and other-calculators.md § EPOC and cardio focus.
-import { roundHalfAway } from "./math";
+import { clamp, roundHalfAway } from "./math";
 
 /** Lower bounds of zones 1–5 (bpm) and the max HR that tops zone 5. */
 export type Zones = { lowest: [number, number, number, number, number]; maxHr: number };
@@ -47,8 +47,9 @@ const WEIGHTS: [number, number][] = [
   [12, 20],
 ];
 
-/** Units per second at hr: the zone's weights interpolated over its bpm range (above max HR it extrapolates). */
-export function weight(hr: number, z: Zones): number {
+/** Units per second at hr: the zone's weights interpolated over its bpm range. A reading above max HR weighs what max HR does. */
+export function weight(reading: number, z: Zones): number {
+  const hr = Math.min(reading, z.maxHr);
   const k = zoneOf(hr, z);
   const lo = k === 0 ? 0 : z.lowest[k - 1];
   const hi = k === 5 ? z.maxHr : z.lowest[k];
@@ -93,25 +94,37 @@ export const workoutStrain = (u: number) => 66 * Math.atan(u / 20000);
 /** The ring's share of a full turn: full at 100 and stays full above it (fix 2; the label shows the real value). */
 export const strainRing = (v: number) => Math.min(1, Math.max(0, v / 100));
 
-const BANISTER_B = { male: 1.92, female: 1.67 } as const;
+/** Morton et al. 1990's factor and exponent for the lactate curve; both differ by sex (core/scoring/strain.ts keeps the same table). */
+const BANISTER = { male: { k: 0.64, b: 1.92 }, female: { k: 0.86, b: 1.67 } } as const;
 
 /**
- * Banister TRIMP of a workout: Σ 0.64·e^(b·x)·x·minutes over its segments, x = (round(bpm) − rest) / (max − rest), at
- * least 0. Summed in time order in doubles (fix 16; the source summed per-bpm bins in hash order in Float32). `rest` is
- * the 60-day resting-HR baseline; null without one.
+ * Banister TRIMP of a workout: Σ k·e^(b·x)·x·minutes over its segments, x = (round(bpm) − rest) / (max − rest), held to
+ * 0–1 (a reading above max HR weighs what max HR does). Summed in time order in doubles (fix 16; the source summed per-bpm
+ * bins in hash order in Float32). `rest` is the 60-day resting-HR baseline; null without one.
  */
 export function trimp(segs: readonly Seg[], rest: number | null, maxHr: number, sex: "male" | "female"): number | null {
-  if (rest == null || !segs.length) return null;
-  const b = BANISTER_B[sex];
-  const d = maxHr - rest;
+  if (rest == null || !segs.length || !(maxHr > rest)) return null;
+  const { k, b } = BANISTER[sex];
   let total = 0;
   for (const s of segs) {
-    let x = (roundHalfAway(s.bpm) - rest) / d;
-    if (!Number.isFinite(x)) continue;
-    if (x <= 0) x = 0;
-    total += 0.64 * Math.exp(b * x) * x * (s.seconds / 60);
+    const x = clamp((roundHalfAway(s.bpm) - rest) / (maxHr - rest), 0, 1);
+    if (Number.isFinite(x)) total += k * Math.exp(b * x) * x * (s.seconds / 60);
   }
   return Number.isFinite(total) ? total : 0;
+}
+
+/** The heart-rate units a day needs to read `target` percent with `steps` uncounted steps; null when no amount of work gets there. */
+export function unitsFor(target: number, steps: number): number | null {
+  const share = (target - 16 * Math.atan(steps / 7000)) / 66;
+  return share <= 0 ? 0 : share >= Math.PI / 2 ? null : 20000 * Math.tan(share);
+}
+
+/** Minutes of a workout in the middle of `zone` that lift a day to `target` percent; null when no amount gets there. */
+export function minutesTo(target: number, day: { units: number; steps: number }, zone: 1 | 2 | 3 | 4 | 5, z: Zones): number | null {
+  const need = unitsFor(target, day.steps);
+  if (need == null) return null;
+  const mid = (z.lowest[zone - 1] + (zone === 5 ? z.maxHr : z.lowest[zone])) / 2;
+  return Math.max(0, need - day.units) / (60 * weight(mid, z));
 }
 
 export type CardioFocus = { lowAerobic: number; highAerobic: number; anaerobic: number };
@@ -136,34 +149,36 @@ export function epoc(segs: readonly Seg[], rest: number, maxHr: number): { peak:
   return { peak, final: e, focus };
 }
 
-/** Heart-rate recovery: the largest drop within any 120 s whose earlier reading is at or before the active end. */
-export type HrRecovery = { drop: number; startHr: number; endHr: number; startTs: number; endTs: number };
+/** Heart rate as a workout ends and how far it fell one and two minutes later, bpm (null where no reading is near). */
+export type HrRecovery = { peak: number; after1: number | null; after2: number | null };
+
+/** The peak is the highest reading of the workout's last minute. */
+const PEAK_WINDOW_S = 60;
+/** Two readings further apart than this say nothing about the moment between them. */
+export const HRR_MAX_GAP_S = 60;
 
 /**
- * Over raw heart rate from the workout's start to 2 minutes after its active end (strain-load.md § Heart Rate Recovery):
- * null with under 2 readings, when the slice's max never reached zone 4, or when HR only rose.
+ * Heart-rate recovery as the exercise-test studies measure it (Cole 1999, Shetler 2001): the peak at the end less the heart
+ * rate one and two minutes later, read off the line between the two readings around that moment. `xs`: raw readings in time
+ * order, from a minute before `end` to HRR_MAX_GAP_S past two minutes after it. Null when the workout ended below zone 4 (a
+ * cool-down inside it has already spent the drop) or no reading is near either moment.
  */
-export function hrRecovery(xs: readonly { ts: number; bpm: number }[], activeEnd: number, z: Zones): HrRecovery | null {
-  if (xs.length < 2) return null;
-  // reduce, not Math.max(...): a long workout's readings overflow the stack as call arguments (#70).
-  if (zoneOf(xs.reduce((m, x) => Math.max(m, x.bpm), -Infinity), z) < 4) return null;
-  let best = Infinity;
-  let bj = -1;
-  let bk = -1;
-  const dq: number[] = [];
-  for (let j = 0; j < xs.length; j++) {
-    while (dq.length && !(xs[j].ts - xs[dq[0]].ts <= 120 && xs[dq[0]].ts <= activeEnd)) dq.shift();
-    if (dq.length) {
-      const delta = xs[j].bpm - xs[dq[0]].bpm;
-      if (delta < best) [best, bj, bk] = [delta, j, dq[0]];
-    }
-    if (xs[j].ts <= activeEnd) {
-      while (dq.length && xs[dq[dq.length - 1]].bpm <= xs[j].bpm) dq.pop();
-      dq.push(j);
-    }
-  }
-  if (bk < 0 || -best < 0) return null;
-  return { drop: -best, startHr: xs[bk].bpm, endHr: xs[bj].bpm, startTs: xs[bk].ts, endTs: xs[bj].ts };
+export function hrRecovery(xs: readonly { ts: number; bpm: number }[], end: number, z: Zones): HrRecovery | null {
+  let peak = -Infinity;
+  for (const x of xs) if (x.ts >= end - PEAK_WINDOW_S && x.ts <= end) peak = Math.max(peak, x.bpm);
+  if (peak === -Infinity || zoneOf(peak, z) < 4) return null;
+  const fall = (minutes: number): number | null => {
+    const t = end + minutes * 60;
+    const j = xs.findIndex((x) => x.ts >= t);
+    if (j < 0) return null;
+    const b = xs[j];
+    if (b.ts === t) return roundHalfAway(peak - b.bpm);
+    const a = xs[j - 1];
+    if (!a || b.ts - a.ts > HRR_MAX_GAP_S) return null;
+    return roundHalfAway(peak - (a.bpm + ((b.bpm - a.bpm) * (t - a.ts)) / (b.ts - a.ts)));
+  };
+  const r = { peak, after1: fall(1), after2: fall(2) };
+  return r.after1 == null && r.after2 == null ? null : r;
 }
 
 // ── Cardio Load ─────────────────────────────────────────────────────────────

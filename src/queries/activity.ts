@@ -1,5 +1,6 @@
 // Activity `/activity/[id]` (spec §7.4). Ported from Pulse's src/server/queries/activity.ts.
 import { i18n } from "@/i18n/config";
+import type { ChipTone } from "@/lib/bands";
 import { inUnits } from "@/lib/units";
 import type { Metric } from "@/lib/reasons";
 import { addDays } from "@/lib/time";
@@ -72,12 +73,10 @@ export async function getActivity(id: string, ctx: QueryCtx): Promise<ActivityVM
     tile("calories", i18n.t("strain:stat.calories"), e.calories, "kcal", same.map((x) => x.calories), "no_data"),
   ];
 
-  // Heart-rate recovery on the Pulse engine: the largest drop within 2 minutes after the workout (null below zone 4).
-  const hrr60 = a?.engine?.hrr?.drop;
-  const hrr: ActivityVM["hrr"] =
-    hrr60 == null
-      ? none("insufficient_hr_data")
-      : ok(hrr60 >= 20 ? { value: hrr60, tone: "optimal", label: i18n.t("strain:hrrWord.good") } : hrr60 >= 12 ? { value: hrr60, tone: "neutral", label: i18n.t("strain:hrrWord.typical") } : { value: hrr60, tone: "warning", label: i18n.t("strain:hrrWord.low") });
+  // Heart-rate recovery on the Pulse engine: the fall one and two minutes after the end (null when it ended below zone 4). A row
+  // stored before version 43 has another shape, with neither fall, until it is rescored: no card then.
+  const fall = a?.engine?.hrr;
+  const hrr: ActivityVM["hrr"] = fall && (fall.after1 ?? fall.after2) != null ? ok({ after1: fall.after1, after2: fall.after2, ...hrrWord(fall) }) : none("insufficient_hr_data");
   const maxHr = row?.s1?.maxHr ?? (await maxHrOf(ctx, e.day));
 
   return {
@@ -108,6 +107,16 @@ export async function getActivity(id: string, ctx: QueryCtx): Promise<ActivityVM
     hrr,
     cost: costOf(costs, kind, next?.recovery?.value ?? null),
   };
+}
+
+/**
+ * The word for a fall in heart rate. After one minute: 12 bpm or less was abnormal in Cole 1999 (NEJM 341:1351); 20 for good
+ * is Pulse's own mark. Without a reading there, two minutes decide: under 22 marked risk in Shetler 2001 (JACC 38:1980),
+ * measured lying down, so standing or walking reads lower and "good" is never claimed from it.
+ */
+export function hrrWord({ after1, after2 }: { after1: number | null; after2: number | null }): { tone: ChipTone; label: string } {
+  const word = after1 != null ? (after1 >= 20 ? "good" : after1 > 12 ? "typical" : "low") : (after2 ?? 0) >= 22 ? "typical" : "low";
+  return { tone: ({ good: "optimal", typical: "neutral", low: "warning" } as const)[word], label: i18n.t(`strain:hrrWord.${word}`) };
 }
 
 /**

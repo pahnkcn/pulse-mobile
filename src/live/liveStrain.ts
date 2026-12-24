@@ -8,7 +8,7 @@
 //
 // Display-only: nothing here is written to the Store. The workout counts for real when Fitbit syncs it to Health
 // Connect, so a beat never counts twice.
-import { dayStrain, weight, workoutStrain, zoneOf, type Zones, zonesOf } from "@/core/engine/strain";
+import { dayStrain, unitsFor, weight, workoutStrain, zoneOf, type Zones, zonesOf } from "@/core/engine/strain";
 import { defaultRestingHR, JUMP_WINDOW_S, MAX_JUMP_BPM, MAX_PLAUSIBLE_BPM, maxSampleGapMin, MIN_PLAUSIBLE_BPM } from "@/core/scoring/strain";
 
 export { MAX_JUMP_BPM, MAX_PLAUSIBLE_BPM, MIN_PLAUSIBLE_BPM };
@@ -27,11 +27,7 @@ export type StrainBase = { units: number; steps: number; maxHr?: number };
 export const strainOfBase = (b: StrainBase | null): number => (b ? dayStrain(b.steps, b.units) : 0);
 
 /** The units at which the day's Strain reaches `strain` with `steps` awake; Infinity when units alone can't get there. */
-export function unitsForStrain(strain: number, steps: number): number {
-  const x = (strain - 16 * Math.atan(steps / 7000)) / 66;
-  if (x <= 0) return 0;
-  return x >= Math.PI / 2 ? Infinity : 20000 * Math.tan(x);
-}
+export const unitsForStrain = (strain: number, steps: number): number => unitsFor(strain, steps) ?? Infinity;
 
 export type LiveStrainConfig = {
   restingHr: number;

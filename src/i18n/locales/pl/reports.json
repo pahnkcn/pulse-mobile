@@ -107,7 +107,7 @@
     "covered": "Średnio pokrywasz swoje zapotrzebowanie",
     "shortPerNight": "średnio brakuje {{value}} na noc",
     "targetPct": "Cel {{value}}%",
-    "zones13": "Zones 1-3 tygodniowo · cel {{value}}",
+    "zones13": "Zones 2-3 tygodniowo · cel {{value}}",
     "zones45": "Zone 4-5 tygodniowo · cel {{value}}",
     "strengthWeek": "Tygodniowo · cel {{value}}",
     "stepsTarget": "Cel {{value}} dziennie",

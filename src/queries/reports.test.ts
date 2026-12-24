@@ -4,6 +4,7 @@
 // 14:00 IST). Ported from the web's more.test.ts (getReportArchive), home.test.ts (weeklyTeaser, the NaN walk over
 // every report) and isolation.test.ts (an unknown period is null).
 import { beforeAll, describe, expect, it } from "vitest";
+import { PLAN_DEFAULTS } from "@/core/algorithms/weeklyPlan";
 import { MemoryStore } from "@/data/memory";
 import { seedDemo } from "@/data/seed";
 import type { Profile } from "@/data/types";
@@ -13,6 +14,7 @@ import type { QueryCtx } from "./ctx";
 import { getFitness, getHealthspan, getHeartRate } from "./health";
 import { getHome, latestReport } from "./home";
 import { getReport, getReportArchive } from "./reports";
+import { getWeeklyPlan } from "./weeklyPlan";
 
 const TZ = "Asia/Kolkata";
 const TODAY = "2026-10-02";
@@ -140,6 +142,15 @@ describe("getReport", () => {
   it("is null for a period without a report", async () => {
     expect(await getReport("1999-W01", ctx)).toBeNull();
     expect(await getReport("2025-01", ctx)).toBeNull();
+  });
+
+  it("counts the week's moderate and vigorous minutes as the Weekly Plan does, and says which zones", async () => {
+    const [moderate, vigorous] = (await getReport("2026-W39", ctx))!.performance.activity;
+    const plan = (await getWeeklyPlan("2026-09-27", ctx, PLAN_DEFAULTS)).items;
+    expect(moderate.metric.value).toBeCloseTo(plan.find((i) => i.key === "zone13")!.value!, 8);
+    expect(vigorous.metric.value).toBeCloseTo(plan.find((i) => i.key === "zone45")!.value!, 8);
+    expect(moderate.caption).toBe("Zones 2-3 a week · target 150");
+    expect(plan.find((i) => i.key === "zone13")!.detail).toMatch(/^Zones 2-3/);
   });
 
   it("carries the Performance Assessment: sleep and activity against the period before, the biggest changes and 1–2 focus points", async () => {

@@ -223,8 +223,9 @@
   },
   "coach": {
     "rest": "Dein Körper braucht heute Ruhe. Halte den Strain zwischen {{low}} und {{high}}.",
-    "below_one": "Dein Ziel heute ist {{range}}. Du liegst bei {{strain}}, mit etwa {{count}} Minute moderater Aktivität wärst du im Zielbereich.",
-    "below_other": "Dein Ziel heute ist {{range}}. Du liegst bei {{strain}}, mit etwa {{count}} Minuten moderater Aktivität wärst du im Zielbereich.",
+    "below_one": "Dein Ziel heute ist {{range}}. Du liegst bei {{strain}}, mit einem Workout von etwa {{count}} Minute in Zone {{zone}} wärst du im Zielbereich.",
+    "below_other": "Dein Ziel heute ist {{range}}. Du liegst bei {{strain}}, mit einem Workout von etwa {{count}} Minuten in Zone {{zone}} wärst du im Zielbereich.",
+    "farBelow": "Dein Ziel heute ist {{range}}. Du liegst bei {{strain}}, und bis dahin bräuchte es ein langes oder hartes Workout. Steigere dich lieber über die Woche.",
     "inside": "Du liegst im heutigen Ziel von {{range}}. Mehr Strain bringt ab hier schneller Belastung als Nutzen.",
     "past": "Du bist über dem heutigen Ziel. Schlaf heute Nacht gut, um dich zu erholen."
   },
@@ -312,7 +313,9 @@
     "spokenAverage": "30-Tage-Durchschnitt für diese Art von Aktivität {{value}}",
     "noHrBand": "Band nicht getragen, deshalb gibt es für diese Aktivität keine Herzfrequenz, Zonen oder Strain.",
     "noHrData": "Zu wenige Herzfrequenzdaten, um Herzfrequenz, Zonen oder Strain für diese Aktivität zu zeigen.",
-    "hrrNote": "Abfall in den ersten 60 Sekunden nach dem Stopp. Über 20 ist bei fitten Erwachsenen typisch.",
+    "hrrNote": "Wie weit deine Herzfrequenz 1 und 2 Minuten nach dem Ende der Aktivität gefallen ist, gemessen am Höchstwert der letzten Minute. Nach 1 Minute sind 12 bpm oder weniger niedrig. Wird angezeigt, wenn die Aktivität in Zone 4 oder 5 geendet hat.",
+    "hrrAfter1": "Nach 1 Minute",
+    "hrrAfter2": "Nach 2 Minuten",
     "avgChip": "Ø {{value}}"
   },
   "zoneNoteOwn": "Deine eigenen Zonen, festgelegt unter Einstellungen › Profil.",

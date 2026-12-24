@@ -15,8 +15,8 @@ const week = (monday: string, x: Partial<AssessmentDay> = {}, n = 7): Assessment
     sleepPerf: 80,
     hrv: 50,
     rhr: 55,
-    zone13Min: 30,
-    zone45Min: 15,
+    moderateMin: 30,
+    vigorousMin: 15,
     strengthSessions: k === 0 || k === 3 ? 1 : 0,
     steps: 9000,
     consistency: 85,
@@ -59,9 +59,9 @@ describe("assessPeriod", () => {
   });
 
   it("gaps follow the plan's targets", () => {
-    const a = assessPeriod(week(CUR, { zone13Min: 10 }), week(PREV, { zone13Min: 10 }), "week", { zone13: 150, zone45: 75, strength: 2, steps: 8000, consistency: 80, sleepNeed: 5 });
+    const a = assessPeriod(week(CUR, { moderateMin: 10 }), week(PREV, { moderateMin: 10 }), "week", { zone13: 150, zone45: 75, strength: 2, steps: 8000, consistency: 80, sleepNeed: 5 });
     expect(a.focus).toEqual([{ code: "gapZone13", params: { value: 70, target: 150, walks: 3 } }]);
-    const lower = assessPeriod(week(CUR, { zone13Min: 10 }), week(PREV, { zone13Min: 10 }), "week", { zone13: 70, zone45: 75, strength: 2, steps: 8000, consistency: 80, sleepNeed: 5 });
+    const lower = assessPeriod(week(CUR, { moderateMin: 10 }), week(PREV, { moderateMin: 10 }), "week", { zone13: 70, zone45: 75, strength: 2, steps: 8000, consistency: 80, sleepNeed: 5 });
     expect(lower.focus).toEqual([{ code: "steadyWeek", params: {} }]);
   });
 
