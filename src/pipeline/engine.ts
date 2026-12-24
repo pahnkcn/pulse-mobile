@@ -599,8 +599,8 @@ const isSunday = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay() === 0
  * Pulse Age for day D. The study computes the week starting Monday W from the 28 days before W; the screens show a
  * week on its Sunday, so the value is stored on that Sunday, from the 28 days ending with it (the same days), with the
  * age at W, and every day after carries it until the next Sunday. While the last Sunday has no Pulse Age, or none has
- * come yet, each day shows what its own 28 days give. Fitbit's VO2 max and body-fat readings feed VO2 max and lean %; with no VO2 reading in the 28
- * days, the latest one from the last 90 days stands in. Pulse's local VO2 estimate reuses
+ * come yet, each day shows what its own 28 days give. Fitbit's VO2 max and body-fat readings feed VO2 max and lean %;
+ * with no VO2 reading in the 28 days, the latest one from the last 90 days stands in. Pulse's local VO2 estimate reuses
  * activity and resting HR, so it belongs to Fitness Age only. `halo` supplies Fitness Age and body composition.
  */
 export function scoreEnginePulseAge(f: Fold, d: Day, s: EngineSleep, halo: HealthspanRow, opts: PipelineOptions, data: Data): HealthspanRow {

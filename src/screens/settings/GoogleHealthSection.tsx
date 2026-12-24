@@ -7,7 +7,7 @@ import { Share2 } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { ago } from "@/lib/format";
 import { useScreen } from "@/screens/useScreen";
-import { appState, appStore, dataChanged, googleFetched, rescoreHrv } from "@/state/app";
+import { appState, appStore, dataChanged, googleFetched, rescoreChanged } from "@/state/app";
 import { connectGoogle, disconnectGoogle, googleAndroidClient, googleSupported, syncGoogleNow, useGoogleStatus } from "@/state/google";
 import { Button } from "@/ui/Button";
 import { cn } from "@/ui/cn";
@@ -133,7 +133,7 @@ export function GoogleHealthSection({ now }: { now: number }) {
               setPending(false);
               setAsking(null);
               // The nights whose HRV went with the records lose their Recovery.
-              void rescoreHrv();
+              void rescoreChanged();
               toast.success(t("removed"));
             });
         }}

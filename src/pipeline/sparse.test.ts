@@ -170,6 +170,32 @@ describe("a new user's first Pulse Age, from the band alone", () => {
   });
 });
 
+describe("Pace of Aging after months without a Pulse Age", () => {
+  it("counts the weeks since on the calendar, so old weeks aren't compared", async () => {
+    // Ten weeks with five factors, none of them from heart rate, then 26 weeks with nothing, then ten weeks more.
+    const store = new MemoryStore();
+    const first = "2026-01-05"; // a Monday
+    const on = Array.from({ length: 46 * 7 }, (_, i) => i).filter((i) => i < 10 * 7 || i >= 36 * 7);
+    await store.upsertMetrics(on.map((i) => ({ ...emptyMetrics(addDays(first, i)), steps: 7000, rhrBpm: 65, vo2maxRun: i < 10 * 7 ? 35 : 45, bodyFatPct: 23 })));
+    await store.putSteps(on.map((i) => ({ ts: localMidnight(addDays(first, i), TZ) + 3600, v: 20 })));
+    await store.upsertExercises(
+      on.map((i) => {
+        const startTs = localMidnight(addDays(first, i), TZ) + 9 * 3600;
+        return { id: `w-${i}`, day: addDays(first, i), startTs, endTs: startTs + 1800, type: "STRENGTH_TRAINING", name: null, calories: null, distanceM: null };
+      }),
+    );
+    const last = addDays(first, 46 * 7 - 1);
+    await runPipeline(store, PROFILE, { today: last });
+    const weeks = (await store.scoresIn({ from: first, to: last })).filter((r) => new Date(`${r.day}T00:00:00Z`).getUTCDay() === 0).map((r) => r.healthspan as HealthspanRow | null);
+    const back = weeks.slice(36);
+    expect(back.map((h) => h?.reason)).toEqual(Array(10).fill(null));
+    const pace = back.map((h) => (h?.reason === null ? h.paceOfAging : undefined));
+    expect(pace.slice(0, 7)).toEqual(Array(7).fill(null));
+    // The fitter VO2 max would read far under 1.0x beside the ten old weeks.
+    for (const p of pace.slice(7)) expect(p).toBeCloseTo(1, 1);
+  });
+});
+
 describe("Training load on sparse data", () => {
   it("a day with a scrap of heart rate has no known load; a covered day without a workout is a rest day", async () => {
     const load = async (i: number) => ((await store.getScores(dayAt(i)))!.training_load as TrainingLoadRow).cardio.load;

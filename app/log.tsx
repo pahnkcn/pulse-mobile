@@ -12,7 +12,7 @@ import { todayOf } from "@/queries/common";
 import { parseDay } from "@/lib/url";
 import { DateTimeField } from "@/screens/log/DateTimeField";
 import { Chips, Field, FormAlert, Input } from "@/screens/log/fields";
-import { actionCtx, dataChanged, rescore } from "@/state/app";
+import { actionCtx, dataChanged, rescoreChanged } from "@/state/app";
 import { defaultAt, EMPTY, toInput, wallNow, type Form } from "@/screens/log/form";
 import { toast } from "@/ui/Toast";
 import { useScreen } from "@/screens/useScreen";
@@ -64,9 +64,9 @@ export default function LogPage() {
       setError(r.error);
       return;
     }
-    dataChanged();
     // Weight and body fat go into Pulse Age, whose checklist shows what is ready: score them now, not at the next sync.
-    if (input.kind === "weight") void rescore();
+    if (input.kind === "weight") void rescoreChanged();
+    else dataChanged();
     if (close) goBack();
     toast.success(t("logForm.saved", { kind: KIND_LABEL[input.kind] }));
   };

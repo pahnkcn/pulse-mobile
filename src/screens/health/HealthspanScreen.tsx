@@ -90,7 +90,8 @@ export function HealthspanScreen() {
     <DetailShell
       title={t("title.healthspan")}
       bodySkeleton={bodySkeleton()}
-      subtitle={n > 0 ? t("healthspan.nextUpdate", { count: n }) : undefined}
+      // Without a Pulse Age it is worked out every day, not on the next Sunday.
+      subtitle={r && n > 0 ? t("healthspan.nextUpdate", { count: n }) : undefined}
       dateSwitcher={{ mode: "week" }}
       info={HEALTHSPAN_INFO}
       share={
