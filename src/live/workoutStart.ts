@@ -1,6 +1,7 @@
 // What a recorded workout starts from, read once at Start and kept on the session (the native journal keeps every
 // field of the start config): the TRIMP calibration, today's Strain base and target for the live dial, and the body
 // figures for calories. Reading it once means a sync during the workout can't count the same minutes twice.
+import { metricsWithLoggedBody } from "@/data/body";
 import { addDays, wholeYears } from "@/lib/time";
 import { loadDays, maxHrOf, type QueryCtx } from "@/queries/common";
 import type { ActivityBody, ActivityStrainSetup } from "./activityView";
@@ -17,7 +18,7 @@ export type WorkoutStart = WorkoutCalibration & {
 export async function loadWorkoutStart(ctx: QueryCtx): Promise<WorkoutStart> {
   const maxHr = await maxHrOf(ctx);
   const setup = workoutSetup(await loadDays(ctx, addDays(ctx.today, -7), ctx.today), ctx.today, maxHr, ctx.profile.sex);
-  const metrics = (await ctx.store.allMetrics()).filter((m) => m.day <= ctx.today).sort((a, b) => b.day.localeCompare(a.day));
+  const metrics = (await metricsWithLoggedBody(ctx.store)).filter((m) => m.day <= ctx.today).sort((a, b) => b.day.localeCompare(a.day));
   // TRIMP needs a recorded resting HR from the last week, never workoutSetup's default.
   const rhr = metrics.find((m) => m.rhrBpm !== null);
   const recentRhr = rhr && Date.parse(ctx.today) - Date.parse(rhr.day) <= 7 * 86_400_000 ? rhr.rhrBpm : null;
