@@ -7,7 +7,7 @@ import { dayStrain, segmentsOf, weight, zoneOf, type Zones } from "./strain";
 /** The work line's distance above the sitting pulse, bpm: an ordinary walk clears it, light housework does not. */
 export const WORK_ABOVE_SITTING_BPM = 25;
 /** The longest a waking reading stands for when the next one is late, seconds: off exercise they can come minutes apart. */
-const READING_HOLD_S = 600;
+export const READING_HOLD_S = 600;
 
 /** What one stretch adds. `zone`: 1–5 for zone minutes, 0 for time outside the zones. */
 type Entry = { ts: number; seconds: number; zone: number; units: number; steps: number };

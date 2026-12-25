@@ -62,9 +62,11 @@ export { forgetChanges };
  * 12: overlapping sleep from two apps is kept once, the longest copy (#121); a night written as parts with awake gaps of
  * up to three hours between 22:00 and 06:00 is one night (#122); lean body mass and weight give body fat when no
  * body-fat reading came (#120). 13: every blood glucose reading is kept as its own row (meal responses, time in range),
- * beside the day means.
+ * beside the day means. 14: the day's average heart rate is a mean over time, not over samples; a minute without a
+ * reading takes the last one, up to ten minutes old, for sedentary and light minutes; Active Zone Minutes use the day's
+ * own max HR; a skin-temperature record with no change measured is no reading.
  */
-export const IMPORT_VERSION = 13;
+export const IMPORT_VERSION = 14;
 
 /**
  * How far before the window's first local midnight the reads start. Health Connect returns a record only to a read whose
@@ -352,9 +354,9 @@ export async function syncHealthConnect(store: Store, opts: SyncOptions): Promis
 
     // Health Connect carries no activity minutes, Active Zone Minutes or daily average heart rate, so each day's are
     // derived from its heart rate and steps as they are read (derive.ts). Sleep and workouts bound the sedentary minutes;
-    // max HR is the profile's own, else the age formula's (engine/maxHr.ts), without the one learned from workouts.
+    // max HR is the profile's own, else the formula's for the age on that day (engine/maxHr.ts), without the one learned
+    // from workouts.
     const profile = await store.getProfile();
-    const maxHr = profile ? maxHrOn(profile, today) : null;
     const spans = (xs: { startTime: string; endTime: string }[] | undefined): Interval[] => (xs ?? []).map((r) => ({ startTs: ts(r.startTime), endTs: ts(r.endTime) }));
     const sleepSpans = spans(input.SleepSession);
     const exerciseSpans = spans(input.ExerciseSession);
@@ -447,14 +449,15 @@ export async function syncHealthConnect(store: Store, opts: SyncOptions): Promis
           deriveSteps = largestSourceSteps(records, clip);
         }
       }
-      if (maxHr !== null && touched) {
+      if (profile && touched) {
         await slice();
         const extras = deriveDayExtras({
           start: dayStart,
-          end: nextMidnight,
+          // Today ends now: a reading held for ten minutes must not count minutes still to come.
+          end: dayEnd,
           hr,
           steps: deriveSteps,
-          maxHr,
+          maxHr: maxHrOn(profile, day),
           restingHr: restingHrOn(day, restingReadings),
           sleep: touching(sleepSpans, dayStart, nextMidnight),
           exercises: touching(exerciseSpans, dayStart, nextMidnight),

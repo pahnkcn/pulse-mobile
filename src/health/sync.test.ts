@@ -400,6 +400,34 @@ describe("syncHealthConnect under Health Connect's start-time reads", () => {
     expect(steps.get(D)).toBe(600);
   });
 
+  /** `n` readings of `bpm`, one every `everyS` seconds from `startTime`. */
+  const readings = (startTime: string, n: number, everyS: number, bpm: number) => ({
+    metadata: band(`hr-${startTime}`),
+    startTime,
+    endTime: iso(sec(startTime) + n * everyS),
+    samples: Array.from({ length: n }, (_, i) => ({ time: iso(sec(startTime) + i * everyS), beatsPerMinute: bpm })),
+  });
+
+  it("counts no sedentary minute still to come today", async () => {
+    // At rest, a reading every 5 minutes from 11:00 to 11:55, synced at 11:57: the last one stands until now, not until 12:05.
+    hc.readAll.mockImplementation(startTimeRead({ HeartRate: [readings("2026-10-08T11:00:00Z", 12, 300, 60)] } as never));
+    granted(["HeartRate"]);
+    const store = await profiled();
+    await syncHealthConnect(store, { timeZone: TZ, now: new Date("2026-10-08T11:57:00Z"), historyDays: 7 });
+    expect((await dayOf(store, "2026-10-08")).sedentary).toBe(57);
+  });
+
+  it("sets a past day's Active Zone Minutes on the max heart rate of the age it had, not today's", async () => {
+    // Ten minutes at 108 bpm the day before a 40th birthday and on it: 39.7 % of the reserve up to 181 bpm, 40 % up to 180.
+    hc.readAll.mockImplementation(startTimeRead({ HeartRate: [readings("2026-10-06T10:00:00Z", 10, 60, 108), readings("2026-10-07T10:00:00Z", 10, 60, 108)] } as never));
+    granted(["HeartRate"]);
+    const store = new MemoryStore();
+    await store.setProfile({ birthDate: "1986-10-07", sex: "male", maxHr: null, heightCm: 173, timeZone: TZ });
+    await syncHealthConnect(store, { timeZone: TZ, now: new Date("2026-10-08T12:00:00Z"), historyDays: 7 });
+    const azm = (await store.dailyValues({ from: "2026-10-06", to: "2026-10-07" })).filter((v) => v.key === "azm");
+    expect(azm.map((v) => [v.day, v.value])).toEqual([["2026-10-06", 0], ["2026-10-07", 10]]);
+  });
+
   it("a period begun before the window isn't doubled by one rebuilt from its flow days", async () => {
     const female = meta("p1", FITBIT);
     const data = {

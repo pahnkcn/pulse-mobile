@@ -1002,9 +1002,10 @@ export function* mapMetricsSteps(input: MetricsInput, sessions: Session[], steps
     const meanDelta = mean(deltas);
     let nightlyTempC: number | null = null;
     let tempBaselineC: number | null = null;
-    if (meanDelta !== null || baseline !== null) {
+    // A baseline alone is no reading: a night without a change measured has none, not a change of 0.0 °C.
+    if (meanDelta !== null) {
       tempBaselineC = baseline ?? 0;
-      nightlyTempC = tempBaselineC + (meanDelta ?? 0);
+      nightlyTempC = tempBaselineC + meanDelta;
     }
 
     const has = hrvMs !== null || respBpm !== null || spo2Pct !== null || !!latestRhr || dayVo2.length > 0 || !!latestWeight || !!latestFat || !!latestLean || nightlyTempC !== null;

@@ -474,6 +474,8 @@ describe("metrics", () => {
     expect(withBaseline).toMatchObject({ nightlyTempC: 33.8, tempBaselineC: 33.5, tempSdC: null });
     const deviationOnly = mapRecords({ SleepSession: [night], SkinTemperature: [skin("t2", undefined, [-0.3, -0.1])] }, TZ).metrics[0];
     expect(deviationOnly).toMatchObject({ nightlyTempC: -0.2, tempBaselineC: 0, tempSdC: null });
+    // A baseline with no change measured is no reading, not a change of 0.0 °C.
+    expect(mapRecords({ SleepSession: [night], SkinTemperature: [skin("t3", 33.5, [])] }, TZ).metrics).toEqual([]);
   });
 
   it("sums total calories per civil day, pro-rating records that span midnight", () => {
