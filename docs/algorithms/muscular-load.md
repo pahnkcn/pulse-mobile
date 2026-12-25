@@ -73,8 +73,9 @@ has none and is drawn grey. Below 0.85 the page lists it as still recovering.
 ## One-repetition maximum and records
 
 Epley (1985): e1RM = weight × (1 + reps / 30); a single is the weight itself. For a bodyweight exercise the weight is
-the kg moved. A set is a **record** when its e1RM beats every earlier set of the same exercise; the first set of an
-exercise is no record. Estimates from high repetitions are rough, as with any formula of this kind.
+the kg moved. A set of more than 10 repetitions has no e1RM (`maxEpleyReps`): past about 10 a straight line in
+repetitions overstates the maximum (Reynolds 2006, J Strength Cond Res 20:584). It still counts toward the load. A set is
+a **record** when its e1RM beats every earlier set of the same exercise; the first set of an exercise is no record.
 
 ## Screens
 

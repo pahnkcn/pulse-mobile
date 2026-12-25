@@ -11,6 +11,8 @@ describe("set load", () => {
     expect(epley(100, 5)).toBeCloseTo(116.667, 3);
     expect(epley(80, 10)).toBeCloseTo(106.667, 3);
     expect([epley(null, 5), epley(100, 0)]).toEqual([null, null]);
+    // A line in repetitions holds to about 10.
+    expect(epley(60, 11)).toBeNull();
   });
 
   it("scales effort with RPE, 8 being 1", () => {
