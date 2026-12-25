@@ -5,7 +5,7 @@ import type { getJournal } from "@/queries/journal";
 import type { getDayLog } from "@/queries/journalExtras";
 import { CheckInCard } from "@/screens/journal/CheckInCard";
 import { History } from "@/screens/journal/History";
-import { LoadError } from "@/screens/journal/LoadError";
+import { LoadError } from "@/screens/LoadError";
 import { LogTiles } from "@/screens/journal/LogTiles";
 import { journalKey, journalQuery } from "@/screens/journal/query";
 import { JournalSkeleton } from "@/screens/journal/skeleton";
@@ -28,7 +28,7 @@ export default function Journal() {
   return (
     <View className="flex-1">
       <PageShell title={t("tabs.journal")} dateSwitcher={{ mode: "day" }} loading={loading && !data}>
-        {data ? <Page vm={data.vm} log={data.log} onSelect={setDay} /> : error ? <LoadError retry={reload} /> : <JournalSkeleton />}
+        {data ? <Page vm={data.vm} log={data.log} onSelect={setDay} /> : error ? <LoadError reload={reload} /> : <JournalSkeleton />}
       </PageShell>
     </View>
   );

@@ -28,6 +28,7 @@ import { ActionLink, SectionShell } from "@/ui/shells/SectionShell";
 import { useShellCalendar } from "@/ui/shells/ShellStatus";
 import { Text } from "@/ui/Text";
 import { SLEEP_INFO, TONIGHT_INFO } from "../_lib/info";
+import { LoadError } from "../LoadError";
 import { useScreen } from "../useScreen";
 import { cardInfoFor } from "./cardInfoFor";
 import { HoursVsNeed, SleepConsistency, SleepEfficiency } from "./SleepCards";
@@ -77,7 +78,7 @@ export const sleepQuery = (d: string) => async (ctx: QueryCtx) => {
   const [sleep, weekly] = await Promise.all([getSleep(d, ctx), getWeeklyTrends(SLEEP_WEEKLY, d, ctx)]);
   const extras = await getSleepExtras(d, ctx, sleep.stages);
   const vm: SleepPageVM = { ...sleep, ...extras };
-  return { vm, weekly };
+  return { vm, weekly, timeZone: ctx.timeZone };
 };
 
 /** halo's SleepVM with Pulse's Restorative Sleep row and Sleep Efficiency card (src/queries/mobileExtras.ts). */
@@ -85,12 +86,13 @@ type SleepPageVM = Omit<SleepVM, "restorative"> & SleepExtras;
 export const sleepKey = (d: string) => ["sleep", d] as const;
 
 export function SleepScreen() {
+  const { t } = useTranslation("sleep");
   const [d] = useSelectedDay();
-  const { timeZone } = useShellCalendar();
-  const { data } = useScreen(sleepQuery(d), sleepKey(d));
+  const { data, error, reload } = useScreen(sleepQuery(d), sleepKey(d));
   // The web shows its skeleton on every navigation: another day's data is not this day's.
-  const shown = data?.vm.day === d && timeZone ? data : undefined;
-  return shown && timeZone ? <Sleep vm={shown.vm} weekly={shown.weekly} timeZone={timeZone} /> : <SleepSkeleton />;
+  const shown = data?.vm.day === d ? data : undefined;
+  if (!shown) return error ? <LoadError title={t("title")} reload={reload} /> : <SleepSkeleton />;
+  return <Sleep vm={shown.vm} weekly={shown.weekly} timeZone={shown.timeZone} />;
 }
 
 function Sleep({ vm, weekly, timeZone }: { vm: SleepPageVM; weekly: TrendViewVM[]; timeZone: string }) {

@@ -10,6 +10,7 @@ import { formatDay } from "@/lib/format";
 import { getTrends, monthStep } from "@/queries/metabolic";
 import { TREND_LEVELS, trendLevelLabel, type TrendKind, type TrendLevel } from "@/queries/log";
 import { Chips, Field, FormAlert, Input } from "@/screens/log/fields";
+import { LoadError } from "@/screens/LoadError";
 import { useScreen } from "@/screens/useScreen";
 import { actionCtx, dataChanged } from "@/state/app";
 import { Button } from "@/ui/Button";
@@ -29,13 +30,13 @@ export function TrendLogScreen() {
   const { t } = useTranslation("labs");
   const { kind: raw } = useLocalSearchParams<{ kind?: string }>();
   const [kind, setKind] = useState<TrendKind>(raw === "bp" ? "bp" : "ir");
-  const { data } = useScreen(getTrends, ["trendLog"]);
+  const { data, error: loadError, reload } = useScreen(getTrends, ["trendLog"]);
   const [month, setMonth] = useState("");
   const [level, setLevel] = useState<TrendLevel | "">("");
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  if (!data) return <TaskPage title={t("trend.title")}><View className="h-40" /></TaskPage>;
+  if (!data) return <TaskPage title={t("trend.title")}>{loadError ? <LoadError reload={reload} /> : <View className="h-40" />}</TaskPage>;
 
   // Months that have ended, newest first: a month's trend comes out after it.
   const current = data.today.slice(0, 7);

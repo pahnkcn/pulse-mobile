@@ -1,7 +1,8 @@
 {
   "screen": {
     "title": "Impossibile mostrare questa schermata",
-    "body": "Pulse ha trovato un errore nel disegnarla. I tuoi dati sono al sicuro."
+    "body": "Pulse ha trovato un errore nel disegnarla. I tuoi dati sono al sicuro.",
+    "load": "Impossibile caricare questa schermata."
   },
   "log": {
     "invalidOption": "Opzione non valida",

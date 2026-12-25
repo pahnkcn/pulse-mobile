@@ -24,7 +24,7 @@ import { ENERGY_INFO } from "../_lib/info";
 import { energySeries } from "../_lib/view";
 import { useDayScreen } from "./day";
 import { EnergySummary } from "./EnergySummary";
-import { ErrorView } from "./ErrorView";
+import { LoadError } from "../LoadError";
 
 const DRAIN_ICON: Record<EnergyDetailVM["drains"][number]["kind"], LucideIcon> = { workout: Dumbbell, activity: Footprints, stress: HeartPulse };
 const CHARGE_ICON: Record<EnergyDetailVM["charges"][number]["kind"], LucideIcon> = { sleep: Bed, nap: Moon, calm: Wind };
@@ -62,7 +62,7 @@ export function EnergyScreen() {
   const { t } = useTranslation("health");
   const { data, error, reload } = useDayScreen("energy", getEnergy);
   const title = i18n.t("home:section.energyBank");
-  if (!data) return error ? <ErrorView detail title={title} retry={reload} /> : <EnergyLoading />;
+  if (!data) return error ? <LoadError title={title} reload={reload} /> : <EnergyLoading />;
   const { vm, timeZone } = data;
   const span = (a: number, b: number) => t("energy.span", { from: clock(a, timeZone), to: clock(b, timeZone) });
   const usual = vm.versusUsual === null ? null : versusUsual(vm.versusUsual);

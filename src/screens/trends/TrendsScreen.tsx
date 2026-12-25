@@ -15,7 +15,8 @@ import { ActionLink, SectionShell } from "@/ui/shells/SectionShell";
 import { chartHref, type ChartRange } from "@/screens/chart/href";
 import { SkeletonText } from "@/ui/Skeleton";
 import { MetricPicker } from "./MetricPage";
-import { Divided, HistoryChart, HistoryChartSkeleton, LoadError, infoAs, period } from "./parts";
+import { LoadError } from "../LoadError";
+import { Divided, HistoryChart, HistoryChartSkeleton, infoAs, period } from "./parts";
 
 /** The chart's points and each range's change against the one before with its noise, once per loaded view model. */
 function shape(vm: TrendsVM, m: TrendMetric) {

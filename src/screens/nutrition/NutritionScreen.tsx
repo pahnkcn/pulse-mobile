@@ -15,7 +15,7 @@ import type { MealResponse } from "@/core/algorithms/glucose";
 import { mealResponsesOn } from "@/queries/glucose";
 import { signedMgdl } from "@/screens/health/GlucoseScreen";
 import { getNutrition, type Averages, type FoodItem, type NutritionVM } from "@/queries/nutrition";
-import { ErrorView } from "@/screens/health/ErrorView";
+import { LoadError } from "@/screens/LoadError";
 import { ConfirmDialog } from "@/screens/settings/controls";
 import { useScreen } from "@/screens/useScreen";
 import { actionCtx, dataChanged } from "@/state/app";
@@ -207,7 +207,7 @@ export function NutritionScreen() {
   const [remove, setRemove] = useState<FoodItem | null>(null);
   const [removing, setRemoving] = useState(false);
 
-  if (!vm) return error ? <ErrorView detail title={t("title")} retry={reload} /> : <DetailShell title={t("title")} loading hero={<Skeleton className="h-64 w-full rounded-2xl" />} />;
+  if (!vm) return error ? <LoadError title={t("title")} reload={reload} /> : <DetailShell title={t("title")} loading hero={<Skeleton className="h-64 w-full rounded-2xl" />} />;
 
   const confirmRemove = async () => {
     if (!remove) return;

@@ -21,6 +21,7 @@ import { Text } from "@/ui/Text";
 import { BODY } from "../settings/controls";
 import { DeleteEverything } from "../settings/DeleteEverything";
 import { toast } from "@/ui/Toast";
+import { LoadError } from "../LoadError";
 import { useScreen } from "../useScreen";
 
 /** A button that opens the share sheet with one export. */
@@ -90,9 +91,9 @@ const BYTES_PER_MB = 1_000_000;
 
 export function YourDataScreen() {
   const { t } = useTranslation("more");
-  const { data } = useScreen(async (ctx) => ({ vm: await getYourData(ctx) }), ["yourData"]);
+  const { data, error, reload } = useScreen(async (ctx) => ({ vm: await getYourData(ctx) }), ["yourData"]);
   const [busy, setBusy] = useState<string | null>(null);
-  if (!data) return <Loading />;
+  if (!data) return error ? <LoadError title={t("data.title")} reload={reload} /> : <Loading />;
   const { vm } = data;
   const link = (kind: ExportKind, format: ExportFormat) => <DownloadLink kind={kind} format={format} busy={busy} setBusy={setBusy} />;
 

@@ -221,7 +221,6 @@
   "range": "ช่วง",
   "emptyRange": "ช่วงนี้ยังไม่มีข้อมูล",
   "average": "เฉลี่ย",
-  "loadError": "โหลดหน้านี้ไม่ได้",
   "summaryDays_other": "{{label}}: มีข้อมูล {{count}} วัน ตั้งแต่ {{low}} ถึง {{high}}",
   "summaryWeeks_other": "{{label}}: มีข้อมูล {{count}} สัปดาห์ ตั้งแต่ {{low}} ถึง {{high}}",
   "summaryEmpty": "ช่วงนี้ไม่มีข้อมูล {{label}}",

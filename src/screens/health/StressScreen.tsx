@@ -18,7 +18,7 @@ import { Skeleton, SkeletonText } from "@/ui/Skeleton";
 import { Text } from "@/ui/Text";
 import { stressSeries } from "../_lib/view";
 import { useDayScreen } from "./day";
-import { ErrorView } from "./ErrorView";
+import { LoadError } from "../LoadError";
 import { BreatheCard } from "../breathe/BreatheScreen";
 import { STRESS_INFO } from "./info";
 import { BAR_CORNERS } from "@/ui/radius";
@@ -71,7 +71,7 @@ function TotalDay({ l }: { l: NonNullable<StressVM["levels"]["value"]> }) {
 export function StressScreen() {
   const { t } = useTranslation("health");
   const { data, error, reload } = useDayScreen("stress", getStress);
-  if (!data) return error ? <ErrorView detail title={t("title.stressMonitor")} retry={reload} /> : <StressLoading />;
+  if (!data) return error ? <LoadError title={t("title.stressMonitor")} reload={reload} /> : <StressLoading />;
   const { vm, timeZone } = data;
   const g = vm.gauge;
   const levels = vm.levels.value;

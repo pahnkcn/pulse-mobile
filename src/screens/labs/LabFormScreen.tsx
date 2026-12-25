@@ -18,6 +18,7 @@ import type { LabVia } from "@/queries/log";
 import { DateTimeField } from "@/screens/log/DateTimeField";
 import { Chips, Field, FormAlert, Input } from "@/screens/log/fields";
 import { num } from "@/screens/log/form";
+import { LoadError } from "@/screens/LoadError";
 import { useScreen } from "@/screens/useScreen";
 import { actionCtx, dataChanged } from "@/state/app";
 import { Button } from "@/ui/Button";
@@ -40,7 +41,7 @@ const OTHER = "__other";
 export function LabFormScreen() {
   const { t } = useTranslation("labs");
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { data } = useScreen(async (ctx) => ({ today: ctx.today, panel: id ? await getLabPanel(ctx, id) : null }), ["labForm", id]);
+  const { data, error: loadError, reload } = useScreen(async (ctx) => ({ today: ctx.today, panel: id ? await getLabPanel(ctx, id) : null }), ["labForm", id]);
   const setup = useCoachSetup();
   const seq = useRef(0);
   const [day, setDay] = useState<string | null>(null);
@@ -89,7 +90,7 @@ export function LabFormScreen() {
   useEffect(() => () => task.current?.abort(), []);
 
   const title = id ? t("form.titleEdit") : t("form.titleNew");
-  if (!data) return <TaskPage title={title}><View className="h-40" /></TaskPage>;
+  if (!data) return <TaskPage title={title}>{loadError ? <LoadError reload={reload} /> : <View className="h-40" />}</TaskPage>;
   const today = data.today;
   const drawn = day ?? today;
 

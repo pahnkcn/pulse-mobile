@@ -276,9 +276,6 @@
     "showWeek": "Pokaż zeszły tydzień",
     "show30": "Pokaż 30 dni"
   },
-  "loadError": {
-    "body": "Nie udało się wczytać tego ekranu."
-  },
   "week": {
     "label": "{{title}}, ostatnie 7 dni",
     "avg": "Śr. {{value}} {{unit}}",

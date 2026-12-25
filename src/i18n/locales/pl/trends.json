@@ -224,7 +224,6 @@
   "range": "Zakres",
   "emptyRange": "Brak danych w tym zakresie.",
   "average": "Średnia",
-  "loadError": "Nie udało się załadować tego ekranu.",
   "summaryDays_one": "{{label}}: {{count}} dzień z danymi, od {{low}} do {{high}}.",
   "summaryDays_few": "{{label}}: {{count}} dni z danymi, od {{low}} do {{high}}.",
   "summaryDays_many": "{{label}}: {{count}} dni z danymi, od {{low}} do {{high}}.",

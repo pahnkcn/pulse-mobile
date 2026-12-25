@@ -29,7 +29,7 @@ import { DetailShell } from "@/ui/shells/DetailShell"
 import { EmptyState } from "@/ui/shells/EmptyState"
 import { SectionShell } from "@/ui/shells/SectionShell"
 import { hrSeries, STAT_ICON, statProps, zoneBars } from "@/screens/_lib/view"
-import { ScreenError } from "@/screens/recovery/shared"
+import { LoadError } from "@/screens/LoadError"
 import { useScreen } from "@/screens/useScreen"
 import { TrainingEffectCard, withNote } from "@/screens/strain/TrainingCards"
 import { cardInfoFor } from "@/screens/sleep/cardInfoFor"
@@ -66,7 +66,7 @@ export function ActivityScreen() {
   const setup = useCoachSetup()
   const coach = coachReady(setup)
 
-  if (!data) return error ? <ScreenError title={t("activity.title")} retry={reload} /> : <ActivitySkeleton />
+  if (!data) return error ? <LoadError title={t("activity.title")} reload={reload} /> : <ActivitySkeleton />
   const { vm, today, timeZone } = data
   // The web answers an unknown id with its 404 page; React Native has none of its own to show, so this is the screen's empty state.
   if (!vm) return <DetailShell title={t("activity.title")} primary={<EmptyState body={t("activity.unavailable")} />} />

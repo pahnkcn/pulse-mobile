@@ -1,7 +1,8 @@
 {
   "screen": {
     "title": "Não foi possível mostrar esta tela",
-    "body": "O Pulse encontrou um erro ao exibi-la. Seus dados estão seguros."
+    "body": "O Pulse encontrou um erro ao exibi-la. Seus dados estão seguros.",
+    "load": "Não foi possível carregar esta tela."
   },
   "log": {
     "invalidOption": "Opção inválida",

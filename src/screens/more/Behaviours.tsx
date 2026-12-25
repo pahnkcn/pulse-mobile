@@ -20,6 +20,7 @@ import { TaskSection } from "@/ui/shells/TaskPage";
 import { Text } from "@/ui/Text";
 import { TextField } from "../settings/controls";
 import { toast } from "@/ui/Toast";
+import { LoadError } from "../LoadError";
 import { useScreen } from "../useScreen";
 import { BehaviorPicker, saveSelection } from "./BehaviorPicker";
 import { selectionOf, type BehaviorState } from "./behaviorSelection";
@@ -172,6 +173,8 @@ function BehavioursLoading() {
 
 /** Behaviours `/more/behaviours` (U21): manage the journal check-in list. */
 export function BehavioursScreen() {
-  const { data } = useScreen(getBehaviours, ["behaviours"]);
-  return data ? <Behaviours vm={data} /> : <BehavioursLoading />;
+  const { t } = useTranslation("more");
+  const { data, error, reload } = useScreen(getBehaviours, ["behaviours"]);
+  if (!data) return error ? <LoadError title={t("behaviours.title")} reload={reload} /> : <BehavioursLoading />;
+  return <Behaviours vm={data} />;
 }

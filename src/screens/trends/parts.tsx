@@ -6,7 +6,6 @@ import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { i18n } from "@/i18n/config";
 import { cardInfo } from "@/ui/shells/cardInfo";
-import { CircleAlert } from "lucide-react-native";
 import { deltaTone, type GoodDirection } from "@/lib/bands";
 import { formatValue, type FormatKey, unitLabel } from "@/lib/format";
 import type { Metric } from "@/lib/reasons";
@@ -15,7 +14,6 @@ import { RANGE_DAYS, RANGES, type TrendRange } from "@/lib/url";
 import { CARD_CLASS, CardFill, useCardStyle } from "@/ui/Card";
 import { cn } from "@/ui/cn";
 import { Segmented } from "@/ui/Segmented";
-import { DetailShell } from "@/ui/shells/DetailShell";
 import { EmptyState } from "@/ui/shells/EmptyState";
 import { MetricState } from "@/ui/shells/MetricState";
 import { StatusChip, ValueUnit } from "@/ui/metrics/primitives";
@@ -192,12 +190,6 @@ export function CardButton({ onPress, className, accessibilityLabel, activeScale
       {children}
     </Press>
   );
-}
-
-/** The web's error view for every route: the shell stays, the screen offers a retry (spec §7). */
-export function LoadError({ title, reload }: { title: string; reload: () => void }) {
-  const { t } = useTranslation("trends");
-  return <DetailShell title={title} primary={<View accessibilityRole="alert" className="pt-16"><EmptyState icon={CircleAlert} body={t("loadError")} action={{ label: t("actions.tryAgain", { ns: "common" }), onClick: reload }} /></View>} />;
 }
 
 export { Divided };

@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { DAY, formatDay } from "@/lib/format";
 import { markerOf } from "@/lib/labs";
 import { getMarker } from "@/queries/labs";
-import { LoadError } from "@/screens/trends/parts";
+import { LoadError } from "@/screens/LoadError";
 import { useScreen } from "@/screens/useScreen";
 import { ValueUnit } from "@/ui/metrics/primitives";
 import { Sparkline } from "@/ui/metrics/Sparkline";

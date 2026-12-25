@@ -28,6 +28,7 @@ import { getNutrition, type FoodItem } from "@/queries/nutrition";
 import { DateTimeField } from "@/screens/log/DateTimeField";
 import { Chips, Field, FormAlert, Input } from "@/screens/log/fields";
 import { defaultAt, EMPTY_FOOD, foodFormOf, foodItemOf, mealAt, num, wallNow, type FoodForm } from "@/screens/log/form";
+import { LoadError } from "@/screens/LoadError";
 import { useScreen } from "@/screens/useScreen";
 import { actionCtx, dataChanged } from "@/state/app";
 import { useNutritionTargets } from "@/state/nutrition";
@@ -191,8 +192,8 @@ export function FoodPage() {
   const { t } = useTranslation("nutrition");
   const { d, edit: editId } = useLocalSearchParams<{ d?: string; edit?: string }>();
   const { custom, ready } = useNutritionTargets();
-  const { data: vm } = useScreen((ctx) => (ready ? getNutrition(ctx, custom).then((v) => ({ v, day: parseDay(d, todayOf(ctx)).d })) : Promise.resolve(null)), ["nutrition", custom, ready, d]);
-  if (!vm) return <TaskPage title={editId ? t("food.titleEdit") : t("food.titleLog")}><View className="h-40" /></TaskPage>;
+  const { data: vm, error, reload } = useScreen((ctx) => (ready ? getNutrition(ctx, custom).then((v) => ({ v, day: parseDay(d, todayOf(ctx)).d })) : Promise.resolve(null)), ["nutrition", custom, ready, d]);
+  if (!vm) return <TaskPage title={editId ? t("food.titleEdit") : t("food.titleLog")}>{error ? <LoadError reload={reload} /> : <View className="h-40" />}</TaskPage>;
   const edit = editId ? (vm.v.meals.flatMap((g) => g.items).find((f) => f.id === editId && f.source === "pulse") ?? null) : null;
   const at = edit ? wallOf(edit.ts, vm.v.timeZone) : defaultAt({ day: vm.day, today: vm.v.today, timeZone: vm.v.timeZone });
   const meal = edit && edit.meal !== "UNKNOWN" ? edit.meal : mealAt(at.slice(11, 16));

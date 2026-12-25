@@ -224,7 +224,6 @@
   "range": "Диапазон",
   "emptyRange": "В этом диапазоне пока нет данных.",
   "average": "Среднее",
-  "loadError": "Не удалось загрузить экран.",
   "summaryDays_one": "{{label}}: {{count}} день с данными, от {{low}} до {{high}}.",
   "summaryDays_few": "{{label}}: {{count}} дня с данными, от {{low}} до {{high}}.",
   "summaryDays_many": "{{label}}: {{count}} дней с данными, от {{low}} до {{high}}.",

@@ -49,7 +49,8 @@ import { recoveryKey, recoveryQuery } from "../recovery/RecoveryScreen";
 import { sleepKey, sleepQuery } from "../sleep/SleepScreen";
 import { strainKey, strainQuery } from "../strain/StrainScreen";
 import { useScreenReady } from "@/ui/shells/useScreenReady";
-import { preloadWhenIdle, useScreen } from "../useScreen";
+import { LoadError } from "../LoadError";
+import { dataChanged, preloadWhenIdle, useScreen } from "../useScreen";
 import { EditDashboardButton } from "./EditDashboard";
 import { DetectedRow } from "../activity/ActivityCost";
 import { HeartRateTile } from "./HeartRateTile";
@@ -87,21 +88,21 @@ const go = (href: string) => push(href);
 const SPACED: ReadonlySet<HomeModule> = new Set(["myDay", "dashboard", "weekReview"]);
 
 /** halo's Home with My Dashboard from Pulse's catalogue (src/queries/homeExtras.ts) and the stress tile's line. */
-type HomePageVM = Omit<HomeVM, "dashboard"> & { dashboard: { empty: HomeDashboard["empty"] }; stressChart: HomeDashboard["stressChart"]; layout: HomeLayout };
+type HomePageVM = Omit<HomeVM, "dashboard"> & { dashboard: { empty: HomeDashboard["empty"] }; stressChart: HomeDashboard["stressChart"]; layout: HomeLayout; timeZone: string };
 const homeQuery = (d: string) => async (ctx: QueryCtx): Promise<HomePageVM> => {
   const [chosen, layout] = await Promise.all([dashboardChoice(), homeLayout()]);
   const [vm, dash] = await Promise.all([getHome(d, ctx), getHomeDashboard(d, ctx, chosen)]);
-  return { ...vm, keyStats: dash.keyStats, dashboard: { empty: dash.empty }, stressChart: dash.stressChart, layout };
+  return { ...vm, keyStats: dash.keyStats, dashboard: { empty: dash.empty }, stressChart: dash.stressChart, layout, timeZone: ctx.timeZone };
 };
 const homeKey = (d: string) => ["home", d] as const;
 
 export function HomeScreen() {
+  const { t } = useTranslation("home");
   const [d] = useSelectedDay();
-  const { timeZone } = useShellCalendar();
-  const { data } = useScreen(homeQuery(d), homeKey(d));
+  const { data, error } = useScreen(homeQuery(d), homeKey(d));
   const keys = useScreen(async (ctx) => dashboardKeys(ctx, await dashboardChoice()), ["home-keys"]).data;
   // The web shows its skeleton on every navigation: another day's data is not this day's.
-  const vm = data?.day === d && timeZone ? data : undefined;
+  const vm = data?.day === d ? data : undefined;
   // What is one tap away loads as data while Home is in view and settled, one item per idle moment: the dials' screens,
   // the other tabs and the date pill's steps (the day before and after). On another day only the steps load: each query
   // reads SQLite on the JS thread, and stepping through days should not queue up a dial page's queries per step. Pages
@@ -125,7 +126,15 @@ export function HomeScreen() {
       ]);
     }, [day, today, ready]),
   );
-  return vm && timeZone ? <Home vm={vm} timeZone={timeZone} /> : <HomeSkeleton stats={keys} />;
+  if (vm) return <Home vm={vm} timeZone={vm.timeZone} />;
+  if (!error) return <HomeSkeleton stats={keys} />;
+  // dataChanged, not reload: the header's sync status and streak and the Sample data card come from ShellData's own read,
+  // which runs again with it.
+  return (
+    <PageShell title={t("title")} layout="home">
+      <LoadError reload={dataChanged} />
+    </PageShell>
+  );
 }
 
 function Home({ vm, timeZone }: { vm: HomePageVM; timeZone: string }) {

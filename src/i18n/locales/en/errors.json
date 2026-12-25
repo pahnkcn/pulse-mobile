@@ -1,7 +1,8 @@
 {
   "screen": {
     "title": "This screen couldn’t be shown",
-    "body": "Pulse hit an error drawing it. Your data is safe."
+    "body": "Pulse hit an error drawing it. Your data is safe.",
+    "load": "Couldn’t load this screen."
   },
   "log": {
     "invalidOption": "Invalid option",

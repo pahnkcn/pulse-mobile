@@ -16,7 +16,7 @@ import { DetailShell } from "@/ui/shells/DetailShell"
 import { EmptyState } from "@/ui/shells/EmptyState"
 import { GROUP_LABEL, MORE_COLUMN } from "@/ui/shells/LinkList"
 import { CAPTION } from "@/screens/_lib/view"
-import { ScreenError } from "@/screens/recovery/shared"
+import { LoadError } from "@/screens/LoadError"
 import { useScreen } from "@/screens/useScreen"
 import { Press } from "@/ui/Press";
 import { InfoButton } from "@/ui/shells/InfoButton"
@@ -50,7 +50,7 @@ export function ActivitiesScreen() {
   const days = pages * ACTIVITY_PAGE_DAYS
   const { data, error, reload } = useScreen(async (ctx) => ({ timeZone: ctx.timeZone, vm: await getActivities(days, ctx) }), ["activities", days])
 
-  if (!data) return error ? <ScreenError title={t("activities.title")} retry={reload} /> : <ActivitiesSkeleton />
+  if (!data) return error ? <LoadError title={t("activities.title")} reload={reload} /> : <ActivitiesSkeleton />
   const { vm, timeZone } = data
   const kinds = [...new Set(vm.groups.flatMap((g) => g.items.map(itemKind)))]
   const kind = kinds.find((k) => k === sp.kind) ?? null

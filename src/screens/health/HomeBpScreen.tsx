@@ -10,7 +10,7 @@ import { DAY, formatDay } from "@/lib/format";
 import { getHomeBp, type HomeBpVM } from "@/queries/homeBp";
 import { trendLevelLabel } from "@/queries/log";
 import { BODY, Group, LEVEL_TONE, NOTE, Row, valueText } from "@/screens/labs/parts";
-import { LoadError } from "@/screens/trends/parts";
+import { LoadError } from "@/screens/LoadError";
 import { useScreen } from "@/screens/useScreen";
 import { Card } from "@/ui/Card";
 import { StatusChip, ValueUnit } from "@/ui/metrics/primitives";

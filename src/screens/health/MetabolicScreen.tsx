@@ -10,7 +10,7 @@ import { markerLabel } from "@/lib/labs";
 import { getMetabolic, MONTH_FIELDS, type MetabolicVM, type MonthRow } from "@/queries/metabolic";
 import { trendLevelLabel, type TrendKind } from "@/queries/log";
 import { BODY, Group, grouped, LEVEL_TONE, NOTE, Row, valueText } from "@/screens/labs/parts";
-import { LoadError } from "@/screens/trends/parts";
+import { LoadError } from "@/screens/LoadError";
 import { useScreen } from "@/screens/useScreen";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";

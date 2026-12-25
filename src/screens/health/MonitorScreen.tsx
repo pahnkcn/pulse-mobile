@@ -31,7 +31,7 @@ import { Text } from "@/ui/Text";
 import { useTheme } from "@/ui/theme";
 import { STAT_ICON, zoneBars } from "../_lib/view";
 import { useDayScreen } from "./day";
-import { ErrorView } from "./ErrorView";
+import { LoadError } from "../LoadError";
 import { HeartRateHero, HeartRateHeroSkeleton } from "./HeartRateHero";
 import { HeartRhythm } from "./HeartRhythm";
 import { MONITOR_INFO } from "./info";
@@ -187,14 +187,14 @@ export function MonitorScreen() {
   const { data, error, reload } = useDayScreen("monitor", getMonitor);
   const hr = useDayScreen("heartRate", getHeartRate);
   const now = useLiveDay(hr.data?.vm.isToday ?? false, hr.reload);
-  if (error || hr.error) {
+  if (!data || !hr.data) {
+    if (!error && !hr.error) return <MonitorLoading />;
     const retry = () => {
       if (error) reload();
       if (hr.error) hr.reload();
     };
-    return <ErrorView detail title={t("title.healthMonitor")} retry={retry} />;
+    return <LoadError title={t("title.healthMonitor")} reload={retry} />;
   }
-  if (!data || !hr.data) return <MonitorLoading />;
   const { vm, d, today } = data;
   // No blood pressure reading on the day, before it or in the 30 days to it: neither the BP tile nor its section (owner, 2026-11-29).
   const bp = vm.bloodPressure;

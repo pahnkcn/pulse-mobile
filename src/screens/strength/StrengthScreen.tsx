@@ -6,7 +6,7 @@ import { muscleName } from "@/lib/exercises";
 import { DAY, formatDay } from "@/lib/format";
 import { getStrength, type StrengthVM } from "@/queries/strength";
 import { BODY, Group, NOTE, Row } from "@/screens/labs/parts";
-import { LoadError } from "@/screens/trends/parts";
+import { LoadError } from "@/screens/LoadError";
 import { useScreen } from "@/screens/useScreen";
 import { Card } from "@/ui/Card";
 import { Sparkline } from "@/ui/metrics/Sparkline";

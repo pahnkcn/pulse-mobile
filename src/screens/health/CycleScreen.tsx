@@ -7,7 +7,7 @@ import type { Phase } from "@/core/algorithms/cycle";
 import { DAY, formatDay } from "@/lib/format";
 import { CYCLE_METRICS, getCycle, PHASES, type CycleMetric, type CycleVM } from "@/queries/cycle";
 import { BODY, Group, NOTE, Row, valueText } from "@/screens/labs/parts";
-import { LoadError } from "@/screens/trends/parts";
+import { LoadError } from "@/screens/LoadError";
 import { useScreen } from "@/screens/useScreen";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";

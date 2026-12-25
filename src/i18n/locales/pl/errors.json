@@ -1,7 +1,8 @@
 {
   "screen": {
     "title": "Nie udało się wyświetlić tego ekranu",
-    "body": "Pulse napotkał błąd przy jego rysowaniu. Twoje dane są bezpieczne."
+    "body": "Pulse napotkał błąd przy jego rysowaniu. Twoje dane są bezpieczne.",
+    "load": "Nie udało się załadować tego ekranu."
   },
   "log": {
     "invalidOption": "Nieprawidłowa opcja",

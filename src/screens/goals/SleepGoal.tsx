@@ -65,8 +65,9 @@ export function SleepGoal() {
     { value: "automatic", label: t("sleepGoal.automatic") },
     { value: "manual", label: t("sleepGoal.manual") },
   ] as const;
-  const { data } = useScreen(sleepGoalView, ["sleep-goal"]);
+  const { data, error } = useScreen(sleepGoalView, ["sleep-goal"]);
   const [method, setMethod] = useState<Method | null>(null);
+  if (!data && error) return null;
   if (!data)
     return (
       <SectionShell variant="card" title={t("sleepGoal.title")} info={{ title: t("sleepGoal.title"), body: t("sleepGoal.body") }}>

@@ -7,7 +7,7 @@ import type { RangeShares } from "@/core/algorithms/glucose";
 import { DAY, formatDay } from "@/lib/format";
 import { getGlucose, type GlucoseVM, type MeanN } from "@/queries/glucose";
 import { BODY, Group, grouped, NOTE, Row, valueText } from "@/screens/labs/parts";
-import { LoadError } from "@/screens/trends/parts";
+import { LoadError } from "@/screens/LoadError";
 import { useScreen } from "@/screens/useScreen";
 import { Card } from "@/ui/Card";
 import { cn } from "@/ui/cn";

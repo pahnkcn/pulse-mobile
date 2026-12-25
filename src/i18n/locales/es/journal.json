@@ -275,9 +275,6 @@
     "showWeek": "Mostrar la semana pasada",
     "show30": "Mostrar 30 días"
   },
-  "loadError": {
-    "body": "No se pudo cargar esta pantalla."
-  },
   "week": {
     "label": "{{title}}, últimos 7 días",
     "avg": "Prom. {{value}} {{unit}}",

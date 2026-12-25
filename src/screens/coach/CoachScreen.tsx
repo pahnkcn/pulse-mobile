@@ -21,6 +21,7 @@ import { push } from "@/ui/navigate";
 import { Skeleton } from "@/ui/Skeleton";
 import { DetailHeader } from "@/ui/shells/DetailHeader";
 import { DetailShell } from "@/ui/shells/DetailShell";
+import { LoadError } from "../LoadError";
 import { useScreen } from "../useScreen";
 import { Coach } from "./Coach";
 import { ConnectProvider, Consent } from "./CoachSetup";
@@ -79,11 +80,12 @@ export function CoachScreen() {
   const preview = param(params.preview)?.slice(0, 2000);
   const question = (param(params.q) ?? "").slice(0, 500);
   const seed = useMemo(() => activityChatSeed(activity, question, preview), [activity, question, preview]);
-  const { data } = useScreen(async (ctx) => ({ suggestions: await coachSuggestions(ctx), today: todayOf(ctx) }), ["coach"]);
+  const { data, error, reload } = useScreen(async (ctx) => ({ suggestions: await coachSuggestions(ctx), today: todayOf(ctx) }), ["coach"]);
   const [headerH, setHeaderH] = useState(0);
   // The chat on screen. No `?c=`: a fresh one (a new one per `?n=`). `?c=` naming the chat on screen keeps it running
-  // (a new chat records its id after its first answer); naming another loads it from the Store first.
-  const [shown, setShown] = useState<{ id: string; messages: UIMessage[] } | undefined>(c ? undefined : { id: fresh, messages: seed });
+  // (a new chat records its id after its first answer); naming another loads it from the Store first. Without `messages`
+  // it could not be read: never an empty chat then, as the next question would be saved over the one on the phone.
+  const [shown, setShown] = useState<{ id: string; messages?: UIMessage[] } | undefined>(c ? undefined : { id: fresh, messages: seed });
   if (!c && shown?.id !== fresh) setShown({ id: fresh, messages: seed });
   const loading = !!c && shown?.id !== c;
   useEffect(() => {
@@ -91,13 +93,18 @@ export function CoachScreen() {
     let live = true;
     loadChat(c).then(
       (messages) => live && setShown({ id: c, messages: messages ?? [] }),
-      () => live && setShown({ id: c, messages: [] }),
+      () => live && setShown({ id: c }),
     );
     return () => {
       live = false;
     };
   }, [loading, c]);
   const chat = loading ? undefined : shown;
+  const unread = !!chat && !chat.messages;
+  const retry = () => {
+    if (!data) reload();
+    if (unread) setShown(undefined);
+  };
 
   if (setup === undefined) return <DetailShell title={t("title")} loading primary={<ChatSkeleton />} />;
   if (!setup.consent || !setup.provider) return <DetailShell title={t("title")} primary={!setup.consent ? <Consent /> : <ConnectProvider current={setup} />} />;
@@ -107,7 +114,7 @@ export function CoachScreen() {
     <View className="flex-1 bg-background">
       <DetailHeader title={t("title")} action={<BarActions chatCount={chatCount ?? 0} chatOpen={!!c} onNew={newChat} />} onHeight={setHeaderH} />
       <View className="flex-1" style={{ paddingTop: headerH }}>
-        {chat && data ? (
+        {chat?.messages && data ? (
           <Coach
             key={chat.id}
             id={chat.id}
@@ -120,6 +127,8 @@ export function CoachScreen() {
             today={data.today}
             onSaved={(id) => router.setParams({ c: id, q: undefined, brief: undefined, send: undefined, workout: undefined, sleep: undefined, nap: undefined, preview: undefined })}
           />
+        ) : unread || (!data && error) ? (
+          <LoadError reload={retry} />
         ) : (
           <ChatSkeleton />
         )}

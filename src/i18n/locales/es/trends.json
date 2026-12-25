@@ -223,7 +223,6 @@
   "range": "Rango",
   "emptyRange": "Aún no hay datos en este rango.",
   "average": "Promedio",
-  "loadError": "No se pudo cargar esta pantalla.",
   "summaryDays_one": "{{label}}: {{count}} día con datos, de {{low}} a {{high}}.",
   "summaryDays_many": "{{label}}: {{count}} de días con datos, de {{low}} a {{high}}.",
   "summaryDays_other": "{{label}}: {{count}} días con datos, de {{low}} a {{high}}.",

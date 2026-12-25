@@ -20,7 +20,7 @@ import { SectionShell } from "@/ui/shells/SectionShell";
 import { Skeleton, SkeletonText } from "@/ui/Skeleton";
 import { Text } from "@/ui/Text";
 import { useScreen } from "../useScreen";
-import { ErrorView } from "./ErrorView";
+import { LoadError } from "../LoadError";
 import { categoryTone, categoryWord, ordinal } from "./format";
 import { FITNESS_INFO } from "./info";
 import { LoadChart } from "./LoadChart";
@@ -58,7 +58,7 @@ const loadInfo = (acwr: number | null): InfoContent => ({
 export function FitnessScreen() {
   const { t } = useTranslation("health");
   const { data: vm, error, reload } = useScreen((ctx) => getFitness(ctx), ["fitness"]);
-  if (!vm) return error ? <ErrorView detail title={t("title.fitness")} retry={reload} /> : <FitnessLoading />;
+  if (!vm) return error ? <LoadError title={t("title.fitness")} reload={reload} /> : <FitnessLoading />;
   const v = vm.vo2.value;
   const tl = vm.trainingLoad.value;
   const trend = vm.trend.points.some((p) => p.value !== null);

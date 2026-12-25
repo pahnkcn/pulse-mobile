@@ -22,7 +22,8 @@ import { useScreen } from "@/screens/useScreen"
 import { HrvStatusCard } from "@/screens/health/HrvStatusCard"
 import { CycleNote } from "@/screens/health/CycleNote"
 import { BehaviorInsights } from "./BehaviorInsights"
-import { DialDetailSkeleton, Divided, ScreenError } from "./shared"
+import { LoadError } from "../LoadError"
+import { DialDetailSkeleton, Divided } from "./shared"
 
 /** Weekly Trends: Recovery and HRV as captured (recovery-12..15), then the other contributors in row order. */
 const WEEKLY: readonly TrendViewKey[] = ["recovery", "hrv", "rhr", "resp", "sleep"]
@@ -41,7 +42,7 @@ export function RecoveryScreen() {
   const { d: raw } = useLocalSearchParams<{ d?: string }>()
   const { data, error, reload } = useScreen(recoveryQuery(raw), recoveryKey(raw))
 
-  if (!data) return error ? <ScreenError title={t("title")} retry={reload} /> : <RecoverySkeleton />
+  if (!data) return error ? <LoadError title={t("title")} reload={reload} /> : <RecoverySkeleton />
   const { d, today, vm, extras, weekly } = data
   const r = vm.recovery
   const dial = <ScoreDial variant="recovery" size="lg" value={r.value} reason={r.reason} nightsLeft={r.nightsLeft} provisional={r.provisional} tags={r.tags} />

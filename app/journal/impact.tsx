@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { formatValue } from "@/lib/format";
 import { getJournalInsights } from "@/queries/journal";
 import { insightsInfo, MetricToggle, parseMetric, WORD } from "@/screens/journal/insights";
+import { LoadError } from "@/screens/LoadError";
 import { useScreen } from "@/screens/useScreen";
 import { ROW, ROW_RULE } from "@/screens/settings/controls";
 import { cn } from "@/ui/cn";
@@ -17,10 +18,10 @@ export default function ImpactPage() {
   const { t } = useTranslation("journal");
   const { m, behaviour } = useLocalSearchParams<{ m?: string; behaviour?: string }>();
   const metric = parseMetric(m);
-  const { data: vm } = useScreen((ctx) => getJournalInsights(metric, ctx), ["journalInsights", metric]);
+  const { data: vm, error, reload } = useScreen((ctx) => getJournalInsights(metric, ctx), ["journalInsights", metric]);
   const item = vm?.items.find((i) => i.key === behaviour);
   const info = <InfoButton info={insightsInfo()} label={t("insights.title")} variant="header" />;
-  if (!vm) return <TaskPage title={t("insights.behaviour")}>{null}</TaskPage>;
+  if (!vm) return <TaskPage title={t("insights.behaviour")}>{error ? <LoadError reload={reload} /> : null}</TaskPage>;
   // Opened without a behaviour it knows (a bare pulse://journal/impact): the impact list, a row opening its detail here.
   // With too few check-ins the list says so (DriverList's empty state).
   if (!item)

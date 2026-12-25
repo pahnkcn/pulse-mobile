@@ -274,9 +274,6 @@
     "showWeek": "Show last week",
     "show30": "Show 30 days"
   },
-  "loadError": {
-    "body": "Couldn’t load this screen."
-  },
   "week": {
     "label": "{{title}}, last 7 days",
     "avg": "Avg {{value}} {{unit}}",

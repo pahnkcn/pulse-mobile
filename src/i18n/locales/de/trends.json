@@ -222,7 +222,6 @@
   "range": "Bereich",
   "emptyRange": "In diesem Zeitraum noch keine Daten.",
   "average": "Durchschnitt",
-  "loadError": "Dieser Bildschirm konnte nicht geladen werden.",
   "summaryDays_one": "{{label}}: {{count}} Tag mit Daten, von {{low}} bis {{high}}.",
   "summaryDays_other": "{{label}}: {{count}} Tage mit Daten, von {{low}} bis {{high}}.",
   "summaryWeeks_one": "{{label}}: {{count}} Woche mit Daten, von {{low}} bis {{high}}.",

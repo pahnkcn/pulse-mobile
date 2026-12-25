@@ -10,14 +10,16 @@ import { Sparkline } from "@/ui/metrics/Sparkline";
 import { EmptyState } from "@/ui/shells/EmptyState";
 import { TaskPage } from "@/ui/shells/TaskPage";
 import { Text } from "@/ui/Text";
+import { LoadError } from "../LoadError";
 import { useScreen } from "../useScreen";
 import { DayContextRows } from "./DayContext";
 
 export function IrnPage() {
   const { t } = useTranslation("googleHealth");
-  const { data } = useScreen(async (ctx) => ({ notices: await getIrnNotices(ctx), timeZone: ctx.timeZone }), ["irnPage"]);
+  const { data, error, reload } = useScreen(async (ctx) => ({ notices: await getIrnNotices(ctx), timeZone: ctx.timeZone }), ["irnPage"]);
   return (
     <TaskPage title={t("irn.title")}>
+      {!data && error && <LoadError reload={reload} />}
       {data && !data.notices.length && <EmptyState body={t("irn.empty")} />}
       {data && data.notices.length > 0 && (
         <View className="gap-4">

@@ -223,7 +223,6 @@
   "range": "Intervallo",
   "emptyRange": "Ancora nessun dato in questo intervallo.",
   "average": "Media",
-  "loadError": "Impossibile caricare questa schermata.",
   "summaryDays_one": "{{label}}: {{count}} giorno con dati, da {{low}} a {{high}}.",
   "summaryDays_many": "{{label}}: {{count}} di giorni con dati, da {{low}} a {{high}}.",
   "summaryDays_other": "{{label}}: {{count}} giorni con dati, da {{low}} a {{high}}.",

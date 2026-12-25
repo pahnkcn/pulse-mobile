@@ -9,6 +9,7 @@ import { CalendarCheck, Dumbbell, Flame, Footprints, HeartPulse, Moon, type Luci
 import { i18n } from "@/i18n/config";
 import { DAY, formatDay, rangeLabel } from "@/lib/format";
 import { getWeeklyPlan, PLAN_KEYS, type PlanKey, type PlanRow, type WeeklyPlanVM } from "@/queries/weeklyPlan";
+import { LoadError } from "@/screens/LoadError";
 import { useScreen } from "@/screens/useScreen";
 import { useWeeklyPlan } from "@/state/weeklyPlan";
 import { Button } from "@/ui/Button";
@@ -44,20 +45,21 @@ const paceOf = (it: PlanRow) => (it.expected !== null && it.status !== "done" &&
 /** The week holding `day`, once the phone's plan is read (the defaults would show the wrong targets until then). */
 function usePlanWeek(day: string) {
   const { plan, ready } = useWeeklyPlan();
-  const { data } = useScreen((ctx) => (ready ? getWeeklyPlan(day, ctx, plan) : Promise.resolve(null)), ["weeklyPlan", day, plan, ready]);
-  return { keys: PLAN_KEYS.filter((k) => plan.enabled[k]), ready, data: data && data.day === day ? data : undefined };
+  const { data, error, reload } = useScreen((ctx) => (ready ? getWeeklyPlan(day, ctx, plan) : Promise.resolve(null)), ["weeklyPlan", day, plan, ready]);
+  return { keys: PLAN_KEYS.filter((k) => plan.enabled[k]), ready, data: data && data.day === day ? data : undefined, error, reload };
 }
 
 /** Strain's Weekly plan card. */
 export function WeeklyPlanCard({ day }: { day: string }) {
   const { t } = useTranslation("goals");
-  const { keys, ready, data } = usePlanWeek(day);
+  const { keys, ready, data, error } = usePlanWeek(day);
   if (ready && keys.length === 0)
     return (
       <SectionShell variant="card" title={t("plan.title")}>
         <EmptyState body={t("plan.emptyBody")} action={{ label: t("plan.emptyAction"), href: GOALS_SETTINGS }} />
       </SectionShell>
     );
+  if (!data && error) return null;
   const streak = data?.planStreak.current ?? 0;
   // A target with no data this week is left out rather than drawn as "--"; with none left, so is the card.
   const items = data?.items.filter(hasData);
@@ -134,7 +136,7 @@ function PlanLine({ it, onOpen }: { it: PlanRow; onOpen: () => void }) {
 export function WeeklyPlanPageBody() {
   const { t } = useTranslation("goals");
   const [day] = useSelectedDay();
-  const { keys, data } = usePlanWeek(day);
+  const { keys, data, error, reload } = usePlanWeek(day);
   const items = data?.items.filter(hasData);
   const go = (href: string) => {
     goBack();
@@ -152,9 +154,13 @@ export function WeeklyPlanPageBody() {
         </View>
       }
     >
-      <Card className="gap-0 px-4 py-1">
-        {data && items ? <PlanList data={data} items={items} go={go} /> : <View className="gap-4 py-3">{keys.map((k) => <SkeletonText key={k} lh={26} fs={22} className="w-40" />)}</View>}
-      </Card>
+      {!data && error ? (
+        <LoadError reload={reload} />
+      ) : (
+        <Card className="gap-0 px-4 py-1">
+          {data && items ? <PlanList data={data} items={items} go={go} /> : <View className="gap-4 py-3">{keys.map((k) => <SkeletonText key={k} lh={26} fs={22} className="w-40" />)}</View>}
+        </Card>
+      )}
     </TaskPage>
   );
 }

@@ -223,7 +223,6 @@
   "range": "Faixa",
   "emptyRange": "Ainda não há dados neste período.",
   "average": "Média",
-  "loadError": "Não foi possível carregar esta tela.",
   "summaryDays_one": "{{label}}: {{count}} dia com dados, de {{low}} a {{high}}.",
   "summaryDays_many": "{{label}}: {{count}} de dias com dados, de {{low}} a {{high}}.",
   "summaryDays_other": "{{label}}: {{count}} dias com dados, de {{low}} a {{high}}.",

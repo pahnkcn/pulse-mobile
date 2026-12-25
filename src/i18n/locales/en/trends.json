@@ -222,7 +222,6 @@
   "range": "Range",
   "emptyRange": "No data in this range yet.",
   "average": "Average",
-  "loadError": "Couldn’t load this screen.",
   "summaryDays_one": "{{label}}: {{count}} day with data, from {{low}} to {{high}}.",
   "summaryDays_other": "{{label}}: {{count}} days with data, from {{low}} to {{high}}.",
   "summaryWeeks_one": "{{label}}: {{count}} week with data, from {{low}} to {{high}}.",

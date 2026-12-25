@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useLocalSearchParams } from "expo-router";
 import { getSettings } from "@/queries/settings";
+import { LoadError } from "../LoadError";
 import { useScreen } from "../useScreen";
 import { useApp } from "@/state/app";
 import { Skeleton, SkeletonText } from "@/ui/Skeleton";
@@ -86,10 +87,9 @@ function SectionSkeleton({ section }: { section: SectionId }) {
 
 /** The profile reads the Store (the learned max heart rate), so it is the one section that waits for a query; it skips the opening-transition wait, as it is a small read. */
 function ProfileSection() {
-  const { data } = useScreen((ctx) => getSettings(ctx), ["settings"], { eager: true });
-  return !data ? (
-    <SectionSkeleton section="profile" />
-  ) : (
+  const { data, error, reload } = useScreen((ctx) => getSettings(ctx), ["settings"], { eager: true });
+  if (!data) return error ? <LoadError reload={reload} /> : <SectionSkeleton section="profile" />;
+  return (
     <>
       <ProfileCard profile={data.profile} />
       <HeartRateZones maxHr={data.profile.maxHr} />

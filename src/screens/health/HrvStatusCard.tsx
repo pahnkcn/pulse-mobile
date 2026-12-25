@@ -77,11 +77,12 @@ const skeleton = <Skeleton className="h-48 w-full rounded-lg" />;
 
 /**
  * HRV Status for day `d` (none: today). `row`: the Health hub's short form, the 7-day average and its status word as a
- * link to Recovery (which shows the full card); hidden until there is a status.
+ * link to Recovery (which shows the full card); hidden until there is a status. Both are hidden when the read fails.
  */
 export function HrvStatusCard({ d, row }: { d?: string; row?: boolean }) {
   const { t } = useTranslation("health");
-  const m = useScreen((ctx) => getHrvStatus(d ?? todayOf(ctx), ctx), ["hrv-status", d ?? null]).data;
+  const { data: m, error } = useScreen((ctx) => getHrvStatus(d ?? todayOf(ctx), ctx), ["hrv-status", d ?? null]);
+  if (!m && error) return null;
   if (row) {
     const v = m?.value;
     if (!v) return null;

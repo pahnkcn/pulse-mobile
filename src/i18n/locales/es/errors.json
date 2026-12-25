@@ -1,7 +1,8 @@
 {
   "screen": {
     "title": "No se pudo mostrar esta pantalla",
-    "body": "Pulse tuvo un error al dibujarla. Tus datos están a salvo."
+    "body": "Pulse tuvo un error al dibujarla. Tus datos están a salvo.",
+    "load": "No se pudo cargar esta pantalla."
   },
   "log": {
     "invalidOption": "Opción no válida",

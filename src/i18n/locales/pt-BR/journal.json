@@ -275,9 +275,6 @@
     "showWeek": "Ver a última semana",
     "show30": "Ver 30 dias"
   },
-  "loadError": {
-    "body": "Não foi possível carregar esta tela."
-  },
   "week": {
     "label": "{{title}}, últimos 7 dias",
     "avg": "Méd. {{value}} {{unit}}",

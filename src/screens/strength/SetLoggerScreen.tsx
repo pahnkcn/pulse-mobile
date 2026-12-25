@@ -13,6 +13,7 @@ import { getSetLogger } from "@/queries/strength";
 import { NOTE } from "@/screens/labs/parts";
 import { Chips, Field, FormAlert, Input } from "@/screens/log/fields";
 import { num } from "@/screens/log/form";
+import { LoadError } from "@/screens/LoadError";
 import { useScreen } from "@/screens/useScreen";
 import { actionCtx, dataChanged } from "@/state/app";
 import { Button } from "@/ui/Button";
@@ -40,7 +41,7 @@ export function SetLoggerScreen() {
   const params = useLocalSearchParams<{ id: string; start?: string; live?: string }>();
   const id = params.id;
   const live = params.live === "1";
-  const { data } = useScreen((ctx) => getSetLogger(ctx, id), ["setLogger", id]);
+  const { data, error: loadError, reload } = useScreen((ctx) => getSetLogger(ctx, id), ["setLogger", id]);
   const seq = useRef(0);
   const loaded = useRef(false);
   const [blocks, setBlocks] = useState<Block[]>([]);
@@ -71,7 +72,7 @@ export function SetLoggerScreen() {
       .map((e) => e.key);
   }, [query, equipment]);
 
-  if (!data) return <TaskPage title={t("log.title")}><View className="h-40" /></TaskPage>;
+  if (!data) return <TaskPage title={t("log.title")}>{loadError ? <LoadError reload={reload} /> : <View className="h-40" />}</TaskPage>;
   const start = Number(params.start) || data.sets[0]?.ts || data.nowS;
   const unit = weightUnit();
   const taken = new Set(blocks.map((b) => b.exerciseId));

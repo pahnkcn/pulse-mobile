@@ -1,7 +1,8 @@
 {
   "screen": {
     "title": "Dieser Bildschirm konnte nicht angezeigt werden",
-    "body": "Beim Zeichnen ist in Pulse ein Fehler aufgetreten. Deine Daten sind sicher."
+    "body": "Beim Zeichnen ist in Pulse ein Fehler aufgetreten. Deine Daten sind sicher.",
+    "load": "Dieser Bildschirm konnte nicht geladen werden."
   },
   "log": {
     "invalidOption": "Ungültige Option",

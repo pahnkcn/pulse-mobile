@@ -7,6 +7,7 @@ import { Activity, Bed, CalendarHeart, Droplet, Dumbbell, FlaskConical, Footprin
 import { i18n } from "@/i18n/config";
 import { clock } from "@/lib/format";
 import { getTimeline, type TimelineEvent, type TimelineKind, type TimelineVM } from "@/queries/timeline";
+import { LoadError } from "@/screens/LoadError";
 import { useScreen } from "@/screens/useScreen";
 import { Card } from "@/ui/Card";
 import { Icon } from "@/ui/Icon";
@@ -43,7 +44,8 @@ const ICON: Record<TimelineKind, LucideIcon> = {
 export function TimelineScreen() {
   const { t } = useTranslation("timeline");
   const [d] = useSelectedDay();
-  const { data: vm } = useScreen((ctx) => getTimeline(ctx, d), ["timeline", d]);
+  const { data: vm, error, reload } = useScreen((ctx) => getTimeline(ctx, d), ["timeline", d]);
+  if (!vm && error) return <LoadError title={t("title")} reload={reload} />;
   return <DetailShell title={t("title")} dateSwitcher={{ mode: "day" }} loading={!vm} primary={vm && <Body vm={vm} />} />;
 }
 

@@ -9,7 +9,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { DAY, formatDay, formatValue, rangeLabel } from "@/lib/format";
 import { shownYear } from "@/lib/locale";
 import { getReportArchive, type ReportArchiveVM, type ReportListItem } from "@/queries/reports";
-import { LoadError } from "@/screens/trends/parts";
+import { LoadError } from "@/screens/LoadError";
 import { useScreen } from "@/screens/useScreen";
 import { MiniRing } from "@/ui/metrics/MiniRing";
 import { Segmented } from "@/ui/Segmented";

@@ -8,7 +8,7 @@ import { deleteLabPanel } from "@/actions/labs";
 import { DAY, formatDay } from "@/lib/format";
 import { getLabPanel, type MarkerRow } from "@/queries/labs";
 import { ConfirmDialog } from "@/screens/settings/controls";
-import { LoadError } from "@/screens/trends/parts";
+import { LoadError } from "@/screens/LoadError";
 import { useScreen } from "@/screens/useScreen";
 import { actionCtx, dataChanged } from "@/state/app";
 import { Button } from "@/ui/Button";

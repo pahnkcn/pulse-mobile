@@ -9,6 +9,7 @@ import { Moon, Target } from "lucide-react-native";
 import { dayLabel, formatValue, MISSING, NBSP, unitLabel } from "@/lib/format";
 import { getGoalsDay, GOAL_KEYS, GOAL_META, type GoalKey, type GoalRow, type GoalsWeek } from "@/queries/goals";
 import { STAT_ICON } from "@/screens/_lib/view";
+import { LoadError } from "@/screens/LoadError";
 import { useScreen } from "@/screens/useScreen";
 import { useGoals, type Goals } from "@/state/goals";
 import { Button } from "@/ui/Button";
@@ -39,13 +40,13 @@ const DONE: Mark = { dir: "up", tone: "good" };
 /** The day's goals, scored once the phone's goals are read (the defaults would score the day wrongly until then). */
 function useGoalsDay(day: string) {
   const { goals, ready } = useGoals();
-  const { data } = useScreen((ctx) => (ready ? getGoalsDay(day, ctx, goals) : Promise.resolve(null)), ["goals", day, goals, ready]);
-  return { goals, ready, data: data && data.day === day ? data : undefined };
+  const { data, error, reload } = useScreen((ctx) => (ready ? getGoalsDay(day, ctx, goals) : Promise.resolve(null)), ["goals", day, goals, ready]);
+  return { goals, ready, data: data && data.day === day ? data : undefined, error, reload };
 }
 
 /** Strain's goals card. `day` is the day on show. */
 export function GoalsCard({ day, isToday }: { day: string; isToday: boolean }) {
-  const { goals, ready, data } = useGoalsDay(day);
+  const { goals, ready, data, error } = useGoalsDay(day);
   const keys = GOAL_KEYS.filter((k) => goals.enabled[k]);
   const { t } = useTranslation("goals");
   const title = isToday ? t("card.titleToday") : t("card.title");
@@ -55,6 +56,7 @@ export function GoalsCard({ day, isToday }: { day: string; isToday: boolean }) {
         <EmptyState body={t("card.emptyBody")} action={{ label: t("card.emptyAction"), href: GOALS_SETTINGS }} />
       </SectionShell>
     );
+  if (!data && error) return null;
   // A goal with no value on the day is left out rather than drawn as "--" on an empty bar; with none left, so is the card.
   const rows = data?.goals.filter((g) => g.value !== null);
   if (rows && !rows.length && !data?.week) return null;
@@ -145,16 +147,20 @@ export function GoalsPageBody() {
   const { t } = useTranslation("goals");
   const [day] = useSelectedDay();
   const { today } = useShellCalendar();
-  const { goals, data } = useGoalsDay(day);
+  const { goals, data, error, reload } = useGoalsDay(day);
   const edit = () => {
     goBack();
     push(GOALS_SETTINGS);
   };
   return (
     <TaskPage title={t("page.title")} description={dayLabel(day, today)} footer={<Button variant="secondary" onPress={edit}>{t("page.edit")}</Button>}>
-      <Card className="gap-0 px-4 py-1">
-        {data ? <GoalsList goals={goals} rows={data.goals} week={data.week} /> : <View className="gap-4 py-3">{GOAL_KEYS.filter((k) => goals.enabled[k]).map((k) => <SkeletonText key={k} lh={26} fs={22} className="w-40" />)}</View>}
-      </Card>
+      {!data && error ? (
+        <LoadError reload={reload} />
+      ) : (
+        <Card className="gap-0 px-4 py-1">
+          {data ? <GoalsList goals={goals} rows={data.goals} week={data.week} /> : <View className="gap-4 py-3">{GOAL_KEYS.filter((k) => goals.enabled[k]).map((k) => <SkeletonText key={k} lh={26} fs={22} className="w-40" />)}</View>}
+        </Card>
+      )}
     </TaskPage>
   );
 }

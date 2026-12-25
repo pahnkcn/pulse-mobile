@@ -10,6 +10,7 @@ import { EmptyState } from "@/ui/shells/EmptyState";
 import { TaskPage } from "@/ui/shells/TaskPage";
 import { Text } from "@/ui/Text";
 import { getEcgDetail } from "@/queries/heartRhythmExtras";
+import { LoadError } from "../LoadError";
 import { useScreen } from "../useScreen";
 import { DayContextRows } from "./DayContext";
 import { EcgStrip } from "./EcgStrip";
@@ -19,11 +20,18 @@ export function EcgPage() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { t } = useTranslation("health");
   // halo has no single-reading query: the reading comes from the Health Monitor's heart rhythm (ECGs from an older Google import).
-  const { data: shown } = useScreen(async (ctx) => (await getMonitor(ctx.today, ctx)).heartRhythm.ecg.find((e) => e.id === id) ?? null, ["ecgPage", id]);
-  const { data: detail } = useScreen((ctx) => (id ? getEcgDetail(ctx, id) : Promise.resolve(null)), ["ecgDetail", id]);
+  const { data, error, reload } = useScreen(
+    async (ctx) => {
+      const [monitor, detail] = await Promise.all([getMonitor(ctx.today, ctx), id ? getEcgDetail(ctx, id) : null]);
+      return { shown: monitor.heartRhythm.ecg.find((e) => e.id === id) ?? null, detail };
+    },
+    ["ecgPage", id],
+  );
+  const { shown, detail } = data ?? {};
   const { t: tg } = useTranslation("googleHealth");
   return (
     <TaskPage title={t("title.ecgReading")}>
+      {!data && error && <LoadError reload={reload} />}
       {/* Opened without a reading it knows (a bare link, or one Health Connect no longer has), it says so: before, the page was empty. */}
       {shown === null && <EmptyState body={t("rhythm.pageEmpty")} />}
       {shown && (

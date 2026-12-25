@@ -1,7 +1,4 @@
 {
-  "error": {
-    "load": "Couldn’t load this screen."
-  },
   "title": {
     "health": "Health",
     "fitness": "Fitness",

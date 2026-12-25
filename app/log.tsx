@@ -15,6 +15,7 @@ import { Chips, Field, FormAlert, Input } from "@/screens/log/fields";
 import { actionCtx, dataChanged, rescoreChanged } from "@/state/app";
 import { defaultAt, EMPTY, toInput, wallNow, type Form } from "@/screens/log/form";
 import { toast } from "@/ui/Toast";
+import { LoadError } from "@/screens/LoadError";
 import { useScreen } from "@/screens/useScreen";
 import { Button } from "@/ui/Button";
 import { haptic } from "@/ui/haptics";
@@ -32,7 +33,7 @@ export default function LogPage() {
   const water = quantity("ml");
   const { kind: raw, d } = useLocalSearchParams<{ kind?: string; d?: string }>();
   const kind = (LOG_KINDS as readonly string[]).includes(raw ?? "") ? (raw as LogKind) : "water";
-  const { data: vm } = useScreen((ctx) => getDayLog(parseDay(d, todayOf(ctx)).d, ctx), ["log", d]);
+  const { data: vm, error: loadError, reload } = useScreen((ctx) => getDayLog(parseDay(d, todayOf(ctx)).d, ctx), ["log", d]);
   const [form, setForm] = useState<Form>(EMPTY[kind]);
   const [at, setAt] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -46,9 +47,7 @@ export default function LogPage() {
   const title = t(`logForm.title.${kind}`);
   if (!vm)
     return (
-      <TaskPage title={title}>
-        <View className="h-40" />
-      </TaskPage>
+      <TaskPage title={title}>{loadError ? <LoadError reload={reload} /> : <View className="h-40" />}</TaskPage>
     );
 
   const time = at ?? defaultAt(vm);

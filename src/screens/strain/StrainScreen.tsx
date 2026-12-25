@@ -29,7 +29,8 @@ import { InfoButton } from "@/ui/shells/InfoButton"
 import { SectionShell } from "@/ui/shells/SectionShell"
 import { STRAIN_INFO, STRAIN_TARGET_INFO } from "@/screens/_lib/info"
 import { CAPTION, hrSeries, LABEL, statProps, TodayVsLegend } from "@/screens/_lib/view"
-import { DialDetailSkeleton, Divided, ScreenError } from "@/screens/recovery/shared"
+import { LoadError } from "@/screens/LoadError"
+import { DialDetailSkeleton, Divided } from "@/screens/recovery/shared"
 import { WeeklyTrends, WeeklyTrendsSkeleton } from "@/screens/trends/WeeklyTrends"
 import { useScreen } from "@/screens/useScreen"
 import { TrainingSection, withNote } from "./TrainingCards"
@@ -64,7 +65,7 @@ export function StrainScreen() {
   const { d: raw } = useLocalSearchParams<{ d?: string }>()
   const { data, error, reload } = useScreen(strainQuery(raw), strainKey(raw))
 
-  if (!data) return error ? <ScreenError title={tr("screen.title")} retry={reload} /> : <StrainSkeleton />
+  if (!data) return error ? <LoadError title={tr("screen.title")} reload={reload} /> : <StrainSkeleton />
   const { d, today, timeZone, vm, weekly } = data
   const s = vm.strain
   const t = vm.target.value

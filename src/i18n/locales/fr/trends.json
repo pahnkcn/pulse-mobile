@@ -223,7 +223,6 @@
   "range": "Plage",
   "emptyRange": "Pas encore de données sur cette période.",
   "average": "Moyenne",
-  "loadError": "Impossible de charger cet écran.",
   "summaryDays_one": "{{label}} : {{count}} jour avec données, de {{low}} à {{high}}.",
   "summaryDays_many": "{{label}} : {{count}} de jours avec données, de {{low}} à {{high}}.",
   "summaryDays_other": "{{label}} : {{count}} jours avec données, de {{low}} à {{high}}.",

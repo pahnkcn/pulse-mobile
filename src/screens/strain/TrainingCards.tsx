@@ -233,10 +233,11 @@ function StatusBody({ status }: { status: TrainingVM["status"] }) {
   );
 }
 
-/** Strain's two training cards for day `d`, loaded on their own so the page's query is unchanged. A card with no value yet is left out. */
+/** Strain's two training cards for day `d`, loaded on their own so the page's query is unchanged. A card with no value yet is left out, and both are when the read fails. */
 export function TrainingSection({ d, timeZone }: { d: string; timeZone: string }) {
   const { t } = useTranslation("strain");
-  const vm = useScreen((ctx) => getTraining(d, ctx), ["training", d]).data;
+  const { data: vm, error } = useScreen((ctx) => getTraining(d, ctx), ["training", d]);
+  if (!vm && error) return null;
   const readiness = !vm || vm.readiness.value !== null;
   const status = !vm || vm.status.value !== null;
   if (!readiness && !status) return null;

@@ -23,7 +23,7 @@ import { Text } from "@/ui/Text";
 import { AgeOrb } from "./AgeOrb";
 import { ContributorCard } from "./ContributorCard";
 import { useDayScreen } from "./day";
-import { ErrorView } from "./ErrorView";
+import { LoadError } from "../LoadError";
 import { FirstAge } from "./FirstAge";
 import { HEALTHSPAN_INFO } from "./info";
 import { Fast, Slow } from "./pace";
@@ -68,7 +68,7 @@ function WhatIfPlan({ items }: { items: HealthspanVM["plan"] }) {
 export function HealthspanScreen() {
   const { t } = useTranslation("health");
   const { data, error, reload } = useDayScreen("healthspan", getHealthspan);
-  if (!data) return error ? <ErrorView detail title={t("title.healthspan")} retry={reload} /> : <HealthspanLoading />;
+  if (!data) return error ? <LoadError title={t("title.healthspan")} reload={reload} /> : <HealthspanLoading />;
   const { vm } = data;
   const r = vm.result.value;
   // Pace of Aging needs eight weeks with a Pulse Age (docs/adr/0008): calibrating until then.

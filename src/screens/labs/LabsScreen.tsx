@@ -4,7 +4,7 @@ import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { DAY, formatDay } from "@/lib/format";
 import { getLabs } from "@/queries/labs";
-import { LoadError } from "@/screens/trends/parts";
+import { LoadError } from "@/screens/LoadError";
 import { useScreen } from "@/screens/useScreen";
 import { Button } from "@/ui/Button";
 import { CAPTION } from "@/ui/metrics/primitives";

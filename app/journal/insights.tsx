@@ -2,7 +2,7 @@ import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useLocalSearchParams } from "expo-router";
 import { getJournalInsights } from "@/queries/journal";
-import { LoadError } from "@/screens/journal/LoadError";
+import { LoadError } from "@/screens/LoadError";
 import { ImpactList, insightsInfo, MetricToggle, parseMetric, Unlock } from "@/screens/journal/insights";
 import { useScreen } from "@/screens/useScreen";
 import { DriverListSkeleton } from "@/ui/metrics/DriverList";
@@ -32,7 +32,7 @@ export default function JournalInsights() {
             </View>
           )
         }
-        summary={error ? <LoadError retry={reload} /> : <DriverListSkeleton rows={6} />}
+        summary={error ? <LoadError reload={reload} /> : <DriverListSkeleton rows={6} />}
       />
     );
 
