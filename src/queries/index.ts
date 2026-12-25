@@ -4,7 +4,7 @@
  *
  * Queries
  *   getHome(day, ctx, opts?)            → HomeVM           Home: dials, strip, monitor, stress, timeline, Energy Bank, tonight, key stats
- *   getRecovery(day, ctx)               → RecoveryVM       Recovery: score, band, contributors, drivers, forecast, 182-day trend
+ *   getRecovery(day, ctx)               → RecoveryVM       Recovery: score, band, contributors, drivers, 182-day trend
  *   getSleep(day, ctx)                  → SleepVM          Sleep: performance, hypnogram, night HR, consistency, planner, trends
  *   getStrain(day, ctx)                 → StrainVM         Strain: score, target, coach, HR chart, zones, activities, calories, workouts
  *   getActivities(days, ctx)            → ActivitiesVM     Workouts grouped by day, newest first
@@ -14,7 +14,7 @@
  *   getMonitor(day, ctx, rows?)         → MonitorVM        Health Monitor: five vitals with ranges, illness, measurements
  *   getStress(day, ctx)                 → StressVM         Stress Monitor: gauge, chart, levels against the same weekday
  *   getFitness(ctx)                     → FitnessVM        VO2 max, ACWR, 90 days of CTL/ATL/TSB
- *   getHeartRate(day, ctx)              → HeartRateVM      Minute-mean HR for the day, zones
+ *   getHeartRate(day, ctx)              → HeartRateVM      Minute-mean HR for the day, its average, zones
  *   hrMinutes(ctx, from, to)            → HeartRateLive    Minute-mean HR over a window (the live chart's feed)
  *   getTrends(metric, ctx)              → TrendsVM         One metric over 365 days with W/M/6M/1Y averages
  *   getMetricDetail(key, day, ctx) / getMetric → MetricDetailVM (MetricVM)  A metric's own screen with its sections

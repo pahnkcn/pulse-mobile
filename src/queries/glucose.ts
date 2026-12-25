@@ -117,10 +117,13 @@ export async function mealResponsesOn(ctx: QueryCtx, day: string): Promise<Map<s
   const tz = ctx.timeZone;
   const lo = localMidnight(day, tz);
   const hi = localMidnight(addDays(day, 1), tz);
-  const rows = await ctx.store.glucoseReadings(lo - 3600, hi + 4 * 3600);
   const out = new Map<string, MealResponse>();
-  if (!rows.length) return out;
-  const sensor = rows.map((r) => pointOf(r, tz));
+  // A meal's rise is read off a sensor's curve, never a finger prick. The days before tell which readings are a sensor's
+  // (today's alone may not be 48 yet).
+  const rows = await ctx.store.glucoseReadings(localMidnight(addDays(day, -(CGM_WINDOW_DAYS - 1)), tz), hi + 4 * 3600);
+  const isSensor = sensorOf(rows);
+  const sensor = rows.filter((r) => r.ts >= lo - 3600 && isSensor(r)).map((r) => pointOf(r, tz));
+  if (!sensor.length) return out;
   const food = (await ctx.store.loggedEntriesOf(["nutrition-log"], lo, hi)).filter((e) => e.day === day);
   const times = mergeMeals(food.map((e) => e.ts));
   times.forEach((t, i) => {

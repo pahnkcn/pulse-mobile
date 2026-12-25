@@ -152,8 +152,8 @@
     "fromRun": "Z biegu dnia {{day}}",
     "daily": "Dzienne oszacowanie z Fitbit",
     "percentileLabel": "Percentyl VO2 max",
-    "describe": "{{category}} dla: {{sex}} {{ageBand}}",
-    "percentileLine": "{{ordinal}} percentyl dla: {{sex}} {{ageBand}}.",
+    "describe": "{{category}} dla: {{sex}} w Twoim wieku",
+    "percentileLine": "{{ordinal}} percentyl dla: {{sex}} w Twoim wieku.",
     "men": "mężczyźni",
     "women": "kobiety",
     "ffsCaption": "Obciążenie długoterminowe to Twoja średnia z około sześciu tygodni, krótkoterminowe z około jednego. Forma to różnica.",
@@ -288,7 +288,6 @@
     "unitSteps": "kroków",
     "vo2Run": "Zmierzone",
     "vo2Daily": "Szacunek Fitbit",
-    "vo2Estimate": "Szacowane z tętna spoczynkowego i aktywności",
     "vo2From": "z {{date}}",
     "vo2Needs": "Twoje urządzenie nie przesłało VO2 max od 90 dni. Fitbit zwykle zapisuje je po biegu na zewnątrz z GPS.",
     "cardioNeeds": "Wymaga {{days}} dni z opaską noszoną co najmniej 12 godzin w ciągu ostatnich 28.",
@@ -296,8 +295,7 @@
     "leanBodyFat": "{{pct}}% tkanki tłuszczowej",
     "leanMass": "{{lean}} {{unit}} beztłuszczowej, {{fat}} {{unit}} tłuszczu",
     "leanIndex": "FFMI {{ffmi}}, FMI {{fmi}} kg/m²",
-    "leanCaption": "{{parts}}.",
-    "leanCaptionEstimated": "{{parts}}. Tkanka tłuszczowa oszacowana z Twojego BMI."
+    "leanCaption": "{{parts}}."
   },
   "insight": {
     "younger": "Młodziej niż Twój wiek",

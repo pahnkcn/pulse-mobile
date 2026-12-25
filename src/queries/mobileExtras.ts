@@ -3,7 +3,7 @@
 // Behavior Insights chips (judged by core/engine/compare.ts, as the journal is), the Sleep page's Restorative Sleep row
 // and Sleep Efficiency card, and a nap's own page.
 import { i18n } from "@/i18n/config";
-import { journalImpactConfig } from "@/core/algorithms/journalImpact";
+import { JOURNAL_DAYS } from "@/core/algorithms/journalImpact";
 import { compareAll } from "@/core/engine/compare";
 import { addDays, localMinutes } from "@/lib/time";
 import { trendHref } from "@/lib/url";
@@ -29,8 +29,7 @@ const PICK: Record<"hrv" | "rhr" | "resp" | "sleep", (r: DayRow) => number | nul
 /** Recovery's rows (today against your usual, each opening its Trend View) and Behavior Insights for `day`. */
 export async function getRecoveryExtras(day: string, ctx: QueryCtx): Promise<{ summary: KeyStat[]; behaviors: BehaviorChip[] }> {
   const isToday = day === todayOf(ctx);
-  const windowDays = journalImpactConfig.windowDays;
-  const [rows, exs] = await Promise.all([loadDays(ctx, addDays(day, -(windowDays + 30)), day), exercisesBetween(ctx, addDays(day, -windowDays), day)]);
+  const [rows, exs] = await Promise.all([loadDays(ctx, addDays(day, -(JOURNAL_DAYS + 30)), day), exercisesBetween(ctx, addDays(day, -JOURNAL_DAYS), day)]);
   const row = rows.get(day);
   const cs = contributors(row, isToday, rows);
   const summary: KeyStat[] = (["hrv", "rhr", "resp", "sleep"] as const).map((key) => {
@@ -55,7 +54,7 @@ function behaviors(rows: Map<string, DayRow>, exs: ExerciseRow[], day: string, t
     return m ? localMinutes(m.end, tz) : null;
   };
   const days: { day: string; holds: Partial<Record<BehaviorKey, boolean>> }[] = [];
-  for (let d = addDays(day, -journalImpactConfig.windowDays); d < day; d = addDays(d, 1)) {
+  for (let d = addDays(day, -JOURNAL_DAYS); d < day; d = addDays(d, 1)) {
     const r = rows.get(d);
     const strain = dayStrainOf(r?.s1);
     const worn = (r?.s1?.hrCount ?? 0) > 0;

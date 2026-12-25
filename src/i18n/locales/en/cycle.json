@@ -28,9 +28,9 @@
     "needSign": "Phases after the period need 3 complete cycles or a positive ovulation test.",
     "noRecent": "No period logged in the last 60 days.",
     "next": "Next period expected around {{date}}",
-    "range": "Usually between {{early}} and {{late}}",
-    "late_one": "1 day past the usual window.",
-    "late_other": "{{count}} days past the usual window.",
+    "range": "About 4 in 5 periods like yours start between {{early}} and {{late}}",
+    "late_one": "1 day past the expected window.",
+    "late_other": "{{count}} days past the expected window.",
     "predictNeed": "A prediction needs 3 complete cycles: {{count}} so far.",
     "logPeriod": "Log a period",
     "logTest": "Log an ovulation test"

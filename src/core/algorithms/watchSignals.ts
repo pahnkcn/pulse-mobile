@@ -2,7 +2,7 @@
 // steps, time in bed) sits towards what people with high blood pressure, or with insulin resistance, showed in Google's
 // open WEAR-ME data, against the person's own three months before. Formulas fitted by scripts/fitWatchSignals.ts.
 // Neither is a measurement: no mmHg and no HOMA-IR is ever shown, only a direction, what moved it, and the study's thirds.
-import { mean } from "../scoring/forecast";
+import { mean } from "../scoring/mean";
 
 export const watchSignalsConfig = {
   /** A month counts from this many measured days: the fewest the All of Us step study kept (Master 2022, PMC9671804). */

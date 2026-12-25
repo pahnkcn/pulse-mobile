@@ -152,8 +152,8 @@
     "fromRun": "По пробежке {{day}}",
     "daily": "Дневная оценка Fitbit",
     "percentileLabel": "Перцентиль VO2 max",
-    "describe": "{{category}} для {{sex}} {{ageBand}}",
-    "percentileLine": "{{ordinal}} перцентиль для {{sex}} {{ageBand}}.",
+    "describe": "{{category}} для {{sex}} твоего возраста",
+    "percentileLine": "{{ordinal}} перцентиль для {{sex}} твоего возраста.",
     "men": "мужчин",
     "women": "женщин",
     "ffsCaption": "Долгосрочная нагрузка — твоё среднее примерно за шесть недель, краткосрочная — примерно за одну. Форма — их разница.",
@@ -288,7 +288,6 @@
     "unitSteps": "шагов",
     "vo2Run": "Измерено",
     "vo2Daily": "Оценка Fitbit",
-    "vo2Estimate": "Оценка по пульсу покоя и активности",
     "vo2From": "от {{date}}",
     "vo2Needs": "Устройство не передавало МПК (VO2 max) 90 дней. Fitbit обычно записывает его после пробежки на улице с GPS.",
     "cardioNeeds": "Нужно {{days}} дней с браслетом на руке от 12 часов за последние 28.",
@@ -296,8 +295,7 @@
     "leanBodyFat": "{{pct}}% жира",
     "leanMass": "{{lean}} {{unit}} безжировая, {{fat}} {{unit}} жир",
     "leanIndex": "FFMI {{ffmi}}, FMI {{fmi}} kg/m²",
-    "leanCaption": "{{parts}}.",
-    "leanCaptionEstimated": "{{parts}}. Процент жира оценён по твоему ИМТ."
+    "leanCaption": "{{parts}}."
   },
   "insight": {
     "younger": "Моложе твоего возраста",

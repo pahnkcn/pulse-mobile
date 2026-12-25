@@ -31,13 +31,18 @@ export const muscularConfig = {
   /** RPE 8 (about two repetitions left) is effort 1; effort scales with RPE between these bounds. */
   rpeReference: 8,
   effortRange: [0.5, 1.25] as const,
+  /** The longest set a one-repetition maximum is read from. */
+  maxEpleyReps: 10,
 };
 
 export type LoadSet = { id: string; workoutId: string; exerciseId: string; ts: number; reps: number; weightKg: number | null; rpe: number | null };
 
-/** Epley 1985: one-repetition maximum = weight × (1 + reps / 30); a single is the weight itself. Null without both. */
+/**
+ * Epley 1985: one-repetition maximum = weight × (1 + reps / 30); a single is the weight itself. Null without both, and for
+ * a set of more than 10: past that a straight line in repetitions overstates it (Reynolds 2006, J Strength Cond Res 20:584).
+ */
 export function epley(weightKg: number | null, reps: number): number | null {
-  if (weightKg == null || !(weightKg > 0) || !(reps >= 1)) return null;
+  if (weightKg == null || !(weightKg > 0) || !(reps >= 1) || reps > muscularConfig.maxEpleyReps) return null;
   return reps === 1 ? weightKg : weightKg * (1 + reps / 30);
 }
 

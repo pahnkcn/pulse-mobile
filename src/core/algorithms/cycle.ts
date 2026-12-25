@@ -13,6 +13,13 @@ export const cycleConfig = {
   /** Completed cycles needed for a prediction. */
   predictMin: 3,
   /**
+   * The next start's window: about four in five starts fall inside. Few cycles say little about their own spread, so it is
+   * pulled toward a usual one, as if `priorCycles` more had shown it: one person's cycles vary by 2.6 days (Bull 2019).
+   */
+  windowZ: 1.28,
+  usualSpreadDays: 2.6,
+  priorCycles: 3,
+  /**
    * Days from the estimated ovulation day to the next period's start when the person has no luteal length of their own.
    * Real-world cycles averaged a 12.4-day luteal phase (Bull 2019), shorter than the textbook 14.
    */
@@ -54,7 +61,8 @@ export type Cycle = {
   shift: string | null;
 };
 
-export type CycleStats = { n: number; median: number; p25: number; p75: number; periodMedian: number };
+/** `window`: days either side of the expected next start that hold about four in five of them. */
+export type CycleStats = { n: number; window: number; median: number; p25: number; p75: number; periodMedian: number };
 export type Prediction = { day: string; early: string; late: string };
 
 const DAY_MS = 86_400_000;
@@ -112,7 +120,7 @@ export function temperatureShift(temps: ReadonlyMap<string, number>, from: strin
 export type CycleSigns = {
   /** Days with a positive LH test (POSITIVE or LUTEINIZING_HORMONE_SURGE). */
   lhPositive: string[];
-  /** Nightly temperature by day (°C). */
+  /** Nightly temperature by day, as its change from that night's own baseline (°C). */
   temps: ReadonlyMap<string, number>;
 };
 
@@ -148,13 +156,20 @@ export function cycleStats(cycles: Cycle[]): CycleStats | null {
   const done = cycles.filter((c) => c.counted && c.length != null).slice(-cycleConfig.recentCycles);
   if (!done.length) return null;
   const lengths = done.map((c) => c.length!).sort((a, b) => a - b);
-  return { n: done.length, median: quantile(lengths, 0.5), p25: quantile(lengths, 0.25), p75: quantile(lengths, 0.75), periodMedian: medianOf(done.map((c) => c.periodDays)) };
+  const { windowZ, usualSpreadDays, priorCycles } = cycleConfig;
+  const n = lengths.length;
+  const avg = lengths.reduce((a, b) => a + b, 0) / n;
+  const spread = Math.sqrt((lengths.reduce((a, x) => a + (x - avg) ** 2, 0) + priorCycles * usualSpreadDays ** 2) / (n - 1 + priorCycles));
+  // The next start misses by its own spread and by how little n cycles say of the middle: √(1 + 1 / n).
+  const window = Math.max(1, Math.round(windowZ * spread * Math.sqrt(1 + 1 / n)));
+  return { n, window, median: quantile(lengths, 0.5), p25: quantile(lengths, 0.25), p75: quantile(lengths, 0.75), periodMedian: medianOf(done.map((c) => c.periodDays)) };
 }
 
-/** The next start from the latest start: the median cycle on, between the quartiles; null under 3 completed cycles. */
+/** The next start from the latest start: the median cycle on, within `stats.window` days; null under 3 completed cycles. */
 export function predictNext(latestStart: string, stats: CycleStats | null): Prediction | null {
   if (!stats || stats.n < cycleConfig.predictMin) return null;
-  return { day: addDays(latestStart, Math.round(stats.median)), early: addDays(latestStart, Math.round(stats.p25)), late: addDays(latestStart, Math.round(stats.p75)) };
+  const at = Math.round(stats.median);
+  return { day: addDays(latestStart, at), early: addDays(latestStart, at - stats.window), late: addDays(latestStart, at + stats.window) };
 }
 
 export type CycleHistory = { cycles: Cycle[]; stats: CycleStats | null; prediction: Prediction | null; luteal: { days: number; own: boolean } };

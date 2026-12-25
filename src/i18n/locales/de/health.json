@@ -152,8 +152,8 @@
     "fromRun": "Aus einem Lauf am {{day}}",
     "daily": "Tägliche Schätzung von Fitbit",
     "percentileLabel": "VO2 max Perzentil",
-    "describe": "{{category}} für {{sex}} {{ageBand}}",
-    "percentileLine": "{{ordinal}} Perzentil für {{sex}} {{ageBand}}.",
+    "describe": "{{category}} für {{sex}} in deinem Alter",
+    "percentileLine": "{{ordinal}} Perzentil für {{sex}} in deinem Alter.",
     "men": "Männer",
     "women": "Frauen",
     "ffsCaption": "Langfristige Belastung ist dein Durchschnitt über etwa sechs Wochen, kurzfristige über etwa eine. Die Form ist die Differenz.",
@@ -286,7 +286,6 @@
     "unitSteps": "Schritte",
     "vo2Run": "Gemessen",
     "vo2Daily": "Fitbit-Schätzung",
-    "vo2Estimate": "Geschätzt aus Ruheherzfrequenz und Aktivität",
     "vo2From": "vom {{date}}",
     "vo2Needs": "Dein Gerät hat in 90 Tagen keine VO2 max gesendet. Fitbit erfasst sie meist nach einem Lauf im Freien mit GPS.",
     "cardioNeeds": "Braucht {{days}} Tage mit mindestens 12 Stunden Tragezeit in den letzten 28.",
@@ -294,8 +293,7 @@
     "leanBodyFat": "{{pct}}% Körperfett",
     "leanMass": "{{lean}} {{unit}} mager, {{fat}} {{unit}} Fett",
     "leanIndex": "FFMI {{ffmi}}, FMI {{fmi}} kg/m²",
-    "leanCaption": "{{parts}}.",
-    "leanCaptionEstimated": "{{parts}}. Körperfett aus deinem BMI geschätzt."
+    "leanCaption": "{{parts}}."
   },
   "insight": {
     "younger": "Jünger als dein Alter",

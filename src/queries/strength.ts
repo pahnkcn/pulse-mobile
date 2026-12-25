@@ -3,6 +3,7 @@
 // Sets live in the workouts database (store.workouts), so a Health Connect re-import leaves them.
 // docs/algorithms/muscular-load.md.
 import { epley, fatigueAt, freshness, movedKg, MUSCLES, personalRecords, sessionsOf, setLoad, usualSession, type LoadedSet, type Muscle, type Record1Rm } from "@/core/algorithms/muscularLoad";
+import { metricsWithLoggedBody } from "@/data/body";
 import type { StrengthSet } from "@/data/types";
 import { exerciseName, exerciseOf } from "@/lib/exercises";
 import { localDay } from "@/lib/time";
@@ -29,7 +30,7 @@ export type WorkoutStrengthVM = {
 
 /** Body weight on or before a moment: the latest weight reading's day at or before its local day; one look per day. */
 async function bodyWeights(ctx: QueryCtx): Promise<(ts: number) => number | null> {
-  const rows = (await ctx.store.allMetrics()).filter((m) => m.weightKg != null && m.weightKg > 0).sort((a, b) => (a.day < b.day ? -1 : 1));
+  const rows = (await metricsWithLoggedBody(ctx.store)).filter((m) => m.weightKg != null && m.weightKg > 0).sort((a, b) => (a.day < b.day ? -1 : 1));
   const byDay = new Map<string, number | null>();
   return (ts) => {
     const day = localDay(ts, ctx.timeZone);

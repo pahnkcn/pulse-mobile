@@ -7,7 +7,6 @@ import { inUnits, quantity, shownValue } from "@/lib/units";
 import { metricLabel } from "@/lib/metricLabels";
 import { reasonCopy } from "@/lib/reasons";
 import { fitnessLevel } from "@/core/algorithms/fitnessLevel";
-import type { HealthspanContribution } from "@/core/algorithms/healthspan";
 import { MIN_WORN_DAYS, PACE_MIN_WEEKS, PULSE_AGE_FACTORS } from "@/core/engine/pulseAge";
 import { minuteMeanHr } from "@/core/algorithms/stress";
 import { LOAD_BANDS, type LoadStatus } from "@/core/engine/load";
@@ -58,7 +57,7 @@ import type {
   Vital,
 } from "./types";
 import { metricsWithLoggedBody } from "@/data/body";
-import type { CardioLoadRow } from "@/pipeline/types";
+import type { CardioLoadRow, HealthspanContribution } from "@/pipeline/types";
 
 // ── Hub ─────────────────────────────────────────────────────────────────────
 
@@ -250,7 +249,7 @@ const HS_META: Record<string, Omit<HealthspanContributor, "metric" | "target" | 
 };
 const HS_ORDER = ["sleepHours", "sri", "cardio", "strength", "steps", "vo2max", "restingHr", "leanMass"];
 
-const VO2_CAPTION = { run: "vo2Run", daily: "vo2Daily", estimate: "vo2Estimate" } as const;
+const VO2_CAPTION = { run: "vo2Run", daily: "vo2Daily" } as const;
 
 /** Healthspan `/health/healthspan` for the ISO week containing `day` (spec §7.7). Updated weekly. */
 export async function getHealthspan(day: string, ctx: QueryCtx): Promise<HealthspanVM> {
@@ -288,7 +287,7 @@ export async function getHealthspan(day: string, ctx: QueryCtx): Promise<Healths
           : i18n.t("health:hs.vo2Needs")
         : key === "leanMass"
           ? c
-            ? leanCaption(c, body, hs?.reason === null ? hs.age : 0)
+            ? leanCaption(c, body)
             : i18n.t("health:hs.leanNeeds")
           : key === "cardio" && !c && hs
             ? i18n.t("health:hs.cardioNeeds", { days: MIN_WORN_DAYS })
@@ -330,12 +329,13 @@ export async function getHealthspan(day: string, ctx: QueryCtx): Promise<Healths
 }
 
 /** Lean body mass's caption: the body composition behind the % (lean and fat mass in the person's units; FFMI and FMI are kg/m² by definition). */
-function leanCaption(c: HealthspanContribution, b: HealthspanBody | null | undefined, age: number) {
+function leanCaption(c: HealthspanContribution, b: HealthspanBody | null | undefined) {
   const parts = [i18n.t("health:hs.leanBodyFat", { pct: localeFixed(100 - c.value, 1) })];
   const kg = quantity("kg");
+  // Rows stored before version 49 have null masses when no weight was known.
   if (b?.leanKg != null && b.fatKg != null) parts.push(i18n.t("health:hs.leanMass", { lean: localeFixed(kg.value(b.leanKg), 1), fat: localeFixed(kg.value(b.fatKg), 1), unit: kg.unit }));
   if (b?.ffmi != null && b.fmi != null) parts.push(i18n.t("health:hs.leanIndex", { ffmi: localeFixed(b.ffmi, 1), fmi: localeFixed(b.fmi, 1) }));
-  return i18n.t(c.estimated ? "health:hs.leanCaptionEstimated" : "health:hs.leanCaption", { parts: parts.join(" · ") });
+  return i18n.t("health:hs.leanCaption", { parts: parts.join(" · ") });
 }
 type HealthspanBody = Extract<NonNullable<DayRow["healthspan"]>, { reason: null }>["bodyComposition"];
 
@@ -689,19 +689,15 @@ export async function getFitness(ctx: QueryCtx): Promise<FitnessVM> {
   const rows = await loadDays(ctx, addDays(last, -181), last);
   const row = rows.get(last);
   const f = row?.fitness;
-  const decade = (age: number) => {
-    const lo = Math.min(70, Math.max(20, Math.floor(age / 10) * 10));
-    return `${lo}-${lo + 9}`;
-  };
   // Mobile: Fitness Age and Pulse's own VO2 max estimate (from resting HR and activity) on the newest day that has one.
   const estDay = [...rows.keys()].sort().reverse().find((d) => d >= addDays(last, -6) && rows.get(d)?.healthspan?.fitnessEstimate);
   const est = estDay ? rows.get(estDay)!.healthspan!.fitnessEstimate! : null;
   const estAge = estDay ? fractionalYears(ctx.profile.birthDate, estDay) : 0;
   const vo2: FitnessVM["vo2"] =
     f && f.reason === null
-      ? ok({ value: f.vo2max, source: f.source, sourceDay: f.sourceDay, percentile: f.percentile, category: f.category, ageBand: decade(f.age), sex: ctx.profile.sex }, f.source === "daily")
+      ? ok({ value: f.vo2max, source: f.source, sourceDay: f.sourceDay, percentile: f.percentile, category: f.category, sex: ctx.profile.sex }, f.source === "daily")
       : est && estDay
-        ? ok({ value: est.vo2max, source: "estimate", sourceDay: estDay, ...fitnessLevel(est.vo2max, estAge, ctx.profile.sex), ageBand: decade(estAge), sex: ctx.profile.sex }, true)
+        ? ok({ value: est.vo2max, source: "estimate", sourceDay: estDay, ...fitnessLevel(est.vo2max, estAge, ctx.profile.sex), sex: ctx.profile.sex }, true)
         : none("no_data");
   const fitnessAge: FitnessVM["fitnessAge"] =
     est && estDay
@@ -758,6 +754,7 @@ export async function getHeartRate(day: string, ctx: QueryCtx): Promise<HeartRat
     end: ms(end),
     ...hr,
     restingHr: row?.rhr ?? null,
+    average: row?.extra.avg_hr ?? null,
     zoneBands: row?.s1 ? zoneBounds(row.s1.zoneLower) : [],
     maxHr,
     zones: zoneRows(row),

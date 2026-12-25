@@ -35,11 +35,22 @@ describe("cycles", () => {
       ["2026-02-26", 28, true],
       ["2026-03-26", null, false],
     ]);
-    expect(h.stats).toEqual({ n: 3, median: 28, p25: 28, p75: 28, periodMedian: 5 });
-    expect(h.prediction).toEqual({ day: "2026-04-23", early: "2026-04-23", late: "2026-04-23" });
+    // Three equal cycles don't show a spread of zero: with the usual 2.6 days weighed in, the window is ±3.
+    expect(h.stats).toEqual({ n: 3, window: 3, median: 28, p25: 28, p75: 28, periodMedian: 5 });
+    expect(h.prediction).toEqual({ day: "2026-04-23", early: "2026-04-20", late: "2026-04-26" });
     expect(h.luteal).toEqual({ days: 13, own: false });
     expect(h.cycles[0].ovulation).toEqual({ day: "2026-01-16", low: "2026-01-14", high: "2026-01-18", from: "counted" });
     expect(h.cycles[3].ovulation).toMatchObject({ day: "2026-04-10", from: "counted" });
+  });
+
+  it("widens the window with the person's own spread, and narrows it as cycles agree", () => {
+    const window = (lengths: number[]) => {
+      const starts = lengths.reduce((s, l) => [...s, addDays(s[s.length - 1], l)], ["2025-01-01"]);
+      return cycleHistory(fivePeriods(starts), NONE, "2026-06-01").stats?.window;
+    };
+    expect(window([24, 28, 32])).toBe(5);
+    expect(window([20, 28, 36])).toBe(8);
+    expect(window(Array(12).fill(28))).toBe(2);
   });
 
   it("places ovulation the day after a positive LH test, and learns the person's own luteal length", () => {

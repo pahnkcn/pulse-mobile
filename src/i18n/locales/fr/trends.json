@@ -157,7 +157,7 @@
     "azm": "Active Zone Minutes : une minute en zone modérée compte une fois et une minute en zone intense ou maximale compte double, vers 150 par semaine.",
     "active_calories": "Calories brûlées par le mouvement au-dessus de ta dépense au repos.",
     "sedentary_minutes": "Temps éveillé et immobile : minutes sans pas et avec une fréquence cardiaque basse, hors sommeil et entraînements. La vue par heure montre tes pas : les trous sont les moments où tu étais assis.",
-    "avg_hr": "Ta fréquence cardiaque moyenne sur toute la journée, d’après ton bracelet.",
+    "avg_hr": "Ta fréquence cardiaque moyenne sur toute la journée, pondérée par le temps, d’après ton bracelet.",
     "water": "L’eau que tu as enregistrée dans ton app santé.",
     "calories_in": "Calories des aliments que tu as enregistrés.",
     "protein": "Protéines des aliments que tu as enregistrés.",

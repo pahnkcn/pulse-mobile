@@ -265,7 +265,6 @@ describe("Healthspan, Fitness and Heart rate", () => {
     const vm = await getFitness(ctx);
     inspect(vm, "fitness");
     expect(vm.vo2.value?.value).toBeTypeOf("number");
-    expect(vm.vo2.value?.ageBand).toBe("30-39");
     // The seed has Fitbit's VO2 max, so the hero keeps it; Fitness Age (from resting HR and activity) shows beside it.
     expect(vm.vo2.value?.source).not.toBe("estimate");
     expect(vm.fitnessAge.value).toMatchObject({ method: "uth" });
@@ -294,5 +293,9 @@ describe("Healthspan, Fitness and Heart rate", () => {
     expect(past.points.filter((p) => p.v !== null).length).toBeGreaterThan(600);
     expect(past.restingHr).toBeTypeOf("number");
     expect(past.zones.value?.length).toBeGreaterThan(0);
+    // The Average heart rate that Trends shows for the day, not a second one made from the minutes.
+    const stored = (await ctx.store.dailyValues({ from: dayAt(170), to: dayAt(170) })).find((v) => v.key === "avg_hr");
+    expect(stored?.value).toBeTypeOf("number");
+    expect(past.average).toBe(stored!.value);
   });
 });

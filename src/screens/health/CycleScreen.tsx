@@ -48,7 +48,7 @@ function Today({ vm }: { vm: CycleVM }) {
       {vm.prediction ? (
         <>
           <Text className={BODY}>{t("today.next", { date: formatDay(vm.prediction.day, DAY.full) })}</Text>
-          {vm.prediction.early !== vm.prediction.late && <Text className={NOTE}>{t("today.range", { early: formatDay(vm.prediction.early, DAY.short), late: formatDay(vm.prediction.late, DAY.short) })}</Text>}
+          <Text className={NOTE}>{t("today.range", { early: formatDay(vm.prediction.early, DAY.short), late: formatDay(vm.prediction.late, DAY.short) })}</Text>
           {vm.late > 0 && <Text className={BODY}>{t("today.late", { count: vm.late })}</Text>}
         </>
       ) : (

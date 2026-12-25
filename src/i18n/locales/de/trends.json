@@ -157,7 +157,7 @@
     "azm": "Active Zone Minutes: Eine Minute in der moderaten Zone zählt einmal, eine Minute in der intensiven oder der Spitzenzone zählt doppelt, für 150 pro Woche.",
     "active_calories": "Durch Bewegung über deinen Ruheverbrauch hinaus verbrannte Kalorien.",
     "sedentary_minutes": "Wache, ruhige Zeit: Minuten ohne Schritte und mit niedriger Herzfrequenz, außerhalb von Schlaf und Workouts. Die Stundenansicht zeigt deine Schritte: Die Lücken sind, wann du gesessen hast.",
-    "avg_hr": "Deine durchschnittliche Herzfrequenz über den ganzen Tag, von deinem Band.",
+    "avg_hr": "Deine durchschnittliche Herzfrequenz über den ganzen Tag, nach Zeit gewichtet, von deinem Band.",
     "water": "Wasser, das du in deiner Health-App erfasst hast.",
     "calories_in": "Kalorien aus dem Essen, das du erfasst hast.",
     "protein": "Eiweiß aus dem Essen, das du erfasst hast.",

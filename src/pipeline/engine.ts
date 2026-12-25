@@ -4,7 +4,9 @@
 // their look. Every value for day D reads only D and earlier days.
 import type { ReasonCode } from "@/lib/reasons";
 import { addDays, daysBetween, fractionalYears } from "@/lib/time";
-import { IMPACT_METRICS, type JournalDay, type OutcomeDay, type TagImpact } from "@/core/algorithms/journalImpact";
+import { bodyComposition } from "@/core/algorithms/bodyComposition";
+import type { FitnessEstimate } from "@/core/algorithms/fitnessLevel";
+import { IMPACT_METRICS, JOURNAL_DAYS, type JournalDay, type OutcomeDay, type TagImpact } from "@/core/algorithms/journalImpact";
 import { type SleepPlan, sleepPlan } from "@/core/algorithms/sleepPlanner";
 import { sriDisplay, sriOf } from "@/core/algorithms/sleepRegularity";
 import { healthMonitorConfig } from "@/core/algorithms/healthMonitor";
@@ -16,7 +18,7 @@ import { type Agg, baseline, calibrated, chanMerge, mergeHist, STRESS_CALIBRATIO
 import { compareAll, MIN_DAYS } from "@/core/engine/compare";
 import { spanMinutes, timeline } from "@/core/engine/context";
 import { DEFAULT_SLEEP_GOAL_HOURS } from "@/core/engine/days";
-import { awakeSeconds, BLIND_S, type Drain, energyBand, energyStep, WARMUP_DAYS } from "@/core/engine/energyBank";
+import { awakeSeconds, BLIND_S, type Drain, energyStep, WARMUP_DAYS } from "@/core/engine/energyBank";
 import { loadDay, newLoadFold } from "@/core/engine/load";
 import { mean, roundHalfAway } from "@/core/engine/math";
 import { judgeVital, MONITOR_BASELINE } from "@/core/engine/monitor";
@@ -53,7 +55,7 @@ import {
 } from "@/core/engine/stress";
 import { type Data, touching } from "./data";
 import { RHR_GAP_DAYS } from "./restingHr";
-import type { Day, Fold, Inputs, scorePlanner } from "./scores";
+import type { Day, Fold, Inputs } from "./scores";
 import type { BaselineSummary, CardioLoadRow, EnergyBankRow, HealthMonitorRow, HealthspanRow, PipelineOptions, RecoveryRow, SleepPlannerRow, SleepRow, Stage1Day, StrainTargetRow, StressRow } from "./types";
 
 /** Aggregates kept per day for the pooled baselines (oldest first, at most BASELINE_DAYS). */
@@ -86,10 +88,10 @@ export const newEngineFold = () => ({
   ebDays: 0,
   sleepS: [] as number[],
   /**
-   * Pulse Age: the last 28 days' inputs (with their VO2 max and lean %), the last Sunday's result, and what each factor
-   * gave on the last 26 Sundays, for Pace of Aging.
+   * Pulse Age: the last 28 days' inputs (with their VO2 max, lean % and weight), the last Sunday's result, and what each
+   * factor gave on the last 26 Sundays, for Pace of Aging.
    */
-  ageDays: [] as { day: PulseAgeDay; vo2: number | null; vo2Run: boolean; lean: number | null }[],
+  ageDays: [] as { day: PulseAgeDay; vo2: number | null; vo2Run: boolean; lean: number | null; kg: number | null }[],
   ageWeek: null as { day: string; row: HealthspanRow } | null,
   ageWeeks: [] as PulseAgeWeek[],
 });
@@ -204,7 +206,7 @@ export function scoreEngineRecovery(f: Fold, d: Day, sleep: EngineSleep): Recove
       reason = "calibrating";
       nightsLeft = 1;
     } else reason = "no_data";
-  } else f.recoveries.push(r.value);
+  }
   const value = r.value == null ? null : roundHalfAway(r.value, 1);
   const terms = r.value == null ? [] : ["hrv", "rhr", "sleep", ...(resp != null && known(base.resp) ? ["resp"] : []), ...(temp != null && known(base.temp) ? ["skinTemp"] : [])];
   const states = { hrv: base.lnHrv, rhr: base.rhr, resp: base.resp, skinTemp: base.temp };
@@ -227,8 +229,6 @@ export function scoreEngineRecovery(f: Fold, d: Day, sleep: EngineSleep): Recove
     baselines: { hrv: summaryMs(base.lnHrv), rhr: summary(base.rhr), resp: summary(base.resp), skinTemp: summary(base.temp) },
     hrvZ: ln != null && known(base.lnHrv) ? roundHalfAway(zOf(ln, base.lnHrv), 2) : null,
     drivers: r.value == null ? [] : drivers(r, { hrv, rhr, resp, temp, sleep: sleep.score }, base, mean(e.sleepScores)),
-    forecast: null,
-    forecastNightsLeft: Math.max(0, 14 - f.recoveries.length),
   };
 }
 
@@ -319,7 +319,7 @@ export function foldEngineDay(f: Fold, d: Day, s: EngineSleep, strain: number | 
  * Tonight's plan on the engine's need (goal, strain and half the debt; naps count through the bank): halo's
  * planner turns it into bedtimes through the usual efficiency and time to fall asleep, and its parts become the engine's.
  */
-export function enginePlan(f: Fold, d: Day, s: EngineSleep, planner: ReturnType<typeof scorePlanner>, strainToday: number | null) {
+export function enginePlan(f: Fold, d: Day, s: EngineSleep, planner: SleepPlannerRow, strainToday: number | null): SleepPlannerRow {
   const t = engineTonight(s, strainToday);
   const wakeDay = addDays(d.day, 1);
   const plan: SleepPlan = {
@@ -327,8 +327,7 @@ export function enginePlan(f: Fold, d: Day, s: EngineSleep, planner: ReturnType<
     parts: { baselineMin: t.goalS / 60, strainMin: t.strainS / 60, debtMin: t.debtS / 60, napMin: 0 },
   };
   f.prevPlan = { wakeDay, needMin: plan.needMin };
-  const row: SleepPlannerRow = planner.row.reason === null ? { ...planner.row, ...plan } : { ...planner.row, needMin: plan.needMin };
-  return { ...planner, row, plan };
+  return planner.reason === null ? { ...planner, ...plan } : { ...planner, needMin: plan.needMin };
 }
 
 /** Day D's Daily Strain on the engine (a percent), or null without one. */
@@ -586,7 +585,6 @@ export function scoreEngineEnergyBank(f: Fold, d: Day, data: Data, slots: Slot[]
       naps: d.naps.filter((x) => d.main == null || x.start >= d.main.end).map((x) => ({ start: x.start, end: x.end })),
       from: d.start,
       fromLevel: r1(Math.max(1, fromLevel)),
-      band: energyBand(level),
     },
     curve: perMinute(d, slots, (_, i) => before[i]),
   };
@@ -602,18 +600,17 @@ const isSunday = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay() === 0
  * age at W, and every day after carries it until the next Sunday. While the last Sunday has no Pulse Age, or none has
  * come yet, each day shows what its own 28 days give. Fitbit's VO2 max and body-fat readings feed VO2 max and lean %;
  * with no VO2 reading in the 28 days, the latest one from the last 90 days stands in. Pulse's local VO2 estimate reuses
- * activity and resting HR, so it belongs to Fitness Age only. `halo` supplies Fitness Age and body composition.
+ * activity and resting HR, so it belongs to Fitness Age only (`fitnessEstimate`, kept on the row for the Fitness screen).
  */
-export function scoreEnginePulseAge(f: Fold, d: Day, s: EngineSleep, halo: HealthspanRow, opts: PipelineOptions, data: Data): HealthspanRow {
+export function scoreEnginePulseAge(f: Fold, d: Day, s: EngineSleep, fitnessEstimate: FitnessEstimate | null, opts: PipelineOptions, data: Data): HealthspanRow {
   const e = f.engine;
-  const fitnessEstimate = halo.fitnessEstimate;
   foldPulseAgeDay(f, d, s, data);
   if (isSunday(d.day) || e.ageWeek?.row.reason !== null) {
     const age = fractionalYears(opts.profile.birthDate, addDays(d.day, 1));
     // Fitbit writes VO2 max only after some GPS runs, so a quiet month carries the latest reading from 90 days.
     const inWindow = e.ageDays.flatMap((x) => (x.vo2 == null ? [] : [x.vo2]));
-    const carried = inWindow.length ? undefined : f.hsRows.findLast((x) => (x.vo2maxRun ?? x.vo2maxDaily) != null && x.day >= addDays(d.day, -89));
-    const vo2 = carried ? [(carried.vo2maxRun ?? carried.vo2maxDaily)!] : inWindow;
+    const carried = inWindow.length ? undefined : f.vo2Days.findLast((x) => x.day >= addDays(d.day, -89));
+    const vo2 = carried ? [(carried.run ?? carried.daily)!] : inWindow;
     const input = {
       age,
       sex: opts.profile.sex,
@@ -643,9 +640,9 @@ export function scoreEnginePulseAge(f: Fold, d: Day, s: EngineSleep, halo: Healt
             x.value == null || x.years == null ? [] : [{ key: x.key, value: r2(x.value), reference: r2(refs[x.key]), years: r2(x.years) }],
           ),
           plan: r.plan,
-          vo2maxSource: (carried ? carried.vo2maxRun != null : e.ageDays.some((x) => x.vo2Run)) ? "run" : vo2.length ? "daily" : null,
+          vo2maxSource: (carried ? carried.run != null : e.ageDays.some((x) => x.vo2Run)) ? "run" : vo2.length ? "daily" : null,
           ...(carried && { vo2maxDay: carried.day }),
-          bodyComposition: halo.reason === null ? halo.bodyComposition : null,
+          bodyComposition: bodyComposition(input.leanPct.map((x) => 100 - x), e.ageDays.flatMap((x) => (x.kg == null ? [] : [x.kg])), opts.profile.heightCm ?? null),
           dataDays,
           termsUsed: r.present,
           provisional: r.confidence < 0.5,
@@ -684,6 +681,7 @@ function foldPulseAgeDay(f: Fold, d: Day, s: EngineSleep, data: Data) {
       vo2: d.dm?.vo2maxRun ?? d.dm?.vo2maxDaily ?? null,
       vo2Run: d.dm?.vo2maxRun != null,
       lean: bodyFat == null ? null : 100 - bodyFat,
+      kg: d.dm?.weightKg ?? null,
     },
     WINDOW_DAYS,
   );
@@ -694,9 +692,6 @@ const strengthMinutes = (data: Data, d: Day) =>
   spanMinutes((data.exercisesByDay.get(d.day) ?? []).filter((x) => STRENGTH_TYPES.test(x.type)));
 
 // ── Journal insights (docs/adr/0010) ────────────────────────────────────────
-
-/** Days of check-ins looked at, ending the day before. */
-const JOURNAL_DAYS = 90;
 
 /**
  * Journal insights as of a day: every behaviour answered over JOURNAL_DAYS, against each score of the morning after, on the

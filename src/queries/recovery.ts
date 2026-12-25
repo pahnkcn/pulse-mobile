@@ -7,7 +7,6 @@ import { GOOD_DIRECTION } from "./_lib";
 import {
   type DayRow,
   finite,
-  fromReason,
   loadDays,
   none,
   priorStats,
@@ -74,11 +73,6 @@ export async function getRecovery(day: string, ctx: QueryCtx): Promise<RecoveryV
 
   const drivers: Metric<DriverItem[]> = r?.value != null ? ok(driverItems(r.drivers), r.provisional) : recovery.reason ? none(recovery.reason, recovery.nightsLeft) : none("no_data");
 
-  let forecast: RecoveryVM["forecast"];
-  if (r?.value == null) forecast = fromReason(recovery.reason, isToday, recovery.nightsLeft);
-  else if (!r.forecast) forecast = none("calibrating", Math.max(1, r.forecastNightsLeft));
-  else forecast = ok({ value: r.forecast.charge, low: r.forecast.low, high: r.forecast.high, band: recoveryBand(r.forecast.charge) });
-
   return {
     day,
     isToday,
@@ -90,7 +84,6 @@ export async function getRecovery(day: string, ctx: QueryCtx): Promise<RecoveryV
       points: trendPoints(rows, day, (r) => r.recovery?.value, 182, (r) => !!r.recovery?.provisional),
     },
     drivers,
-    forecast,
   };
 }
 

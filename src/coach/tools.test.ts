@@ -340,7 +340,7 @@ describe("cycle", () => {
     await s.addLoggedEntries([period("2026-06-10", "2026-06-14"), period("2026-07-08", "2026-07-12"), period("2026-08-05", "2026-08-09"), period("2026-09-02", "2026-09-06"), period("2026-09-30", "2026-10-02")]);
     const r = await call(coachTools(await female()).get_cycle, {});
     expect(r.today).toMatchObject({ cycleDay: 3, started: "2026-09-30", phase: "menstrual" });
-    expect(r.nextPeriod).toEqual({ expected: "2026-10-28", usualWindow: ["2026-10-28", "2026-10-28"], daysLate: 0 });
+    expect(r.nextPeriod).toEqual({ expected: "2026-10-28", usualWindow: ["2026-10-25", "2026-10-31"], daysLate: 0 });
     expect(r.stats).toMatchObject({ cycles: 4, medianLength: 28 });
     expect(r.recentCycles?.[0]).toMatchObject({ start: "2026-09-30", lengthDays: null });
     expect(defaultTexts("tool.get_cycle")).toMatch(/never use them for contraception/);

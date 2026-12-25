@@ -1,14 +1,12 @@
 // Stored shapes: the daily_scores JSON columns the queries read, and the options both stages take.
 import type { ReasonCode } from "@/lib/reasons";
 import type { ChargeDriver } from "@/core/scoring/drivers";
-import type { RecoveryForecast } from "@/core/scoring/forecast";
-import type { HrRecoveryResult } from "@/core/scoring/hrRecovery";
 import type { BaselineState } from "@/core/scoring/types";
-import type { Drain, EnergyBand } from "@/core/engine/energyBank";
+import type { Drain } from "@/core/engine/energyBank";
+import type { BodyComposition } from "@/core/algorithms/bodyComposition";
 import type { FitnessCategory, FitnessEstimate } from "@/core/algorithms/fitnessLevel";
 import type { HealthMonitorResult } from "@/core/algorithms/healthMonitor";
 import type { BloodPressureCategory } from "@/core/scoring/bloodPressure";
-import type { HealthspanResult } from "@/core/algorithms/healthspan";
 import type { TagImpact } from "@/core/algorithms/journalImpact";
 import type { SleepPlan } from "@/core/algorithms/sleepPlanner";
 import type { Interval } from "@/core/algorithms/stress";
@@ -21,7 +19,7 @@ import type { RecoveryBand } from "@/core/scoring/recovery";
 import type { Agg } from "@/core/engine/baselines";
 import type { DayAggs } from "@/core/engine/days";
 import type { LearnedMaxHr } from "@/core/engine/maxHr";
-import type { PulseAgePlanItem } from "@/core/engine/pulseAge";
+import type { PulseAgeFactor, PulseAgePlanItem } from "@/core/engine/pulseAge";
 import type { LoadStatus } from "@/core/engine/load";
 import type { HrRecovery } from "@/core/engine/strain";
 
@@ -144,8 +142,12 @@ import type { HrRecovery } from "@/core/engine/strain";
  * and Activity Cost, in place of a 70 % t-test on one habit at a time and of any difference over a point: Welch's t, days
  * that move together counted as fewer days, and every habit of one score judged together, so about one clear effect in ten
  * is chance. The differences and the day counts are the same. Activity Cost says whether a kind's change is clear (`clear`).
+ * 49: a VO2 max percentile is read between the rows of its table, each at the middle of its decade (fitnessLevel.ts), so a
+ * 30th or 40th birthday no longer moves it by up to 30 points. Lean and fat mass come from the same 28 days as the lean share
+ * beside them, in place of 180. What no screen read is no longer stored: Recovery's `forecast` and `forecastNightsLeft`,
+ * halo's heart-rate recovery of a workout (`hrr`; the engine's stays), and Energy Bank's `band`. No score moved.
  */
-export const SCORING_VERSION = 48;
+export const SCORING_VERSION = 49;
 
 export type PipelineOptions = {
   timeZone: string;
@@ -210,8 +212,8 @@ export type Stage1Day = {
    */
   moderateSeconds?: number;
   /**
-   * Mobile: Pulse Age's zone time as [40–80 %, ≥ 80 % of heart-rate reserve] seconds, counted only inside a workout or in
-   * a bout of 10 minutes or more (healthspan.ts zoneBoutSeconds); absent on rows stored before the bout rule.
+   * Mobile: Fitness Age's zone time as [40–60 %, 60–80 %, ≥ 80 % of heart-rate reserve] seconds, counted only inside a
+   * workout or in a bout of 10 minutes or more (zoneBouts.ts); older rows have the first two as one, or nothing.
    */
   boutZoneSeconds?: [number, number] | [number, number, number];
   /**
@@ -284,7 +286,6 @@ export type Stage1Activity = {
   maxHr: number | null;
   zoneSeconds: number[];
   zoneBelowSeconds?: number;
-  hrr: HrRecoveryResult | null;
   /** Version 21: the workout on the Pulse engine. */
   engine?: EngineWorkout;
 };
@@ -305,8 +306,6 @@ export type RecoveryRow = {
   /** Last night's HRV z as Recovery scored it: ln(ms) against its own baseline in ln(ms) (version 41). */
   hrvZ: number | null;
   drivers: ChargeDriver[];
-  forecast: RecoveryForecast | null;
-  forecastNightsLeft: number;
 };
 
 export type SleepRow = {
@@ -396,8 +395,6 @@ export type EnergyBankRow =
       /** Version 18: where the curve starts (local midnight when it carries on from yesterday, else wake) and its level there. */
       from?: number;
       fromLevel?: number;
-      /** Version 18: Garmin's Body Battery band of `value`. */
-      band?: EnergyBand;
     };
 
 /** Training Load on the Pulse engine, the one load model (src/core/engine/load.ts). */
@@ -434,13 +431,42 @@ export type HealthMonitorRow =
   | (HealthMonitorResult & { reason: null; stale: string[]; bloodPressure?: HealthMonitorBP | null })
   | { reason: ReasonCode; bloodPressure?: HealthMonitorBP | null };
 
+/** One of Pulse Age's factors: its 28-day value in the factor's units, the target, and the years it adds. */
+export type HealthspanContribution = { key: PulseAgeFactor; value: number; reference: number; years: number };
+
+export type PulseAgeRow = {
+  reason: null;
+  /** Age on the day after the week, and Pulse Age beside it. */
+  age: number;
+  pulseAge: number;
+  deltaYears: number;
+  /**
+   * Since version 46 the week ending on the Sunday `paceAsOf` against the half year before it (docs/adr/0008); null before
+   * eight such weeks, and until the first Sunday.
+   */
+  paceOfAging: number | null;
+  paceAsOf: string;
+  /** Days of the 28 with any data. */
+  paceDays: number;
+  paceProvisional: boolean;
+  contributions: HealthspanContribution[];
+  /** Absent on rows stored before version 34. */
+  plan?: PulseAgePlanItem[];
+  vo2maxSource: "run" | "daily" | null;
+  /** The VO2 max reading's day, when it is older than the 28 days. */
+  vo2maxDay?: string;
+  /** Lean and fat mass of the same 28 days as the lean share. */
+  bodyComposition: BodyComposition | null;
+  dataDays: number;
+  termsUsed: number;
+  provisional: boolean;
+};
+
 /**
- * `fitnessEstimate` (mobile): Fitness Age and Pulse's own VO2max estimate for the day, shown on Fitness. Since version 46
- * `paceOfAging` compares the week ending on the Sunday `paceAsOf` with the half year before it (docs/adr/0008), null before
- * eight such weeks; `paceDays` counts the days with data behind the Pulse Age. Only halo's own row has `paceDaily`. Without
- * a Pulse Age, `known` names the factors that are ready and `wornDays` counts the worn days of the last 28.
+ * Pulse Age; without one, `known` names the factors that are ready and `wornDays` counts the worn days of the last 28.
+ * `fitnessEstimate` (mobile): Fitness Age and Pulse's own VO2max estimate for the day, shown on Fitness.
  */
-export type HealthspanRow = ((HealthspanResult & { reason: null; age: number; paceDaily?: number | null; paceAsOf?: string | null; plan?: PulseAgePlanItem[]; vo2maxDay?: string }) | { reason: ReasonCode; dataDays: number; wornDays?: number; known?: string[] }) & {
+export type HealthspanRow = (PulseAgeRow | { reason: ReasonCode; dataDays: number; wornDays?: number; known?: string[] }) & {
   fitnessEstimate?: FitnessEstimate | null;
 };
 

@@ -152,8 +152,8 @@
     "fromRun": "De uma corrida em {{day}}",
     "daily": "Estimativa diária do Fitbit",
     "percentileLabel": "Percentil do VO2 max",
-    "describe": "{{category}} para {{sex}} {{ageBand}}",
-    "percentileLine": "{{ordinal}} percentil para {{sex}} {{ageBand}}.",
+    "describe": "{{category}} para {{sex}} da sua idade",
+    "percentileLine": "{{ordinal}} percentil para {{sex}} da sua idade.",
     "men": "homens",
     "women": "mulheres",
     "ffsCaption": "A carga de longo prazo é sua média em cerca de seis semanas, a de curto prazo em cerca de uma. A forma é a diferença.",
@@ -287,7 +287,6 @@
     "unitSteps": "passos",
     "vo2Run": "Medido",
     "vo2Daily": "Estimativa do Fitbit",
-    "vo2Estimate": "Estimado a partir da frequência cardíaca em repouso e da atividade",
     "vo2From": "de {{date}}",
     "vo2Needs": "Seu dispositivo não enviou VO2 max em 90 dias. O Fitbit costuma registrá-lo após uma corrida ao ar livre com GPS.",
     "cardioNeeds": "Precisa de {{days}} dias com a pulseira por 12 horas ou mais nos últimos 28.",
@@ -295,8 +294,7 @@
     "leanBodyFat": "{{pct}}% de gordura corporal",
     "leanMass": "{{lean}} {{unit}} de massa magra, {{fat}} {{unit}} de gordura",
     "leanIndex": "FFMI {{ffmi}}, FMI {{fmi}} kg/m²",
-    "leanCaption": "{{parts}}.",
-    "leanCaptionEstimated": "{{parts}}. Gordura corporal estimada a partir do seu IMC."
+    "leanCaption": "{{parts}}."
   },
   "insight": {
     "younger": "Mais jovem que a sua idade",

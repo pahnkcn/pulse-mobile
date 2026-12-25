@@ -21,7 +21,7 @@ const run = (o: Partial<DeriveInput>) =>
 
 describe("Active Zone Minutes and average heart rate", () => {
   it("gives 1 minute at 40–59 % of heart-rate reserve, 2 at 60 % and above, nothing below, and averages the samples", () => {
-    const r = run({ hr: hrAt([115, 116, 143, 144, 180]) });
+    const r = run({ hr: hrAt([115, 116, 143, 144, 180]), end: START + 5 * 60 });
     expect(r.azm).toBe(0 + 1 + 1 + 2 + 2);
     expect(r.avg_hr).toBe(139.6);
     // The four minutes in the zones are active but too few for a bout, so they count as light, with the 115 bpm one.
@@ -49,13 +49,28 @@ describe("Active Zone Minutes and average heart rate", () => {
   it("rounds the average to 1 dp", () => {
     expect(run({ hr: hrAt([61, 62, 64]) }).avg_hr).toBe(62.3);
   });
+
+  it("averages over time: a workout read every second doesn't outweigh a day read every five minutes", () => {
+    const H = 3600;
+    const rest = Array.from({ length: 36 }, (_, i) => ({ ts: START + i * 300, bpm: 60 }));
+    const workout = Array.from({ length: H }, (_, i) => ({ ts: START + 3 * H + i, bpm: 150 }));
+    // Three hours at 60 and one at 150: 82.5, where the mean of the samples is 149.
+    expect(run({ hr: [...rest, ...workout], end: START + 4 * H }).avg_hr).toBe(82.5);
+  });
+
+  it("lets one reading stand for ten minutes at most", () => {
+    // 60 bpm, then nothing for an hour, then 100 bpm for ten minutes: the gap counts as ten minutes of 60.
+    const hr = [{ ts: START, bpm: 60 }, ...Array.from({ length: 10 }, (_, i) => ({ ts: START + (70 + i) * 60, bpm: 100 }))];
+    expect(run({ hr, end: START + 80 * 60 }).avg_hr).toBe(80);
+  });
 });
 
 describe("active and light minutes", () => {
   it("counts active minutes only in bouts of 10 or more; a shorter bout is light", () => {
     const bpms: (number | null)[] = [...Array(12).fill(120), null, ...Array(9).fill(120)];
-    const r = run({ hr: hrAt(bpms) });
-    expect(r).toMatchObject({ active_minutes: 12, light_minutes: 9, azm: 21 });
+    const r = run({ hr: hrAt(bpms), end: START + bpms.length * 60 });
+    // The minute without its own reading ends the bout and earns no zone minute: the 120 bpm held over it is only light.
+    expect(r).toMatchObject({ active_minutes: 12, light_minutes: 1 + 9, azm: 21 });
   });
 
   it("makes a minute active with 60 steps or more, light with 1–59, from steps alone (no band)", () => {
@@ -67,16 +82,16 @@ describe("active and light minutes", () => {
 
   it("joins steps and heart rate into one bout", () => {
     // 5 minutes brisk steps without HR, then 5 minutes at 43 % of the reserve without steps: one 10-minute bout.
-    const r = run({ hr: hrAt([null, null, null, null, null, 120, 120, 120, 120, 120]), steps: stepsAt([80, 80, 80, 80, 80]) });
+    const r = run({ hr: hrAt([null, null, null, null, null, 120, 120, 120, 120, 120]), steps: stepsAt([80, 80, 80, 80, 80]), end: START + 10 * 60 });
     expect(r).toMatchObject({ active_minutes: 10, light_minutes: 0 });
   });
 });
 
 describe("light and sedentary minutes", () => {
   it("light is 1–59 steps or HR at 30–39 % of the reserve; sedentary needs heart rate under 30 % and no steps", () => {
-    const r = run({ hr: hrAt([60, 101, 102, null, null]), steps: stepsAt([30, 0, 0, 10, 0]) });
-    // 30 steps → light; 101 bpm (29.3 %), no steps → sedentary; 102 bpm (30 %) → light; 10 steps, no HR → light; nothing → nothing.
-    expect(r).toMatchObject({ light_minutes: 3, sedentary_minutes: 1, active_minutes: 0, azm: 0 });
+    const r = run({ hr: hrAt([60, 102, 101, null, null]), steps: stepsAt([30, 0, 0, 10, 0]), end: START + 5 * 60 });
+    // 30 steps → light; 102 bpm (30 %), no steps → light; 101 bpm (29.3 %) → sedentary; 10 steps, no HR → light; neither → the 101 bpm before it.
+    expect(r).toMatchObject({ light_minutes: 3, sedentary_minutes: 2, active_minutes: 0, azm: 0 });
   });
 
   it("puts the light floor on the reserve above the day's resting HR, not on 40 % of max HR", () => {
@@ -84,10 +99,14 @@ describe("light and sedentary minutes", () => {
     // every such minute was light, so an unfit person was almost never sedentary.
     expect(run({ hr: hrAt(Array(60).fill(80)), maxHr: 189, restingHr: 78 })).toMatchObject({ sedentary_minutes: 60, light_minutes: 0 });
     // Light from 78 + 0.3 × 111 = 111.3 bpm.
-    expect(run({ hr: hrAt([111, 112]), maxHr: 189, restingHr: 78 })).toMatchObject({ sedentary_minutes: 1, light_minutes: 1 });
+    expect(run({ hr: hrAt([111, 112]), maxHr: 189, restingHr: 78, end: START + 2 * 60 })).toMatchObject({ sedentary_minutes: 1, light_minutes: 1 });
   });
 
-  it("never counts a minute inside a sleep session or a workout as sedentary, nor a minute without heart rate", () => {
+  it("finds the same still hour whether the band read every minute or every five", () => {
+    expect(run({ hr: hrAt(Array.from({ length: N }, (_, m) => (m % 5 ? null : 60))) }).sedentary_minutes).toBe(60);
+  });
+
+  it("never counts a minute inside a sleep session or a workout as sedentary, nor one with the band off", () => {
     const hr = hrAt(Array(N).fill(60)); // at resting HR all hour, no steps
     const all = run({ hr });
     expect(all.sedentary_minutes).toBe(60);
@@ -98,7 +117,8 @@ describe("light and sedentary minutes", () => {
       exercises: [{ startTs: START + 50 * 60, endTs: END + 600 }],
     });
     expect(r.sedentary_minutes).toBe(30);
-    expect(run({ hr: hrAt(Array(30).fill(60)) }).sedentary_minutes).toBe(30);
+    // Half an hour of readings, then the band off: the last one stands for nine minutes more.
+    expect(run({ hr: hrAt(Array(30).fill(60)) }).sedentary_minutes).toBe(39);
   });
 });
 

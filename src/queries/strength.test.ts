@@ -49,6 +49,13 @@ describe("getWorkoutStrength", () => {
     expect([bare.load, bare.unknownLoad, bare.bodyKg, bare.usual]).toEqual([700, 1, null, null]);
     expect(await getWorkoutStrength(q(), "nothing")).toBeNull();
   });
+
+  it("takes a weight logged in Pulse as the body weight", async () => {
+    await store.addLoggedEntries([{ id: "w-1", type: "weight", ts: T - 24 * H, day: "2026-11-01", data: { kg: 84 }, createdAt: 0, source: "pulse" }]);
+    const vm = (await getWorkoutStrength(q(), "w2"))!;
+    expect(vm.bodyKg).toBe(84);
+    expect(vm.load).toBeCloseTo(700 + 84 * 8, 6);
+  });
 });
 
 describe("getStrength", () => {

@@ -17,15 +17,18 @@
 //   • Light minutes: 1–59 steps in the minute, or HR at 30 % of heart-rate reserve or above (ACSM's "light" floor,
 //     Garber 2011 Table 2: 30–39 % HRR), when the minute is not active. On 40 % of max HR (the old rule) a still minute
 //     at 76 bpm was already light, so for anyone resting near 76 bpm almost no awake minute was ever sedentary.
-//   • Sedentary minutes: minutes with heart rate (the band on) outside sleep sessions and workouts, with no steps
-//     and HR below 30 % of reserve. Minutes without heart rate are never sedentary (Fitbit counts sedentary time only
-//     while worn), so today's remaining minutes don't count either.
+//   • Sedentary minutes: minutes with the band on, outside sleep sessions and workouts, with no steps and HR below 30 %
+//     of reserve. At rest the band's readings come minutes apart, so a minute without one takes the last, up to ten
+//     minutes old (READING_HOLD_S, as Day Strain does), here and for light minutes; zone and active minutes need their
+//     own. After that the band was off, and the minutes are never sedentary (Fitbit counts them only while worn).
 // Steps per minute are the day's largest source's (sync.ts, largestSourceSteps), not the max across sources: a phone
 // that writes an hour's steps as one record spreads them over every minute of the hour, which made each one light.
-//   • Average heart rate: the mean of the day's samples, 1 dp.
+//   • Average heart rate: the mean over time, 1 dp. Each reading counts until the next, ten minutes at most: a workout is
+//     read every second and the rest of the day minutes apart, so the mean of the readings is the workout's.
 // A day without heart rate gets active and light minutes from its steps alone (a phone counts those too); the three
 // heart-rate values need heart rate. A day with neither gets nothing.
 import { minuteMeanHr } from "@/core/algorithms/stress";
+import { READING_HOLD_S } from "@/core/engine/dayLedger";
 import { defaultRestingHR } from "@/core/scoring/strain";
 import { MODERATE_FROM_HRR } from "@/pipeline/intensity";
 import type { HrSample, StepsMinute } from "@/data/types";
@@ -33,7 +36,10 @@ import type { HrSample, StepsMinute } from "@/data/types";
 export type Interval = { startTs: number; endTs: number };
 
 export type DeriveInput = {
-  /** Local midnight that starts the day and the next one, unix seconds: minute m is [start + 60m, start + 60m + 60). */
+  /**
+   * Local midnight that starts the day and the next one, or now on the day still running, unix seconds: minute m is
+   * [start + 60m, start + 60m + 60).
+   */
   start: number;
   end: number;
   /** The day's samples, and its largest source's steps per minute; anything outside [start, end) is ignored. */
@@ -66,6 +72,31 @@ export const BOUT_MIN = 10;
 
 const round1 = (x: number) => Math.round(x * 10) / 10;
 
+/** The average heart rate from `start` to `end`: each reading counts for the time until the next one, at most ten minutes. */
+export function averageHr(hr: readonly HrSample[], start: number, end: number): number | null {
+  let sum = 0;
+  let seconds = 0;
+  for (let i = 0; i < hr.length; i++) {
+    const { ts, bpm } = hr[i];
+    if (ts < start || ts >= end) continue;
+    const held = Math.min(READING_HOLD_S, (hr[i + 1]?.ts ?? ts + 60) - ts, end - ts);
+    sum += bpm * held;
+    seconds += held;
+  }
+  return seconds > 0 ? sum / seconds : null;
+}
+
+/** Each minute's mean, or the last one within ten minutes: null means the band was off. */
+function heldMinutes(means: readonly (number | null)[]): (number | null)[] {
+  let last: number | null = null;
+  let age = 0;
+  return means.map((v) => {
+    age = v == null ? age + 1 : 0;
+    if (v != null) last = v;
+    return age < READING_HOLD_S / 60 ? last : null;
+  });
+}
+
 /**
  * The resting HR for `day`: its own reading, else the newest one in the RESTING_HR_CARRY_DAYS before it (resting HR
  * moves slowly, and Fitbit sets zones on your typical resting HR), else Strain's default of 60 bpm. `readings` are
@@ -83,6 +114,7 @@ export function deriveDayExtras(input: DeriveInput): DerivedValue[] {
   // As zones.ts: a reserve under 1 bpm (bad profile data) is treated as 1.
   const reserve = Math.max(1, maxHr - restingHr);
   const means = minuteMeanHr(input.hr, start, end);
+  const worn = heldMinutes(means);
   const n = means.length;
   const steps = new Array<number>(n).fill(0);
   for (const s of input.steps) {
@@ -109,10 +141,12 @@ export function deriveDayExtras(input: DeriveInput): DerivedValue[] {
     else light += bout;
     bout = 0;
   };
+  const share = (bpm: number | null) => (bpm == null ? null : (bpm - restingHr) / reserve);
   for (let m = 0; m < n; m++) {
-    const bpm = means[m];
-    /** Share of heart-rate reserve: Fitbit's zones and the light / sedentary split. */
-    const hrr = bpm == null ? null : (bpm - restingHr) / reserve;
+    /** Share of heart-rate reserve: Fitbit's zones, on the minute's own readings. A held one never earns effort. */
+    const hrr = share(means[m]);
+    /** The same with a reading held: the light / sedentary split. */
+    const near = share(worn[m]);
     const s = steps[m];
     if (hrr != null) azm += hrr >= CARDIO_FROM ? 2 : hrr >= FAT_BURN_FROM ? 1 : 0;
     if (s >= ACTIVE_STEPS || (hrr != null && hrr >= FAT_BURN_FROM)) {
@@ -120,8 +154,8 @@ export function deriveDayExtras(input: DeriveInput): DerivedValue[] {
       continue;
     }
     closeBout();
-    if (s > 0 || (hrr != null && hrr >= LIGHT_FROM)) light++;
-    else if (hrr != null && !blocked[m]) sedentary++; // no steps and HR under 30 % of reserve, awake and not working out
+    if (s > 0 || (near != null && near >= LIGHT_FROM)) light++;
+    else if (near != null && !blocked[m]) sedentary++; // no steps and HR under 30 % of reserve, awake and not working out
   }
   closeBout();
 
@@ -129,15 +163,7 @@ export function deriveDayExtras(input: DeriveInput): DerivedValue[] {
     { key: "active_minutes", value: active },
     { key: "light_minutes", value: light },
   ];
-  if (hasHr) {
-    let sum = 0;
-    let count = 0;
-    for (const s of input.hr) {
-      if (s.ts < start || s.ts >= end) continue;
-      sum += s.bpm;
-      count++;
-    }
-    out.push({ key: "azm", value: azm }, { key: "sedentary_minutes", value: sedentary }, { key: "avg_hr", value: round1(sum / count) });
-  }
+  const avg = averageHr(input.hr, start, end);
+  if (avg !== null) out.push({ key: "azm", value: azm }, { key: "sedentary_minutes", value: sedentary }, { key: "avg_hr", value: round1(avg) });
   return out;
 }

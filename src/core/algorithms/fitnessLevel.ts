@@ -1,14 +1,14 @@
-// Own algorithm (the web's docs/algorithms/fitness-level.md): VO2max percentile for age decade and sex from the FRIEND
+// Own algorithm (the web's docs/algorithms/fitness-level.md): VO2max percentile for age and sex from the FRIEND
 // treadmill reference standards and a category from the percentile. Mobile addition at the end: Fitness Age and a
 // non-exercise VO2max estimate, ported from noop's FitnessAgeEngine.kt.
 
 export type Sex = "male" | "female";
 
 /** [x, y] points with ascending x. */
-export type Knots = readonly (readonly [number, number])[];
+type Knots = readonly (readonly [number, number])[];
 
 /** Linear between knots, flat beyond the first and last. */
-export function piecewiseLinear(knots: Knots, x: number): number {
+function piecewiseLinear(knots: Knots, x: number): number {
   if (x <= knots[0][0]) return knots[0][1];
   for (let i = 1; i < knots.length; i++) {
     const [x1, y1] = knots[i];
@@ -57,14 +57,21 @@ export const fitnessLevelConfig = {
 
 export type FitnessCategory = "poor" | "fair" | "good" | "excellent" | "superior";
 
-/** Under 20 uses the 20–29 row; 80 and over uses 70–79. */
-const decadeRow = (age: number, sex: Sex) =>
-  FRIEND_TREADMILL[sex][Math.min(5, Math.max(0, Math.floor(age / 10) - 2))];
+/**
+ * The VO2max at each percentile for an age: each decade's row stands at its middle (25 … 75) and runs straight to the
+ * next, so no birthday moves it.
+ */
+function percentilesAt(age: number, sex: Sex): number[] {
+  const rows = FRIEND_TREADMILL[sex];
+  const at = Math.min(rows.length - 1, Math.max(0, (age - 25) / 10));
+  const i = Math.min(rows.length - 2, Math.floor(at));
+  return rows[i].map((v, k) => v + (at - i) * (rows[i + 1][k] - v));
+}
 
 /** Percentile for a VO2max, linear between the published columns and clamped to [5, 95]. */
 export function vo2maxPercentile(vo2max: number, age: number, sex: Sex): number {
   return piecewiseLinear(
-    decadeRow(age, sex).map((v, i) => [v, FRIEND_PERCENTILES[i]] as const),
+    percentilesAt(age, sex).map((v, i) => [v, FRIEND_PERCENTILES[i]] as const),
     vo2max,
   );
 }

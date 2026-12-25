@@ -75,6 +75,27 @@ describe("getGlucose", () => {
     expect(vm.spot?.recent.map((r) => r.id)).toEqual(["m1"]);
   });
 
+  it("labels this morning's meal before the sensor's day has 48 readings, by the days before", async () => {
+    const nine = fromWall(`${TODAY}T09:00`, TZ);
+    // No specimen, as some apps write it: 37 readings today. Breakfast at 07:00 peaks at 140 half an hour later.
+    const cgm = sensor(3).filter((r) => r.ts <= nine).map((r) => ({ ...r, specimenSource: null, mgdl: r.ts === fromWall(`${TODAY}T07:30`, TZ) ? 140 : r.mgdl }));
+    expect(cgm.filter((r) => r.day === TODAY)).toHaveLength(37);
+    await store.upsertGlucose(cgm);
+    await store.addLoggedEntries([food("f1", TODAY, "07:00", "Oatmeal", 60)]);
+    expect((await mealResponsesOn(q(), TODAY)).get("f1")).toMatchObject({ baseline: 100, rise: 40, minutesToPeak: 30 });
+  });
+
+  it("reads a meal's rise off the sensor's curve, not a finger prick beside it, and never from finger pricks alone", async () => {
+    const at = (time: string) => fromWall(`${day(1)}T${time}`, TZ);
+    const prick = (time: string, mgdl: number): GlucoseReading => ({ ...reading(at(time), mgdl, null, "CAPILLARY_BLOOD"), id: `p-${time}`, sourceApplication: "com.example.meter" });
+    await store.addLoggedEntries([food("f1", day(1), "12:00", "Ramen", 80)]);
+    // Pricks often enough to pass for a curve.
+    await store.upsertGlucose([prick("11:40", 100), prick("12:00", 100), prick("12:20", 250), prick("12:50", 180), prick("13:20", 140), prick("13:50", 110)]);
+    expect((await mealResponsesOn(q(), day(1))).size).toBe(0);
+    await store.upsertGlucose(sensor(3));
+    expect((await mealResponsesOn(q(), day(1))).get("f1")).toMatchObject({ baseline: 100, rise: 60, minutesToPeak: 60 });
+  });
+
   it("reads a meter's readings by their relation to a meal", async () => {
     const at = (d: string, time: string) => fromWall(`${d}T${time}`, TZ);
     await store.upsertGlucose([reading(at(day(3), "07:00"), 96, "FASTING", "CAPILLARY_BLOOD"), reading(at(day(2), "07:00"), 102, "FASTING", "CAPILLARY_BLOOD"), reading(at(day(2), "14:00"), 140, "AFTER_MEAL", "CAPILLARY_BLOOD")]);

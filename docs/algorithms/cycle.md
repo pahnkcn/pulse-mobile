@@ -13,7 +13,7 @@ flowchart LR
   B[Bleeding entries, spotting aside] --> P[Periods: at most one day apart merge]
   P --> C[Cycles: start to next start]
   C --> S[Statistics: 15–60-day cycles, newest 12]
-  S --> N[Next period: latest start + median, quartile window]
+  S --> N[Next period: latest start + median, a window for about 4 in 5 starts]
   C --> O{Ovulation}
   O -->|positive LH test| L[Day after the test]
   O -->|temperature shift| T[Day before the shift]
@@ -27,9 +27,15 @@ flowchart LR
 - **Cycles.** From one period's start to the next's. A cycle under 15 or over 60 days stays in the list but out of the
   statistics: it is usually a missed or an extra log, not a cycle.
 - **Statistics.** The newest 12 counted cycles: median length, the quartiles (shown as "usually 26 to 30 days") and the
-  median period length.
-- **Prediction.** With 3 counted cycles: the latest start plus the median, the window from the lower to the upper
-  quartile. Past the window with no new period, the page says how many days.
+  median period length. The quartiles say how past cycles went; they are no prediction.
+- **Prediction.** With 3 counted cycles: the latest start plus the median, and a window either side of it that about four
+  in five starts fall in, `1.28 × s × √(1 + 1/n)` days over `n` cycles, rounded, at least 1. `s` is the spread (SD) of the
+  person's own cycles, pulled toward a usual one as if 3 more cycles had shown it: few cycles say little about their own
+  spread, and three equal ones do not show a spread of zero. The usual one is 2.6 days, how much one person's cycles vary
+  on average (Bull et al. 2019, npj Digit Med 2:83, PMC6710244, 124,648 people). `√(1 + 1/n)` is how little `n` cycles say
+  of the middle. Three cycles of 28 days give ±3 days. In a simulation of 8,000 people with that paper's spreads the window
+  held 82 to 83 % of the starts after 3 to 12 cycles; the quartiles, used before, held 41 to 52 %. Past the window with no
+  new period, the page says how many days.
 - **Reference.** The page quotes FIGO's normal adult cycle (24 to 38 days, varying by up to 7 to 9 days between cycles),
   as stated in Jain, Munro and Critchley 2023 (Int J Gynaecol Obstet 162 Suppl 2:29-42, PMC10952771), which attributes it
   to FIGO's 2011 system. Pulse draws no threshold from it.
@@ -42,10 +48,12 @@ In order, the first a cycle has:
    window of ±1 day. The WHO Task Force (1980, Am J Obstet Gynecol 138(4):383-90, PMID 6775535) found ovulation a median
    32 hours after the LH rise (24 to 56 hours) and 16.5 hours after its peak.
 2. **A temperature shift** in the nightly skin temperature: three readings in a row higher than each of the six before
-   them, the third at least 0.2 °C over the highest of the six, with no night missing. Ovulation the day before the
-   first high reading, ±1 day. This is the symptothermal "three over six" rule as usually described; its primary text
-   (the Sensiplan rules behind Frank-Herrmann et al. 2007, Hum Reprod 22(5):1310-19, PMID 17314078) could not be read,
-   and it was written for waking temperature, not a wearable's skin temperature. It confirms ovulation after the fact.
+   them, the third at least 0.2 °C over the highest of the six, with no night missing. Each night is read as its change
+   from its own baseline (`nightlyTempC − tempBaselineC`), since a source without baselines gives only the change.
+   Ovulation the day before the first high reading, ±1 day. This is the symptothermal "three over six" rule as usually
+   described; its primary text (the Sensiplan rules behind Frank-Herrmann et al. 2007, Hum Reprod 22(5):1310-19, PMID
+   17314078) could not be read, and it was written for waking temperature, not a wearable's skin temperature. It
+   confirms ovulation after the fact.
 3. **Counted back** from the next start (for the running cycle, the predicted one): 13 days, ±2. Bull et al. 2019
    (npj Digit Med 2:83, PMC6710244) found a mean luteal phase of 12.4 days (spread 7 to 17) in 612,613 real-world
    cycles, shorter than the textbook 14. With 3 completed cycles placed by a test or a shift, the person's own median

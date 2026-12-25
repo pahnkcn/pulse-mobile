@@ -1,5 +1,5 @@
-// The heading of each Healthspan factor (spec §11 R43), worked out on screen from the years halo's query gives: where the factor stands for long-term health, from the years it
-// adds to or takes off Pulse Age. See docs/algorithms/healthspan.md, "Factor copy".
+// The heading of each Pulse Age factor (spec §11 R43): where it stands for long-term health, worked out on screen from the
+// years it adds to or takes off Pulse Age.
 
 import { i18n } from "@/i18n/config";
 

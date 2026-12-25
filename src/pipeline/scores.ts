@@ -6,16 +6,14 @@ import type { ReasonCode } from "@/lib/reasons";
 import { addDays, fractionalYears, localMidnight, localMinutes, wholeYears } from "@/lib/time";
 import { spanMinutes } from "@/core/engine/context";
 import { maxHrOn } from "@/core/engine/maxHr";
-import { forecast as recoveryForecast } from "@/core/scoring/forecast";
 import { creditedSleepMin, hypnogramMetrics, ledger, minNeedNights, personalizedNeedHours, sleepPerformance, sleepPerformanceParts } from "@/core/scoring/sleep";
 import { toStrainScale } from "@/core/scoring/strain";
 import { foldDaytimeBaseline } from "@/core/scoring/stressBase";
-import { fitnessEstimate as fitnessEstimateOf, type FitnessEstimateDay, fitnessLevel } from "@/core/algorithms/fitnessLevel";
+import { type FitnessEstimate, fitnessEstimate as fitnessEstimateOf, type FitnessEstimateDay, fitnessLevel } from "@/core/algorithms/fitnessLevel";
 import { healthMonitor, type HealthMonitorDay } from "@/core/algorithms/healthMonitor";
-import { HEALTHSPAN_STRENGTH_TYPES, healthspan, type HealthspanDay } from "@/core/algorithms/healthspan";
 import type { OutcomeDay } from "@/core/algorithms/journalImpact";
 import type { ReportDay } from "@/core/algorithms/reports";
-import { sleepPlan, type SleepPlan } from "@/core/algorithms/sleepPlanner";
+import { sleepPlan } from "@/core/algorithms/sleepPlanner";
 import { laggedPairs, poolPairs, sriOf, sriPairs, type SriPair, WHOOP_CONSISTENCY_DAYS, whoopConsistency } from "@/core/algorithms/sleepRegularity";
 import { stress } from "@/core/algorithms/stress";
 import { hrvStatus } from "@/core/algorithms/hrvStatus";
@@ -38,7 +36,6 @@ import type {
   CardioLoadRow,
   FitnessRow,
   HealthMonitorRow,
-  HealthspanRow,
   HrvStatusRow,
   PipelineOptions,
   RecoveryRow,
@@ -71,14 +68,11 @@ export const newFold = () => ({
   nights: [] as { day: string; hours: number }[],
   ledgerSeries: [] as [string, number | null][],
   monitorRows: [] as HealthMonitorDay[],
-  hsRows: [] as HealthspanDay[],
-  /** Today's newest SRI pair (scoreSleep: last night against the night before), for Pulse Age's row (scoreHealthspan). */
+  /** Today's newest SRI pair (scoreSleep: last night against the night before), for Pulse Age (engine.ts foldPulseAgeDay). */
   sriPair: null as SriPair | null,
-  /** Fitness Age's days: resting HR and bout-counted zone minutes, each minute once (hsRows' zone13Min doubles some). */
+  /** Fitness Age's last 7 days: resting HR and the minutes in zone bouts. */
   fitnessDays: [] as FitnessEstimateDay[],
   outcomes: [] as OutcomeDay[],
-  efforts: [] as (number | null)[],
-  recoveries: [] as number[],
   aggregates: [] as (number | null)[],
   reportRows: [] as ReportDay[],
   wakeNights: [] as { day: string; wakeMin: number; efficiency: number | null; latencyMin: number | null; inBedMin: number }[],
@@ -91,15 +85,14 @@ export const newFold = () => ({
   hrvStatusHist: [] as { status: HrvStatusRow["status"]; direction: "high" | "low" | null }[],
   /** Version 19: Recovery Time left at the end of the last day run to midnight. */
   recoveryTime: null as { day: string; hours: number } | null,
-  /** Version 19: Sleep Performance and mean awake stress by day, VO2max readings, short-term loads, the last main sleep's end. */
+  /** Version 19: Sleep Performance and mean awake stress by day, short-term loads, the last main sleep's end. */
   sleepPerfHist: [] as (number | null)[],
   stressHist: [] as (number | null)[],
-  vo2Hist: [] as { day: string; value: number }[],
+  /** The days with a VO2max reading (scoreTraining), for Training Status, Pulse Age and Fitness. */
+  vo2Days: [] as { day: string; run: number | null; daily: number | null }[],
   acuteHist: [] as (number | null)[],
   lastWake: null as number | null,
   lastWeight: null as number | null,
-  /** Pace of Aging as last published (a Monday's row, version 18), carried through the week. */
-  weeklyPace: null as { day: string; value: number | null } | null,
   /** Version 20: the Pulse engine's state (engine.ts). */
   engine: newEngineFold(),
 });
@@ -137,9 +130,6 @@ export function dayOf(data: Data, inputs: Inputs, day: string, opts: PipelineOpt
     bpLatest,
   };
 }
-
-/** A Monday (its yyyy-MM-dd as a UTC date). */
-const isMonday = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay() === 1;
 
 function nightOf(main: Session, segments: Segment[] | undefined): NonNullable<SleepRow["main"]> {
   const staged = main.stagesStatus === "SUCCEEDED" && !!segments?.length;
@@ -256,15 +246,14 @@ function sleepRegularity(data: Data, day: string, tz: string): { sri: number | n
 
 // ── Sleep Planner (tonight) ──────────────────────────────────────────────────
 
-export function scorePlanner(f: Fold, d: Day, sleep: SleepRow, tz: string) {
+export function scorePlanner(f: Fold, d: Day, sleep: SleepRow, tz: string): SleepPlannerRow {
   const { day, main } = d;
   if (main) {
     f.wakeNights.push({ day, wakeMin: localMinutes(main.end, tz), efficiency: main.efficiency, latencyMin: main.latencyMin ?? null, inBedMin: main.inBedMin });
     f.nights.push({ day, hours: main.asleepMin / 60 });
   }
-  const tonightNeed = personalizedNeedHours(f.nights.slice(-28).map((n) => n.hours), d.age.whole);
   const plan = sleepPlan({
-    baselineNeedHours: tonightNeed,
+    baselineNeedHours: personalizedNeedHours(f.nights.slice(-28).map((n) => n.hours), d.age.whole),
     strain: d.s1.effort == null ? null : toStrainScale(d.s1.effort),
     debtMin: sleep.debtMin,
     napMin: d.naps.reduce((a, n) => a + n.asleepMin, 0),
@@ -272,25 +261,10 @@ export function scorePlanner(f: Fold, d: Day, sleep: SleepRow, tz: string) {
     wakeDay: addDays(day, 1),
   });
   f.prevPlan = { wakeDay: addDays(day, 1), needMin: plan.needMin };
-  const row: SleepPlannerRow =
-    f.wakeNights.length < minNeedNights
-      ? { reason: "calibrating", nightsLeft: minNeedNights - f.wakeNights.length, needMin: plan.needMin }
-      : { reason: null, wakeDay: addDays(day, 1), nights: Math.min(f.wakeNights.length, 14), ...plan };
-  return { row, plan, tonightNeed };
+  return f.wakeNights.length < minNeedNights
+    ? { reason: "calibrating", nightsLeft: minNeedNights - f.wakeNights.length, needMin: plan.needMin }
+    : { reason: null, wakeDay: addDays(day, 1), nights: Math.min(f.wakeNights.length, 14), ...plan };
 }
-
-/** Tomorrow's Recovery forecast; needs 14 scored days. */
-export const forecastOf = (f: Fold, d: Day, rec: RecoveryRow, plan: SleepPlan, tonightNeed: number) =>
-  rec.value != null && f.recoveries.length >= 14
-    ? recoveryForecast({
-        recentCharge: f.recoveries,
-        recentEffort: f.efforts.filter((e): e is number => e != null).slice(-14),
-        todayEffort: d.s1.effort,
-        plannedSleepHours: plan.needMin / 60,
-        needHours: tonightNeed,
-        needNights: f.nights.length,
-      })
-    : null;
 
 // ── Stress (baseline from earlier days' aggregates) ──────────────────────────
 
@@ -360,6 +334,7 @@ export function scoreTraining(
   opts: PipelineOptions,
 ): TrainingRow {
   const { day, start, end, main, s1, dm } = d;
+  if (dm?.vo2maxRun != null || dm?.vo2maxDaily != null) f.vo2Days.push({ day, run: dm.vo2maxRun ?? null, daily: dm.vo2maxDaily ?? null });
   // Activity class: the higher of the class from VO2max (Jackson's model on age, BMI and sex) and from the last 4 weeks'
   // training hours. BMI from the latest weight and the profile's height, else 25 (guess: no weight is known).
   if (dm?.weightKg != null) f.lastWeight = dm.weightKg;
@@ -368,7 +343,8 @@ export function scoreTraining(
   let trainingMin = 0;
   for (let k = 0; k < 28; k++) trainingMin += spanMinutes(data.exercisesByDay.get(addDays(day, -k)) ?? []);
   const exs = new Map((data.exercisesByDay.get(day) ?? []).map((e) => [e.id, e]));
-  const vo2ForClass = d.cache.activities.find((a) => a.vo2max != null)?.vo2max ?? dm?.vo2maxRun ?? dm?.vo2maxDaily ?? f.vo2Hist.at(-1)?.value ?? null;
+  const lastVo2 = f.vo2Days.at(-1);
+  const vo2ForClass = d.cache.activities.find((a) => a.vo2max != null)?.vo2max ?? lastVo2?.run ?? lastVo2?.daily ?? null;
   const ac = round(activityClass(vo2ForClass ?? 35, d.age.years, bmi, opts.profile.sex === "male", trainingMin / 60 / 4), 2);
   const sessions: TrainingSession[] = [];
   for (const a of d.cache.activities) {
@@ -467,11 +443,9 @@ export function scoreTraining(
   f.stressHist.push(stressRow.average);
 
   // Training Status from the VO2max trend, the load and HRV Status.
-  const vo2Today = dm?.vo2maxRun ?? dm?.vo2maxDaily ?? null;
-  if (vo2Today != null) f.vo2Hist.push({ day, value: vo2Today });
   f.acuteHist.push(load.atl);
   const since = (k: number) => addDays(day, -k);
-  const vo2 = f.vo2Hist.filter((v) => v.day > since(trainingStatusConfig.vo2Days)).map((v) => ({ daysAgo: daysApart(v.day, day), value: v.value }));
+  const vo2 = f.vo2Days.filter((v) => v.day > since(trainingStatusConfig.vo2Days)).map((v) => ({ daysAgo: daysApart(v.day, day), value: (v.run ?? v.daily)! }));
   const status = trainingStatus({
     vo2,
     loadRatio: load.ratio,
@@ -479,7 +453,7 @@ export function scoreTraining(
     acuteWeekAgo: f.acuteHist.length > 7 ? f.acuteHist[f.acuteHist.length - 8] : null,
     acuteHistory: f.acuteHist.slice(-trainingStatusConfig.medianDays),
     hrv: f.hrvStatusHist.slice(-trainingStatusConfig.strainedHrvDays),
-    hasRecentVo2: f.vo2Hist.some((v) => v.day > since(30)),
+    hasRecentVo2: f.vo2Days.some((v) => v.day > since(30)),
   });
 
   return {
@@ -526,74 +500,32 @@ export function scoreHealthMonitor(f: Fold, d: Day, inputs: Inputs, rec: Recover
       };
 }
 
-// ── Healthspan ───────────────────────────────────────────────────────────────
+// ── Fitness Age and Pulse's own VO2max estimate ─────────────────────────────
 
-/** Minutes with heart rate a day needs before its zone, strength and step counts count toward Pulse Age (12 h). */
+/** Minutes with heart rate a day needs before its zone minutes and steps count as the whole day's (12 h). */
 export const HEALTHSPAN_MIN_HR_MINUTES = 720;
 
-/** Pace of Aging is published on Mondays (WHOOP: weekly), once this many of the last 31 days have a Recovery score. */
-export const PACE_MIN_RECOVERIES = 21;
-export const PACE_RECOVERY_WINDOW_DAYS = 31;
-
-export function scoreHealthspan(data: Data, f: Fold, d: Day, sleep: SleepRow, opts: PipelineOptions, rec?: RecoveryRow): HealthspanRow {
-  const { day, dm, main, worn, s1 } = d;
-  const strengthMin = (data.exercisesByDay.get(day) ?? [])
-    .filter((e) => HEALTHSPAN_STRENGTH_TYPES.test(e.type))
-    .reduce((a, e) => a + (e.endTs - e.startTs) / 60, 0);
-  // Zone, strength and step counts need a day with most of its heart rate (mobile; the web takes any worn day): on a day
-  // with a few hours of HR they read near 0 and cost years, when they are really unknown. SRI's coverage rule: 12 h of
-  // minutes with HR.
-  const covered = worn && s1.hrMinutesAm + s1.hrMinutesPm >= HEALTHSPAN_MIN_HR_MINUTES;
-  // Zone time inside workouts or in bouts of 10+ minutes (stage 1): zones 1–3 from 40 % of the reserve (WHOOP's Zone 1
-  // and ACSM's moderate floor, so an unfit person's brisk walk counts), zones 4–5 from 80 %. Each minute counts once, as
-  // WHOOP's Healthspan counts time in zone (version 18; a minute at 60–80 % counted twice before, as moderate-equivalent
-  // minutes). Unknown on rows stored before the bout rule.
+/**
+ * Fitness Age and Pulse's own VO2max estimate from the last 7 days (fitnessLevel.ts, after noop's FitnessAgeEngine). Its
+ * activity index takes real minutes: those of stage 1's bouts from 40 % of the reserve, and the share at 80 % and above.
+ */
+export function scoreFitnessAge(f: Fold, d: Day, opts: PipelineOptions): FitnessEstimate | null {
+  const { s1 } = d;
+  const covered = d.worn && s1.hrMinutesAm + s1.hrMinutesPm >= HEALTHSPAN_MIN_HR_MINUTES;
   const bouts = covered ? s1.boutZoneSeconds : undefined;
-  const zone13Sec = bouts ? (bouts.length === 3 ? bouts[0] + bouts[1] : bouts[0]) : null;
-  const zone45Sec = bouts ? (bouts.length === 3 ? bouts[2] : bouts[1]) : null;
-  const row: HealthspanDay = {
-    day,
-    sleepHours: main ? main.asleepMin / 60 : null,
-    sri: sleep.sri,
-    sriPair: f.sriPair,
-    zone13Min: zone13Sec === null ? null : zone13Sec / 60,
-    zone45Min: zone45Sec === null ? null : zone45Sec / 60,
-    strengthMin: covered ? strengthMin : null,
-    steps: covered ? (dm?.steps ?? null) : null,
-    vo2maxRun: dm?.vo2maxRun ?? null,
-    vo2maxDaily: dm?.vo2maxDaily ?? null,
+  const three = bouts?.length === 3;
+  f.fitnessDays.push({
     restingHr: d.rhr,
-    weightKg: dm?.weightKg ?? null,
-    bodyFatPct: dm?.bodyFatPct ?? null,
-  };
-  f.hsRows.push(row);
-  // Fitness Age and Pulse's own VO2max estimate from the last 7 days (fitnessLevel.ts, after noop's FitnessAgeEngine).
-  // Pulse Age reads the estimate only when there is no measured or Fitbit VO2max. Its activity index takes real minutes
-  // (active minutes a day, the share at 80 %+): the doubled 60–80 % minutes above are Pulse Age's dose only, and fed
-  // here they made more days "active", lengthened them and shrank the vigorous share.
-  const activeSec = bouts ? (bouts.length === 3 ? bouts[0] + bouts[1] : bouts[0]) : null;
-  f.fitnessDays.push({ restingHr: row.restingHr, zone13Min: activeSec === null ? null : activeSec / 60, zone45Min: row.zone45Min });
-  const fitnessEstimate = fitnessEstimateOf(f.fitnessDays.slice(-7), {
+    zone13Min: bouts ? (three ? bouts[0] + bouts[1] : bouts[0]) / 60 : null,
+    zone45Min: bouts ? (three ? bouts[2]! : bouts[1]) / 60 : null,
+  });
+  if (f.fitnessDays.length > 7) f.fitnessDays.shift();
+  return fitnessEstimateOf(f.fitnessDays, {
     age: d.age.years,
     sex: opts.profile.sex,
-    maxHr: maxHrOn(opts.profile, day),
+    maxHr: maxHrOn(opts.profile, d.day),
     waistCm: opts.profile.waistCm ?? null,
   });
-  row.vo2maxEstimated = fitnessEstimate?.vo2max ?? null;
-  const hs = healthspan(f.hsRows, { age: d.age.years, sex: opts.profile.sex, heightCm: opts.profile.heightCm ?? null }, day);
-  // Pace of Aging, WHOOP's way (Healthspan pages, 2026-01-21 and 2026-04-23): updated weekly, once 21 of the last 31 days
-  // have a Recovery. The daily value is computed every day and published on Monday's row; the week's other days carry it.
-  const from = addDays(day, 1 - PACE_RECOVERY_WINDOW_DAYS);
-  const recoveries = f.outcomes.filter((o) => o.day >= from && o.recovery != null).length + (rec?.value != null ? 1 : 0);
-  if (isMonday(day)) f.weeklyPace = { day, value: hs && recoveries >= PACE_MIN_RECOVERIES ? hs.paceOfAging : null };
-  const weekly = f.weeklyPace && f.weeklyPace.day > addDays(day, -7) ? f.weeklyPace : null;
-  return hs
-    ? { reason: null, age: d.age.years, ...hs, paceDaily: hs.paceOfAging, paceOfAging: weekly?.value ?? null, paceAsOf: weekly?.day ?? null, paceDays: recoveries, fitnessEstimate }
-    : {
-        reason: "calibrating",
-        dataDays: f.hsRows.filter((r) => Object.entries(r).some(([k, v]) => k !== "day" && k !== "vo2maxEstimated" && v != null)).length,
-        fitnessEstimate,
-      };
 }
 
 // ── Fitness level: latest run VO2max in 90 days, else the latest daily value ──
@@ -601,12 +533,12 @@ export function scoreHealthspan(data: Data, f: Fold, d: Day, sleep: SleepRow, op
 export function scoreFitness(f: Fold, d: Day, opts: PipelineOptions): FitnessRow {
   const age = d.age.years;
   const cutoff = addDays(d.day, -89);
-  const run = f.hsRows.findLast((r) => r.vo2maxRun != null && r.day >= cutoff);
-  const daily = f.hsRows.findLast((r) => r.vo2maxDaily != null);
+  const run = f.vo2Days.findLast((v) => v.run != null && v.day >= cutoff);
+  const daily = f.vo2Days.findLast((v) => v.daily != null);
   const pick = run
-    ? { v: run.vo2maxRun!, source: "run" as const, sourceDay: run.day }
+    ? { v: run.run!, source: "run" as const, sourceDay: run.day }
     : daily
-      ? { v: daily.vo2maxDaily!, source: "daily" as const, sourceDay: daily.day }
+      ? { v: daily.daily!, source: "daily" as const, sourceDay: daily.day }
       : null;
   if (!pick) return { reason: "no_data" };
   return { reason: null, vo2max: pick.v, source: pick.source, sourceDay: pick.sourceDay, age, ...fitnessLevel(pick.v, age, opts.profile.sex) };

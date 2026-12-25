@@ -2,11 +2,10 @@
 // Ported from Pulse's src/server/queries/common.ts; every Postgres read is a Store read.
 import type { DetectedActivity } from "@/core/algorithms/autoWorkout";
 import type { VitalReading } from "@/core/algorithms/healthMonitor";
-import { STRENGTH_TYPES } from "@/core/algorithms/healthspan";
 import { spanMinutes } from "@/core/engine/context";
 import { maxHrOn } from "@/core/engine/maxHr";
 import { MONITOR_BASELINE, nightsToRange } from "@/core/engine/monitor";
-import { zonesOf as engineZones } from "@/core/engine/strain";
+import { STRENGTH_TYPES, zonesOf as engineZones } from "@/core/engine/strain";
 import { i18n } from "@/i18n/config";
 import type { Exercise, Metrics } from "@/data/types";
 import type { Metric, MetricTag, ReasonCode } from "@/lib/reasons";

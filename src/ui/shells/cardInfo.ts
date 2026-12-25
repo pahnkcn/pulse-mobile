@@ -42,7 +42,6 @@ const INFO_KEY = {
   "Swim strokes": "swimStrokes",
   "Recovery trend": "recoveryTrend",
   "What shaped it": "whatShapedIt",
-  "Tomorrow’s forecast": "tomorrowsForecast",
   "Time in zones": "timeInZones",
   "Activities": "activities",
   "Last night’s sleep": "lastNightsSleep",

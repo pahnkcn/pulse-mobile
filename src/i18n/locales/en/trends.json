@@ -157,7 +157,7 @@
     "azm": "Active Zone Minutes: a minute in the moderate zone counts once and a minute in the vigorous or peak zones counts twice, toward 150 a week.",
     "active_calories": "Calories burned by movement above your resting burn.",
     "sedentary_minutes": "Time awake and still: minutes with no steps and a low heart rate, outside sleep and workouts. The hourly view shows your steps: the gaps are when you sat.",
-    "avg_hr": "Your average heart rate over the whole day, from your band.",
+    "avg_hr": "Your average heart rate over the whole day, counted by time, from your band.",
     "water": "Water you logged in your health app.",
     "calories_in": "Calories from the food you logged.",
     "protein": "Protein from the food you logged.",

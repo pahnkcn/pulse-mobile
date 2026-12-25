@@ -82,7 +82,6 @@ describe("getWeeklyPlan", () => {
       expect(i.progress).toBeLessThanOrEqual(1);
       expect(i.days).toHaveLength(7);
       expect(i.weeks).toHaveLength(8);
-      expect(i.ageYears === null || Number.isFinite(i.ageYears)).toBe(true);
     }
     // Five weeks of history: a streak can't be longer than the weeks with data.
     expect(vm.planStreak.longest).toBeLessThanOrEqual(6);

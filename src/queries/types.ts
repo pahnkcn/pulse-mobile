@@ -189,7 +189,6 @@ export type RecoveryVM = {
   insight: string | null;
   trend: Trend;
   drivers: Metric<DriverItem[]>;
-  forecast: Metric<{ value: number; low: number; high: number; band: Band }>;
 };
 
 // ── Strain and Activity ──────────────────────────────────────────────────────
@@ -391,6 +390,8 @@ export type HeartRateVM = HeartRateLive & {
   /** The day's end, epoch ms: live points stop there. */
   end: number;
   restingHr: number | null;
+  /** The day's average, over time (Average heart rate's own value); null when it has none. */
+  average: number | null;
   /** The day's zone bounds for the chart's bands; the open top zone ends at `maxHr`. */
   zoneBands: ZoneRow[];
   maxHr: number;
@@ -422,7 +423,7 @@ export type HealthspanVM = {
   nextUpdateInDays: number;
   age: number;
   /** `pace` is the shown Sunday's, null before 8 weeks with a Pulse Age; `paceDays` counts the days with data behind the Pulse Age. */
-  result: Metric<{ pulseAge: number; deltaYears: number; pace: number | null; paceDays: number | null; paceProvisional: boolean; vo2maxSource: "run" | "daily" | "estimate" | null }>;
+  result: Metric<{ pulseAge: number; deltaYears: number; pace: number | null; paceDays: number | null; paceProvisional: boolean; vo2maxSource: "run" | "daily" | null }>;
   insight: { title: string; body: string } | null;
   /** Pulse Age at each week end. */
   history: DayPoint[];
@@ -490,7 +491,7 @@ export type StressVM = {
 
 export type FitnessVM = {
   /** `source`: a measured value, Fitbit's estimate, or (mobile) Pulse's own estimate when there is neither. */
-  vo2: Metric<{ value: number; source: "run" | "daily" | "estimate"; sourceDay: string; percentile: number; category: string; ageBand: string; sex: "male" | "female" }>;
+  vo2: Metric<{ value: number; source: "run" | "daily" | "estimate"; sourceDay: string; percentile: number; category: string; sex: "male" | "female" }>;
   /** Mobile: Fitness Age from resting heart rate and activity (Nes 2011, after noop), and the VO2 max it estimates. */
   fitnessAge: Metric<{ fitnessAge: number; age: number; vo2max: number; method: "nes" | "uth"; activityIndex: number; restingHr: number; day: string }>;
   trend: Trend;

@@ -45,8 +45,8 @@ export function slice(): Promise<void> | undefined {
 }
 
 /**
- * A computation that pauses at each `yield` (the importer's record loops in src/health/import.ts, journal impact's
- * bootstraps): pure code that can be run to the end at once with finish(), or sliced by an async caller with sliced().
+ * A computation that pauses at each `yield` (the importer's record loops in src/health/import.ts): pure code that can be
+ * run to the end at once with finish(), or sliced by an async caller with sliced().
  */
 export type Steps<T> = Generator<void, T, void>;
 

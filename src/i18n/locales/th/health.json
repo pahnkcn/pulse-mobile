@@ -152,8 +152,8 @@
     "fromRun": "จากการวิ่งเมื่อ {{day}}",
     "daily": "ค่าประมาณรายวันจาก Fitbit",
     "percentileLabel": "เปอร์เซ็นไทล์ของ VO2 max",
-    "describe": "{{category}} เมื่อเทียบกับ{{sex}}อายุ {{ageBand}}",
-    "percentileLine": "เปอร์เซ็นไทล์{{ordinal}} ของ{{sex}}อายุ {{ageBand}}",
+    "describe": "{{category}} เมื่อเทียบกับ{{sex}}วัยเดียวกับคุณ",
+    "percentileLine": "เปอร์เซ็นไทล์{{ordinal}} ของ{{sex}}วัยเดียวกับคุณ",
     "men": "ผู้ชาย",
     "women": "ผู้หญิง",
     "ffsCaption": "ภาระระยะยาวคือค่าเฉลี่ยของคุณในช่วงราว 6 สัปดาห์ ระยะสั้นคือช่วงราว 1 สัปดาห์ ส่วนความพร้อมคือผลต่างของสองค่านี้",
@@ -285,7 +285,6 @@
     "unitSteps": "ก้าว",
     "vo2Run": "วัดจริง",
     "vo2Daily": "ค่าประมาณจาก Fitbit",
-    "vo2Estimate": "ประมาณจากชีพจรขณะพักและกิจกรรม",
     "vo2From": "จาก {{date}}",
     "vo2Needs": "อุปกรณ์ของคุณไม่ได้ส่ง VO2 max มา 90 วันแล้ว Fitbit มักบันทึกค่านี้หลังวิ่งกลางแจ้งที่เปิด GPS",
     "cardioNeeds": "ต้องมีวันที่สวมสายรัด 12 ชั่วโมงขึ้นไป {{days}} วันใน 28 วันล่าสุด",
@@ -293,8 +292,7 @@
     "leanBodyFat": "ไขมันในร่างกาย {{pct}}%",
     "leanMass": "ไร้ไขมัน {{lean}} {{unit}} ไขมัน {{fat}} {{unit}}",
     "leanIndex": "FFMI {{ffmi}}, FMI {{fmi}} kg/m²",
-    "leanCaption": "{{parts}}",
-    "leanCaptionEstimated": "{{parts}} ไขมันในร่างกายประมาณจาก BMI ของคุณ"
+    "leanCaption": "{{parts}}"
   },
   "insight": {
     "younger": "อ่อนกว่าอายุจริง",

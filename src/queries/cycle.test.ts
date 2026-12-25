@@ -46,9 +46,17 @@ describe("getCycle", () => {
     expect(vm).toMatchObject({ show: true, periods: 4, completed: 3, late: 0, luteal: { days: 11, own: true } });
     expect(vm.cycles[1].ovulation).toEqual({ day: "2026-03-15", low: "2026-03-14", high: "2026-03-16", from: "temperature" });
     expect(vm.current).toMatchObject({ start: "2026-03-26", day: 11, phase: "follicular" });
-    expect(vm.prediction).toEqual({ day: "2026-04-23", early: "2026-04-23", late: "2026-04-23" });
+    expect(vm.prediction).toEqual({ day: "2026-04-23", early: "2026-04-20", late: "2026-04-26" });
     expect(vm.stats).toMatchObject({ n: 3, median: 28 });
     expect(vm.cycles.map((c) => c.start)).toEqual(["2026-03-26", "2026-02-26", "2026-01-29", "2026-01-01"]);
+  });
+
+  it("reads each night as its change from its own baseline, whether the source gave one or not", async () => {
+    // Ten nights stored as a change alone (0 °C), then the baseline is back: 33.5 °C after them is no shift.
+    const nights = (await store.allMetrics()).map((m) => (m.day <= "2026-01-10" ? { ...m, nightlyTempC: 0, tempBaselineC: 0 } : m));
+    await store.upsertMetrics(nights);
+    const vm = await getCycle(q("2026-04-05"));
+    expect(vm.cycles.map((c) => c.shift)).toEqual([null, "2026-03-16", "2026-02-16", "2026-01-19"]);
   });
 
   it("knows each phase's usual values from earlier cycles", async () => {
@@ -63,8 +71,8 @@ describe("getCycle", () => {
   it("counts the days past the window when no period comes", async () => {
     const vm = await getCycle(q("2026-05-01"));
     expect(vm.current).toMatchObject({ day: 37, phase: "luteal" });
-    expect(vm.late).toBe(8);
-    expect(await getCycleNote(q("2026-05-01"))).toMatchObject({ day: 37, phase: "luteal", estimated: true, rhrShift: null, late: 8 });
+    expect(vm.late).toBe(5);
+    expect(await getCycleNote(q("2026-05-01"))).toMatchObject({ day: 37, phase: "luteal", estimated: true, rhrShift: null, late: 5 });
     expect(await getCycleNote(q("2026-06-30"))).toEqual({ day: null, phase: null, estimated: false, rhrShift: null, next: null, late: 0 });
   });
 });

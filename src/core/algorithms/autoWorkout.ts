@@ -117,7 +117,8 @@ export function detectWorkouts(hr: HrSample[], { restingHr, maxHr = null, steps 
     const avg = bpm.reduce((a, b) => a + b, 0) / bpm.length;
     const label = labelBySteps(steps, w.start, w.end);
     if (label.kind === "cardio" && avg < cardioFloor) continue;
-    out.push({ start: w.start, end: w.end, avgHr: Math.round(avg), maxHr: Math.max(...bpm), minutes: Math.floor((w.end - w.start) / 60), ...label });
+    // reduce, not Math.max(...): a long window's readings overflow the stack as call arguments (#70).
+    out.push({ start: w.start, end: w.end, avgHr: Math.round(avg), maxHr: bpm.reduce((a, b) => Math.max(a, b)), minutes: Math.floor((w.end - w.start) / 60), ...label });
   }
   return out;
 }

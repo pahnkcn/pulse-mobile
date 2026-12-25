@@ -16,11 +16,6 @@ export function forCharge(score: number | null, hrvBaseline: BaselineState | nul
   return hrvBaseline.nValid < buildingNightsThreshold || !isTrusted(hrvBaseline) ? "building" : "solid";
 }
 
-export function readiness(hasRead: boolean, baselineNights: number, fullWindow: number): ScoreConfidence {
-  if (!hasRead) return "calibrating";
-  return baselineNights >= fullWindow ? "solid" : "building";
-}
-
 export function forEffort(score: number | null, hrSampleCount: number): ScoreConfidence {
   if (score == null) return "calibrating";
   return hrSampleCount < solidHrSamples ? "building" : "solid";

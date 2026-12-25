@@ -11,7 +11,7 @@ export type ReasonPlaceholderProps = {
   reason: string | null | undefined;
   nightsLeft?: number;
   size: "sm" | "md" | "lg";
-  /** Replaces the long copy where a screen words it its own way ("Forecast starts after 14 nights."). */
+  /** Replaces the long copy where a screen words it its own way ("HRV Status needs 21 nights of HRV…"). */
   copy?: string;
   className?: string;
 };
