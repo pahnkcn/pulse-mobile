@@ -217,7 +217,8 @@ describe("parity with the web app", () => {
     // 45's value was "9696bffbe9606c85".
     // 47: Health Monitor judges by Recovery's baselines (docs/adr/0009); only its own column moved. Version 46's value was "008da66c3d7b77fd".
     // 48: one rule for a clear effect (docs/adr/0010); only the reports moved. Version 47's value was "3d53966185b24cf2".
-    "daily_scores.scoring_version": "374dc6e7f655cda0",
+    // 49: VO2 max percentiles without birthday jumps. Version 48's value was "374dc6e7f655cda0".
+    "daily_scores.scoring_version": "cfc883702361999d",
     // Version 15: Activity Strain is the session's Banister TRIMP plus its muscular load through 5.05 · ln(1 + 0.09 · T)
     // (a seeded 45-minute strength session goes from 8.2 to 9.9 on 0–21), each activity stores its `cardioTrimp` and
     // `muscularTrimp`, and its zone seconds count Zone 1 from 40 % of the reserve. Version 14's value was "cb2d75373aaf4d20".
@@ -367,7 +368,9 @@ describe("parity with the web app", () => {
     // Version 19: the VO2 max categories use Garmin's percentile cut-offs, 40 / 60 / 80 / 95 (were 20 / 40 / 60 / 80), so
     // today's 45.3 at the 61st percentile reads Good, not Excellent; percentiles are unchanged. Version 18's value was
     // "cfad8d1954c878ed".
-    "daily_scores.fitness": "acc03af566eaa295",
+    // Version 49: the percentile is read between two decades' rows (the seed's man is 36), 2.1 to 2.8 points higher, so 46 of 179
+    // days go from fair to good (today's 61 → 63). Version 48's value was "acc03af566eaa295".
+    "daily_scores.fitness": "d7f8c8c6a2ab84d8",
     // New at version 19 (hrvStatus.ts): HRV Status from the 7-night average of ln HRV against the 60 nights before; the
     // seed reads building for its first 27 days, then Balanced on 148 days and Unbalanced on 5.
     // Version 29: reads Fitbit's nightly HRV. Version 28's value was "9ac04f611f5dad6d".

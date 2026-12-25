@@ -492,7 +492,7 @@ export type StressVM = {
 
 export type FitnessVM = {
   /** `source`: a measured value, Fitbit's estimate, or (mobile) Pulse's own estimate when there is neither. */
-  vo2: Metric<{ value: number; source: "run" | "daily" | "estimate"; sourceDay: string; percentile: number; category: string; ageBand: string; sex: "male" | "female" }>;
+  vo2: Metric<{ value: number; source: "run" | "daily" | "estimate"; sourceDay: string; percentile: number; category: string; sex: "male" | "female" }>;
   /** Mobile: Fitness Age from resting heart rate and activity (Nes 2011, after noop), and the VO2 max it estimates. */
   fitnessAge: Metric<{ fitnessAge: number; age: number; vo2max: number; method: "nes" | "uth"; activityIndex: number; restingHr: number; day: string }>;
   trend: Trend;

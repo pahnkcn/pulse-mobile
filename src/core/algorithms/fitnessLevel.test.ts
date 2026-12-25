@@ -12,22 +12,33 @@ import {
 } from "./fitnessLevel";
 
 describe("vo2maxPercentile (FRIEND 2015 Table 2)", () => {
-  it("returns the published percentile at sampled ages and sexes", () => {
+  it("returns the published percentile at the middle of each decade", () => {
     expect(vo2maxPercentile(48.0, 25, "male")).toBeCloseTo(50, 10);
     expect(vo2maxPercentile(49.2, 35, "male")).toBeCloseTo(75, 10);
-    expect(vo2maxPercentile(31.9, 49, "male")).toBeCloseTo(25, 10);
-    expect(vo2maxPercentile(16.3, 72, "male")).toBeCloseTo(5, 10);
-    expect(vo2maxPercentile(51.3, 20, "female")).toBeCloseTo(90, 10);
-    expect(vo2maxPercentile(23.4, 52, "female")).toBeCloseTo(50, 10);
-    expect(vo2maxPercentile(23.8, 60, "female")).toBeCloseTo(75, 10);
+    expect(vo2maxPercentile(31.9, 45, "male")).toBeCloseTo(25, 10);
+    expect(vo2maxPercentile(16.3, 75, "male")).toBeCloseTo(5, 10);
+    expect(vo2maxPercentile(51.3, 25, "female")).toBeCloseTo(90, 10);
+    expect(vo2maxPercentile(23.4, 55, "female")).toBeCloseTo(50, 10);
+    expect(vo2maxPercentile(23.8, 65, "female")).toBeCloseTo(75, 10);
   });
 
   it("interpolates linearly between published columns", () => {
     expect(vo2maxPercentile((48.0 + 55.2) / 2, 25, "male")).toBeCloseTo(62.5, 10);
-    expect(vo2maxPercentile(30.2 + (36.1 - 30.2) * 0.2, 33, "female")).toBeCloseTo(55, 10);
+    expect(vo2maxPercentile(30.2 + (36.1 - 30.2) * 0.2, 35, "female")).toBeCloseTo(55, 10);
   });
 
-  it("clamps to [5, 95] and uses the edge decades outside 20–79", () => {
+  it("doesn't jump on a birthday", () => {
+    // By decade alone, 48 ml/kg/min went from the 50th percentile to the 71st on a man's 30th birthday.
+    for (const [v, age] of [[48, 30], [42, 40], [36, 50]]) expect(Math.abs(vo2maxPercentile(v, age + 0.01, "male") - vo2maxPercentile(v, age - 0.01, "male"))).toBeLessThan(0.1);
+  });
+
+  it("reads between two rows as the explainer's examples say (howItWorks:fitness)", () => {
+    // A woman of 52 is 70 % of the way from 45 to 55: 29.04 at the 75th and 33.92 at the 90th.
+    expect(fitnessLevel(30, 52, "female")).toMatchObject({ percentile: expect.closeTo(77.95, 2), category: "good" });
+    expect(fitnessLevel(45, 35, "male")).toMatchObject({ percentile: expect.closeTo(59.56, 2), category: "fair" });
+  });
+
+  it("clamps to [5, 95] and uses the edge rows under 25 and over 75", () => {
     expect(vo2maxPercentile(10, 30, "male")).toBeCloseTo(5, 10);
     expect(vo2maxPercentile(90, 30, "male")).toBeCloseTo(95, 10);
     expect(vo2maxPercentile(48.0, 18, "male")).toBeCloseTo(50, 10);
@@ -52,8 +63,8 @@ describe("fitnessCategory", () => {
     expect(fitnessCategory(95)).toBe("superior");
   });
 
-  it("a 30-year-old man at 48 ml/kg/min, about the 71st FRIEND percentile, reads good (it read excellent at 60)", () => {
-    const r = fitnessLevel(48, 30, "male");
+  it("a 35-year-old man at 48 ml/kg/min, about the 71st FRIEND percentile, reads good (it read excellent at 60)", () => {
+    const r = fitnessLevel(48, 35, "male");
     expect(Math.abs(r.percentile - 71)).toBeLessThan(2);
     expect(r.category).toBe("good");
   });

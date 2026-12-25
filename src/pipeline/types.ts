@@ -144,8 +144,10 @@ import type { HrRecovery } from "@/core/engine/strain";
  * and Activity Cost, in place of a 70 % t-test on one habit at a time and of any difference over a point: Welch's t, days
  * that move together counted as fewer days, and every habit of one score judged together, so about one clear effect in ten
  * is chance. The differences and the day counts are the same. Activity Cost says whether a kind's change is clear (`clear`).
+ * 49: a VO2 max percentile is read between the rows of its table, each at the middle of its decade (fitnessLevel.ts), so a
+ * 30th or 40th birthday no longer moves it by up to 30 points.
  */
-export const SCORING_VERSION = 48;
+export const SCORING_VERSION = 49;
 
 export type PipelineOptions = {
   timeZone: string;

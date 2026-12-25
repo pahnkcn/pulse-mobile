@@ -265,7 +265,6 @@ describe("Healthspan, Fitness and Heart rate", () => {
     const vm = await getFitness(ctx);
     inspect(vm, "fitness");
     expect(vm.vo2.value?.value).toBeTypeOf("number");
-    expect(vm.vo2.value?.ageBand).toBe("30-39");
     // The seed has Fitbit's VO2 max, so the hero keeps it; Fitness Age (from resting HR and activity) shows beside it.
     expect(vm.vo2.value?.source).not.toBe("estimate");
     expect(vm.fitnessAge.value).toMatchObject({ method: "uth" });

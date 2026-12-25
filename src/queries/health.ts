@@ -689,19 +689,15 @@ export async function getFitness(ctx: QueryCtx): Promise<FitnessVM> {
   const rows = await loadDays(ctx, addDays(last, -181), last);
   const row = rows.get(last);
   const f = row?.fitness;
-  const decade = (age: number) => {
-    const lo = Math.min(70, Math.max(20, Math.floor(age / 10) * 10));
-    return `${lo}-${lo + 9}`;
-  };
   // Mobile: Fitness Age and Pulse's own VO2 max estimate (from resting HR and activity) on the newest day that has one.
   const estDay = [...rows.keys()].sort().reverse().find((d) => d >= addDays(last, -6) && rows.get(d)?.healthspan?.fitnessEstimate);
   const est = estDay ? rows.get(estDay)!.healthspan!.fitnessEstimate! : null;
   const estAge = estDay ? fractionalYears(ctx.profile.birthDate, estDay) : 0;
   const vo2: FitnessVM["vo2"] =
     f && f.reason === null
-      ? ok({ value: f.vo2max, source: f.source, sourceDay: f.sourceDay, percentile: f.percentile, category: f.category, ageBand: decade(f.age), sex: ctx.profile.sex }, f.source === "daily")
+      ? ok({ value: f.vo2max, source: f.source, sourceDay: f.sourceDay, percentile: f.percentile, category: f.category, sex: ctx.profile.sex }, f.source === "daily")
       : est && estDay
-        ? ok({ value: est.vo2max, source: "estimate", sourceDay: estDay, ...fitnessLevel(est.vo2max, estAge, ctx.profile.sex), ageBand: decade(estAge), sex: ctx.profile.sex }, true)
+        ? ok({ value: est.vo2max, source: "estimate", sourceDay: estDay, ...fitnessLevel(est.vo2max, estAge, ctx.profile.sex), sex: ctx.profile.sex }, true)
         : none("no_data");
   const fitnessAge: FitnessVM["fitnessAge"] =
     est && estDay

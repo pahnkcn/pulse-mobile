@@ -30,7 +30,7 @@ const BODY = "text-[15px] leading-[22px] text-foreground-secondary";
 const STATUS_KEY = { detraining: "detraining", optimal: "optimal", pushing: "pushing", very_high: "highRisk" } as const;
 const CATEGORIES = ["poor", "fair", "good", "excellent", "superior"];
 
-/** The sex and age band in the sentence ("men 30-39"). */
+/** The sex in the sentence ("men your age"). */
 const sexWord = (sex: string) => i18n.t(sex === "male" ? "health:fitness.men" : "health:fitness.women");
 
 function Hero({ vo2 }: { vo2: FitnessVM["vo2"] }) {
@@ -80,7 +80,7 @@ export function FitnessScreen() {
               min={0}
               max={100}
               format="int"
-              describe={t("fitness.describe", { category: categoryWord(v.category), sex: sexWord(v.sex), ageBand: v.ageBand })}
+              describe={t("fitness.describe", { category: categoryWord(v.category), sex: sexWord(v.sex) })}
               bands={[
                 { from: 0, to: 39.9, tone: "warning" },
                 { from: 60, to: 100, tone: "optimal" },
@@ -94,7 +94,7 @@ export function FitnessScreen() {
                 </Text>
               ))}
             </View>
-            <Text className={cn(CAPTION, "mt-3")}>{t("fitness.percentileLine", { ordinal: ordinal(v.percentile), sex: sexWord(v.sex), ageBand: v.ageBand })}</Text>
+            <Text className={cn(CAPTION, "mt-3")}>{t("fitness.percentileLine", { ordinal: ordinal(v.percentile), sex: sexWord(v.sex) })}</Text>
           </SectionShell>
         )
       }
