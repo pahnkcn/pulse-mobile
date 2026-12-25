@@ -19,7 +19,7 @@ import { InfoCardTrigger, type InfoContent } from "@/ui/shells/InfoButton";
 import { Text } from "@/ui/Text";
 import { HERO, StatRow } from "@/screens/strain/TrainingCards";
 
-/** The change's direction as KeyStatRow marks it: a dip is down and bad, a lift up and good, barely any a dot. */
+/** The change's direction as KeyStatRow marks it: a dip is down and bad, a lift up and good, no clear change a dot. */
 const MARK: Record<ReturnType<typeof costTone>, { dir: DeltaDir; tone: Tone }> = { cost: { dir: "down", tone: "bad" }, lift: { dir: "up", tone: "good" }, flat: { dir: "flat", tone: "neutral" } };
 
 /** The change in the foreground colour with its direction mark beside it. */
@@ -79,6 +79,8 @@ export function ActivityCostCard({ cost }: { cost: NonNullable<ActivityVM["cost"
   const e = cost.item;
   const value = costValue(e);
   if (value === null) return null;
+  // A number with no clear change behind it says so.
+  const flat = costTone(e) === "flat" ? bounceText(e) : null;
   // [label, value, a word rather than a number]
   const rows: [string, string, boolean][] = [];
   if (cost.nextMorning !== null) rows.push([t("cost.afterThis"), `${formatValue("int", cost.nextMorning)}%`, false]);
@@ -87,11 +89,12 @@ export function ActivityCostCard({ cost }: { cost: NonNullable<ActivityVM["cost"
   if (cost.baseline !== null) rows.push([cost.baselineKind === "rest" ? t("cost.restDay") : t("cost.average"), `${formatValue("int", cost.baseline)}%`, false]);
   return (
     <Card className="gap-3 px-4 py-4">
-      <View accessible accessibilityLabel={t("cost.spokenValue", { value })} className="gap-1">
+      <View accessible accessibilityLabel={flat === null ? t("cost.spokenValue", { value }) : t("cost.spoken", { name: e.name, value, caption: flat })} className="gap-1">
         <View className="flex-row items-center">
           <CostValue e={e} value={value} className={HERO} />
         </View>
         <Text className={LABEL}>{t("cost.nextMorning")}</Text>
+        {flat !== null && <Text className={CAPTION}>{flat}</Text>}
       </View>
       <Divided>
         {rows.map(([k, v, word]) => (

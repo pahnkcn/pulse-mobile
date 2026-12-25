@@ -3,8 +3,10 @@
 // Ported from NOOP's analytics/ActivityCostEngine.kt (Copyright 2026 NoopApp, PolyForm Noncommercial 1.0.0): the
 // tunables, the rest-day baseline, the D+1 pairing, the bounce-back trajectory and the ranking are its. Mobile changes:
 // `change` is signed the other way (next morning minus baseline, so a cost is negative, as the screens show it), a kind
-// under the minimum is kept as "not enough data" instead of dropped, and with too few untouched days the baseline falls
-// back to the average of every day with a Recovery.
+// under the minimum is kept as "not enough data" instead of dropped, with too few untouched days the baseline falls back to
+// the average of every day with a Recovery, and `clear` says whether a kind's change is more than chance, by the engine's one
+// rule (core/engine/compare.ts, docs/adr/0010).
+import { compareAll, type Compared } from "@/core/engine/compare";
 import { addDays } from "@/lib/time";
 
 export const activityCostConfig = {
@@ -32,6 +34,8 @@ export type ActivityCostItem<K extends string = string> =
       reason: null;
       /** Mean next-morning Recovery minus the baseline, points; negative is a cost. */
       change: number;
+      /** Whether the change is more than chance; false is no claim either way. Never with under 5 sessions (MIN_DAYS). */
+      clear: boolean;
       /** Mean next-morning Recovery, 0–100. */
       nextMorning: number;
       /** Mornings until the averaged Recovery is back within `tolerance` of the baseline; null when not within a week. */
@@ -72,7 +76,9 @@ export function activityCost<K extends string>(daysByKind: Map<K, Set<string>>, 
 
   const measured: Extract<ActivityCostItem<K>, { reason: null }>[] = [];
   const short: Extract<ActivityCostItem<K>, { reason: "not_enough_data" }>[] = [];
-  for (const kind of [...daysByKind.keys()].sort()) {
+  const kinds = [...daysByKind.keys()].sort();
+  const against = clearCosts(kinds, daysByKind, recovery, baselineKind === "rest" ? affected : null);
+  for (const [i, kind] of kinds.entries()) {
     const days = daysByKind.get(kind)!;
     const next = [...days].flatMap((d) => {
       const v = recovery.get(addDays(d, 1));
@@ -88,6 +94,7 @@ export function activityCost<K extends string>(daysByKind: Map<K, Set<string>>, 
       sessions: next.length,
       reason: null,
       change: r1(nextMorning - baseline),
+      clear: against[i]?.clear ?? false,
       nextMorning: r1(nextMorning),
       daysToBaseline: daysToBaseline(days, recovery, baseline),
       confidence: next.length >= solidSessions ? "solid" : "building",
@@ -97,6 +104,17 @@ export function activityCost<K extends string>(daysByKind: Map<K, Set<string>>, 
   measured.sort((a, b) => Math.abs(b.change) - Math.abs(a.change) || +(b.confidence === "solid") - +(a.confidence === "solid") || (a.kind < b.kind ? -1 : 1));
   short.sort((a, b) => b.sessions - a.sessions || (a.kind < b.kind ? -1 : 1));
   return { baseline: baseline === null ? null : r1(baseline), baselineKind, baselineDays: base.length, items: [...measured, ...short] };
+}
+
+/** Each kind's mornings after against the baseline's mornings (without rest days: every morning after a day without it). */
+function clearCosts<K extends string>(kinds: K[], daysByKind: Map<K, Set<string>>, recovery: Map<string, number>, affected: Set<string> | null): (Compared | null)[] {
+  const known = [...recovery.keys()].sort();
+  const mornings: string[] = [];
+  for (let d = known[0]; d && d <= known.at(-1)!; d = addDays(d, 1)) mornings.push(d);
+  return compareAll(
+    mornings.map((d) => recovery.get(d) ?? null),
+    kinds.map((k) => mornings.map((d) => (daysByKind.get(k)!.has(addDays(d, -1)) ? true : affected?.has(d) ? null : false))),
+  );
 }
 
 /**

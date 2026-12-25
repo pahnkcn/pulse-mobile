@@ -156,6 +156,7 @@
   "bounce": {
     "notEnough": "Noch nicht genug Daten",
     "barely": "Verändert die Recovery am nächsten Morgen kaum",
+    "unclear": "Noch keine klare Veränderung",
     "higher": "Höhere Recovery am nächsten Morgen",
     "notBack": "Nicht innerhalb einer Woche zurück auf dem Ausgangsniveau",
     "back_one": "Am nächsten Morgen zurück auf dem Ausgangsniveau",
@@ -169,6 +170,8 @@
   "costSentence": {
     "needs": "Pulse braucht {{needed}} mit einer Recovery am nächsten Morgen, um zu messen, was sie dich kosten; bisher sind es {{have}}.",
     "same": "Nach {{activity}} ist deine Recovery am nächsten Morgen etwa so wie an {{against}}.",
+    "unclearBelow": "Nach {{activity}} liegt deine Recovery am nächsten Morgen im Schnitt {{pts}}% unter {{against}}, was im Rahmen ihrer üblichen Schwankungen liegt. Bisher keine klaren Kosten.",
+    "unclearAbove": "Nach {{activity}} liegt deine Recovery am nächsten Morgen im Schnitt {{pts}}% über {{against}}, was im Rahmen ihrer üblichen Schwankungen liegt. Bisher keine klare Veränderung.",
     "above": "Nach {{activity}} liegt deine Recovery am nächsten Morgen im Schnitt {{pts}}% über {{against}}.",
     "belowOpen": "Nach {{activity}} liegt deine Recovery am nächsten Morgen im Schnitt {{pts}}% unter {{against}} und ist auch eine Woche später noch niedriger.",
     "belowDays_one": "Nach {{activity}} liegt deine Recovery am nächsten Morgen im Schnitt {{pts}}% unter {{against}}, nah genug, um als erholt zu gelten.",

@@ -168,6 +168,7 @@
   "bounce": {
     "notEnough": "Jeszcze za mało danych",
     "barely": "Ledwo zmienia Recovery następnego ranka",
+    "unclear": "Na razie bez wyraźnej zmiany",
     "higher": "Wyższe Recovery następnego ranka",
     "notBack": "Brak powrotu do poziomu bazowego w ciągu tygodnia",
     "back_one": "Powrót do poziomu bazowego następnego ranka",
@@ -183,6 +184,8 @@
   "costSentence": {
     "needs": "Pulse potrzebuje {{needed}} z Recovery następnego ranka, aby zmierzyć, ile Cię kosztują; na razie ma {{have}}.",
     "same": "Po {{activity}} Twoje Recovery następnego ranka jest mniej więcej takie samo jak w przypadku: {{against}}.",
+    "unclearBelow": "Po {{activity}} Twoje Recovery następnego ranka jest średnio o {{pts}}% niższe niż w przypadku: {{against}}, co mieści się w jego zwykłych wahaniach. Na razie nie widać wyraźnego kosztu.",
+    "unclearAbove": "Po {{activity}} Twoje Recovery następnego ranka jest średnio o {{pts}}% wyższe niż w przypadku: {{against}}, co mieści się w jego zwykłych wahaniach. Na razie nie widać wyraźnej zmiany.",
     "above": "Po {{activity}} Twoje Recovery następnego ranka jest średnio o {{pts}}% wyższe niż w przypadku: {{against}}.",
     "belowOpen": "Po {{activity}} Twoje Recovery następnego ranka jest średnio o {{pts}}% niższe niż w przypadku: {{against}} i tydzień później wciąż jest niższe.",
     "belowDays_one": "Po {{activity}} Twoje Recovery następnego ranka jest średnio o {{pts}}% niższe niż w przypadku: {{against}}, na tyle blisko, że liczy się jako zregenerowane.",

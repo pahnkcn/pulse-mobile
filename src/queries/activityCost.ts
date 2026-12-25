@@ -28,14 +28,15 @@ const against = (kind: ActivityCostVM["baselineKind"]) => i18n.t(`strain:costAga
 /** "−8%", "+3%": the change in next-morning Recovery; null when not measured. */
 export const costValue = (e: ActivityCostEntry) => (e.reason === null ? `${FORMATS.signedInt(e.change)}%` : null);
 
-/** Which way the change goes, for its colour: a cost, a lift, or barely any. */
+/** Which way the change goes, for its colour: a cost, a lift, or no clear change. */
 export const costTone = (e: ActivityCostEntry): "cost" | "lift" | "flat" =>
-  e.reason !== null || barelyMoves(e.change) ? "flat" : e.change < 0 ? "cost" : "lift";
+  e.reason !== null || !e.clear || barelyMoves(e.change) ? "flat" : e.change < 0 ? "cost" : "lift";
 
 /** The bounce-back: "Back in about 2 days", or what the change means when there is nothing to bounce back from. */
 export function bounceText(e: ActivityCostEntry): string {
   if (e.reason !== null) return i18n.t("strain:bounce.notEnough");
   if (barelyMoves(e.change)) return i18n.t("strain:bounce.barely");
+  if (!e.clear) return i18n.t("strain:bounce.unclear");
   if (e.change > 0) return i18n.t("strain:bounce.higher");
   if (e.daysToBaseline === null) return i18n.t("strain:bounce.notBack");
   return i18n.t("strain:bounce.back", { count: e.daysToBaseline });
@@ -54,6 +55,7 @@ export function costSentence(e: ActivityCostEntry, vm: Pick<ActivityCostVM, "bas
   const base = against(vm.baselineKind);
   if (barelyMoves(e.change)) return i18n.t("strain:costSentence.same", { activity, against: base });
   const pts = Math.round(Math.abs(e.change));
+  if (!e.clear) return i18n.t(e.change < 0 ? "strain:costSentence.unclearBelow" : "strain:costSentence.unclearAbove", { activity, pts, against: base });
   if (e.change > 0) return i18n.t("strain:costSentence.above", { activity, pts, against: base });
   if (e.daysToBaseline === null) return i18n.t("strain:costSentence.belowOpen", { activity, pts, against: base });
   return i18n.t("strain:costSentence.belowDays", { activity, pts, against: base, count: e.daysToBaseline });
@@ -63,7 +65,7 @@ export function costSentence(e: ActivityCostEntry, vm: Pick<ActivityCostVM, "bas
 export const baselineText = (vm: Pick<ActivityCostVM, "baseline" | "baselineKind">) =>
   vm.baseline === null ? null : i18n.t("strain:costBaseline", { against: against(vm.baselineKind), value: FORMATS.int(vm.baseline) });
 
-/** The coach's digest (get_activities): each kind's change in Recovery points and bounce-back, or why it isn't measured. */
+/** The coach's digest (get_activities): each kind's change in Recovery points, whether it is clear, and a clear one's bounce-back, or why it isn't measured. */
 export function costDigest(vm: ActivityCostVM) {
   return {
     unit: i18n.t("coachTools:costUnit"),
@@ -71,7 +73,7 @@ export function costDigest(vm: ActivityCostVM) {
     baselineIs: i18n.t(vm.baselineKind === "rest" ? "coachTools:costBaselineRest" : "coachTools:costBaselineAll"),
     kinds: vm.items.map((e) =>
       e.reason === null
-        ? { activity: e.name, workoutsMeasured: e.sessions, nextMorningChange: Math.round(e.change), daysToBaseline: e.daysToBaseline, confidence: e.confidence, summary: costSentence(e, vm), reason: null }
+        ? { activity: e.name, workoutsMeasured: e.sessions, nextMorningChange: Math.round(e.change), clear: e.clear, daysToBaseline: e.clear ? e.daysToBaseline : null, confidence: e.confidence, summary: costSentence(e, vm), reason: null }
         : { activity: e.name, workoutsMeasured: e.sessions, needed: vm.minSessions, reason: e.reason },
     ),
   };

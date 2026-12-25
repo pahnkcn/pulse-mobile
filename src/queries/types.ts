@@ -217,7 +217,8 @@ export type DetectedItem = {
 
 /** Mobile: one kind's Activity Cost (src/core/algorithms/activityCost.ts); `change` and `nextMorning` are Recovery points. */
 export type ActivityCostEntry = { kind: ActivityKind; name: string; sessions: number } & (
-  | { reason: null; change: number; nextMorning: number; daysToBaseline: number | null; confidence: "building" | "solid" }
+  /** `clear`: the change is more than chance (core/engine/compare.ts); without it the screens make no claim. */
+  | { reason: null; change: number; clear: boolean; nextMorning: number; daysToBaseline: number | null; confidence: "building" | "solid" }
   | { reason: "not_enough_data" }
 );
 

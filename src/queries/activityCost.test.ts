@@ -2,12 +2,13 @@ import { describe, expect, it } from "vitest";
 import { bounceText, costCaption, costDigest, costSentence, costTone, costValue, detectedItem } from "./activityCost";
 import type { ActivityCostEntry, ActivityCostVM } from "./types";
 
-const run = (change: number, daysToBaseline: number | null, sessions = 12): ActivityCostEntry => ({
+const run = (change: number, daysToBaseline: number | null, sessions = 12, clear = true): ActivityCostEntry => ({
   kind: "run",
   name: "Running",
   sessions,
   reason: null,
   change,
+  clear,
   nextMorning: 64 + change,
   daysToBaseline,
   confidence: sessions >= 8 ? "solid" : "building",
@@ -16,11 +17,12 @@ const short: ActivityCostEntry = { kind: "strength", name: "Strength training", 
 const vm: ActivityCostVM = { baseline: 64.2, baselineKind: "rest", minSessions: 4, items: [run(-8, 2), short] };
 
 describe("Activity Cost wording", () => {
-  it("shows the change as signed Recovery points and colours a dip, a lift or barely any", () => {
+  it("shows the change as signed Recovery points and colours a dip or a lift, never an unclear one", () => {
     expect(costValue(run(-8.4, 2))).toBe("−8%");
     expect(costValue(run(3, 1))).toBe("+3%");
     expect(costValue(short)).toBeNull();
     expect([run(-8, 2), run(3, 1), run(0.6, 1), short].map(costTone)).toEqual(["cost", "lift", "flat", "flat"]);
+    expect([run(-8, 2, 12, false), run(3, 1, 12, false)].map(costTone)).toEqual(["flat", "flat"]);
   });
 
   it("says how long the dip lasts, or what the change means when there is none", () => {
@@ -29,6 +31,13 @@ describe("Activity Cost wording", () => {
     expect(bounceText(run(-12, null))).toBe("Not back to baseline within a week");
     expect(bounceText(run(4, 1))).toBe("Higher Recovery the next morning");
     expect(bounceText(run(-0.5, 1))).toBe("Barely moves next-morning Recovery");
+  });
+
+  it("says a change is not clear yet, with no way back to count, and one under a point still barely moves", () => {
+    expect(bounceText(run(-8, 2, 12, false))).toBe("No clear change yet");
+    expect(bounceText(run(4, 1, 12, false))).toBe("No clear change yet");
+    expect(bounceText(run(-0.5, 1, 12, false))).toBe("Barely moves next-morning Recovery");
+    expect(costCaption(run(-8, 2, 5, false), 4)).toBe("No clear change yet · 5 runs, early estimate");
   });
 
   it("captions how many workouts it rests on, or how many more it needs", () => {
@@ -41,6 +50,9 @@ describe("Activity Cost wording", () => {
     expect(costSentence(run(-8, 2), vm)).toBe("After running, your Recovery the next morning averages 8% below your rest days and takes about 2 days to come back.");
     expect(costSentence(run(-8, null), { ...vm, baselineKind: "all" })).toBe("After running, your Recovery the next morning averages 8% below your average and is still lower a week later.");
     expect(costSentence(run(3, 1), vm)).toBe("After running, your Recovery the next morning averages 3% above your rest days.");
+    expect(costSentence(run(-8, 2, 12, false), vm)).toBe("After running, your Recovery the next morning averages 8% below your rest days, which is within its usual ups and downs. No clear cost so far.");
+    expect(costSentence(run(3, 1, 12, false), vm)).toBe("After running, your Recovery the next morning averages 3% above your rest days, which is within its usual ups and downs. No clear change so far.");
+    expect(costSentence(run(0.4, 1, 12, false), vm)).toBe("After running, your next-morning Recovery is about the same as on your rest days.");
     expect(costSentence(short, vm)).toBe("Pulse needs 4 strength sessions with a Recovery the next morning to measure what they cost you; it has 2 so far.");
   });
 
@@ -48,10 +60,15 @@ describe("Activity Cost wording", () => {
     expect(costDigest(vm)).toMatchObject({
       baseline: 64,
       kinds: [
-        { activity: "Running", workoutsMeasured: 12, nextMorningChange: -8, daysToBaseline: 2, confidence: "solid", reason: null },
+        { activity: "Running", workoutsMeasured: 12, nextMorningChange: -8, clear: true, daysToBaseline: 2, confidence: "solid", reason: null },
         { activity: "Strength training", workoutsMeasured: 2, needed: 4, reason: "not_enough_data" },
       ],
     });
+  });
+
+  it("tells the coach a change is not clear, and leaves out a bounce-back that would read as a cost", () => {
+    const [unclear] = costDigest({ ...vm, items: [run(-8, 2, 12, false)] }).kinds;
+    expect(unclear).toMatchObject({ nextMorningChange: -8, clear: false, daysToBaseline: null, summary: expect.stringContaining("No clear cost so far.") });
   });
 });
 

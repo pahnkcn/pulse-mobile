@@ -156,6 +156,7 @@
   "bounce": {
     "notEnough": "Not enough data yet",
     "barely": "Barely moves next-morning Recovery",
+    "unclear": "No clear change yet",
     "higher": "Higher Recovery the next morning",
     "notBack": "Not back to baseline within a week",
     "back_one": "Back to baseline the next morning",
@@ -169,6 +170,8 @@
   "costSentence": {
     "needs": "Pulse needs {{needed}} with a Recovery the next morning to measure what they cost you; it has {{have}} so far.",
     "same": "After {{activity}}, your next-morning Recovery is about the same as on {{against}}.",
+    "unclearBelow": "After {{activity}}, your Recovery the next morning averages {{pts}}% below {{against}}, which is within its usual ups and downs. No clear cost so far.",
+    "unclearAbove": "After {{activity}}, your Recovery the next morning averages {{pts}}% above {{against}}, which is within its usual ups and downs. No clear change so far.",
     "above": "After {{activity}}, your Recovery the next morning averages {{pts}}% above {{against}}.",
     "belowOpen": "After {{activity}}, your Recovery the next morning averages {{pts}}% below {{against}} and is still lower a week later.",
     "belowDays_one": "After {{activity}}, your Recovery the next morning averages {{pts}}% below {{against}}, close enough to count as recovered.",
