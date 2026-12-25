@@ -57,7 +57,7 @@ export default function KitMetrics() {
   return (
     <KitScreen title="Metrics" blurb="Numbers and their honest states. Every metric renders loading, empty, reason, provisional and value through MetricState.">
       <Group title="Dials">
-        <Entry name="ScoreDial" file="src/ui/metrics/ScoreDial.tsx" use="Home's three rings (md), the Recovery, Strain, Sleep and Stress heroes (lg), sticky headers (compact), forecasts and reports (sm)." props={["variant: recovery | strain | sleep | stat | gauge", "size: sm | md | lg", "value: number | null", "reason, nightsLeft", "provisional, tags, extraTags", "target: [lo, hi]", "status (sleep lg)", "compact", "loading", "href"]}>
+        <Entry name="ScoreDial" file="src/ui/metrics/ScoreDial.tsx" use="Home's three rings (md), the Recovery, Strain, Sleep and Stress heroes (lg), sticky headers (compact), reports (sm)." props={["variant: recovery | strain | sleep | stat | gauge", "size: sm | md | lg", "value: number | null", "reason, nightsLeft", "provisional, tags, extraTags", "target: [lo, hi]", "status (sleep lg)", "compact", "loading", "href"]}>
           <Frame name="md, Home row: links, Strain Target, So far">
             <View className={ROW}>
               <ScoreDial variant="sleep" size="md" value={74} href="/dev/kit" />
@@ -125,12 +125,12 @@ export default function KitMetrics() {
               <ScoreDial variant="gauge" size="lg" value={80} compact />
             </View>
           </Frame>
-          <Frame name="sm stat: forecast, average, reason, loading">
+          <Frame name="sm stat: estimate, average, reason, loading">
             <View className="flex-row flex-wrap items-start justify-center gap-4">
-              <ScoreDial variant="stat" size="sm" value={71} max={100} color="recovery-green" unit="%" label="Tomorrow" extraTags={["estimate"]} />
+              <ScoreDial variant="stat" size="sm" value={71} max={100} color="recovery-green" unit="%" label="Average" extraTags={["estimate"]} />
               <ScoreDial variant="stat" size="sm" value={100} max={100} color="recovery-green" unit="%" label="Best" />
               <ScoreDial variant="stat" size="sm" value={53} max={100} color="strain" unit="%" format="int" label="Avg strain" />
-              <ScoreDial variant="stat" size="sm" value={null} reason="calibrating" label="Forecast" />
+              <ScoreDial variant="stat" size="sm" value={null} reason="calibrating" label="Recovery" />
               <ScoreDialSkeleton size="sm" />
             </View>
           </Frame>
@@ -333,7 +333,7 @@ export default function KitMetrics() {
           <Frame name="unknown code, custom copy">
             <View className="gap-3">
               <ReasonPlaceholder reason="unknown_code" size="md" />
-              <ReasonPlaceholder reason="calibrating" size="sm" copy="Forecast starts after 14 nights." />
+              <ReasonPlaceholder reason="calibrating" size="sm" copy="HRV Status needs 21 nights of HRV to learn your usual range." />
             </View>
           </Frame>
         </Entry>

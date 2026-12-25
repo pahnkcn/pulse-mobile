@@ -36,7 +36,7 @@ export type ScoreDialProps = {
   nightsLeft?: number;
   provisional?: boolean;
   tags?: MetricTag[];
-  /** Extra tags such as "so_far" (today's strain) or "estimate" (forecast). */
+  /** Extra tags such as "so_far" (today's strain). */
   extraTags?: TagKind[];
   /** Strain Target range on the percent track (the arc is full at 100). */
   target?: readonly [number, number] | null;

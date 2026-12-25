@@ -4,7 +4,7 @@
  *
  * Queries
  *   getHome(day, ctx, opts?)            → HomeVM           Home: dials, strip, monitor, stress, timeline, Energy Bank, tonight, key stats
- *   getRecovery(day, ctx)               → RecoveryVM       Recovery: score, band, contributors, drivers, forecast, 182-day trend
+ *   getRecovery(day, ctx)               → RecoveryVM       Recovery: score, band, contributors, drivers, 182-day trend
  *   getSleep(day, ctx)                  → SleepVM          Sleep: performance, hypnogram, night HR, consistency, planner, trends
  *   getStrain(day, ctx)                 → StrainVM         Strain: score, target, coach, HR chart, zones, activities, calories, workouts
  *   getActivities(days, ctx)            → ActivitiesVM     Workouts grouped by day, newest first

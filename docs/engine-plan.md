@@ -260,7 +260,6 @@ the engine's inputs (they read the engine's Recovery, Sleep Score and strain whe
 | HRV Status (7-day average against a band) | `core/algorithms/hrvStatus.ts` | the engine's night HRV |
 | Training: Training Effect, Recovery Time, Training Readiness, Training Status | `core/algorithms/trainingEffect.ts`, `trainingReadiness.ts`, `trainingStatus.ts` | engine Recovery and Sleep Score; halo's 0–3 stress internally |
 | VO2 max category and Fitness Age | `core/algorithms/fitnessLevel.ts` | Fitbit's VO2 max |
-| Recovery forecast | `core/scoring/forecast.ts` | engine Recovery history |
 | Tonight's bedtimes | `core/algorithms/sleepPlanner.ts` | the engine's tonight need |
 | Illness signal in Health Monitor | `core/scoring/illness.ts` | the engine's vitals |
 | Activity Cost, reports, streaks, detected activities | `core/algorithms/activityCost.ts`, `reports.ts`, `streaks.ts`, `autoWorkout.ts` | engine Recovery, strain |
@@ -271,6 +270,14 @@ the engine's inputs (they read the engine's Recovery, Sleep Score and strain whe
 Delete the replaced files in `src/core/scoring` and `src/core/algorithms` and their tests; update `docs/learning.md`,
 `docs/design/spec.md` (strain percent, any copy), the metric info sheets, and `AGENTS.md`. Release 0.3.0
 (`docs/releases.md`), then plan the web app port.
+
+Done 2026-12-25 (SCORING_VERSION 49): halo's code that no screen read is deleted. Its Healthspan
+(`core/algorithms/healthspan.ts`), heart-rate recovery and Recovery forecast (`core/scoring/hrRecovery.ts`, `forecast.ts`)
+still ran every day; its readiness and second training load (`readiness.ts`, `trainingLoad.ts`) and the bootstrap in
+`core/algorithms/journalImpact.ts` ran only in their own tests. What was still used moved out: the zone minutes in bouts that
+Fitness Age counts (`core/algorithms/zoneBouts.ts`), and lean and fat mass (`core/algorithms/bodyComposition.ts`), now over
+the same 28 days as Pulse Age's lean share. The forecast has no replacement: it came closer than the person's own 14-day mean
+only where a hard day costs about ten points of Recovery, and no closer or worse otherwise.
 
 ## Rules for every session
 
