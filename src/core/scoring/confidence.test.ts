@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { coverageFraction, forCharge, forEffort, forRest, minCoverage, readiness } from "./confidence";
+import { coverageFraction, forCharge, forEffort, forRest, minCoverage } from "./confidence";
 import type { BaselineState, BaselineStatus } from "./types";
 
 const baseline = (nValid: number, status: BaselineStatus): BaselineState => ({
@@ -51,13 +51,7 @@ describe("ChargeEffortRestScoringTest: confidence", () => {
   });
 });
 
-describe("readiness and coverage", () => {
-  it("readiness tiers", () => {
-    expect(readiness(false, 30, 30)).toBe("calibrating");
-    expect(readiness(true, 12, 30)).toBe("building");
-    expect(readiness(true, 30, 30)).toBe("solid");
-  });
-
+describe("coverage", () => {
   it("coverageFraction is null when not measurable, clamped at 1", () => {
     expect(minCoverage).toBe(0.95);
     expect(coverageFraction(140 * 60, 601 * 60)).toBeCloseTo(140 / 601, 12);

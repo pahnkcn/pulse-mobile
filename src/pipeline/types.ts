@@ -7,7 +7,6 @@ import type { BodyComposition } from "@/core/algorithms/bodyComposition";
 import type { FitnessCategory, FitnessEstimate } from "@/core/algorithms/fitnessLevel";
 import type { HealthMonitorResult } from "@/core/algorithms/healthMonitor";
 import type { BloodPressureCategory } from "@/core/scoring/bloodPressure";
-
 import type { TagImpact } from "@/core/algorithms/journalImpact";
 import type { SleepPlan } from "@/core/algorithms/sleepPlanner";
 import type { Interval } from "@/core/algorithms/stress";

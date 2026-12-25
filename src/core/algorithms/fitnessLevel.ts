@@ -5,10 +5,10 @@
 export type Sex = "male" | "female";
 
 /** [x, y] points with ascending x. */
-export type Knots = readonly (readonly [number, number])[];
+type Knots = readonly (readonly [number, number])[];
 
 /** Linear between knots, flat beyond the first and last. */
-export function piecewiseLinear(knots: Knots, x: number): number {
+function piecewiseLinear(knots: Knots, x: number): number {
   if (x <= knots[0][0]) return knots[0][1];
   for (let i = 1; i < knots.length; i++) {
     const [x1, y1] = knots[i];

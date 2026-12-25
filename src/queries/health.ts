@@ -287,7 +287,7 @@ export async function getHealthspan(day: string, ctx: QueryCtx): Promise<Healths
           : i18n.t("health:hs.vo2Needs")
         : key === "leanMass"
           ? c
-            ? leanCaption(c, body, hs?.reason === null ? hs.age : 0)
+            ? leanCaption(c, body)
             : i18n.t("health:hs.leanNeeds")
           : key === "cardio" && !c && hs
             ? i18n.t("health:hs.cardioNeeds", { days: MIN_WORN_DAYS })
@@ -329,7 +329,7 @@ export async function getHealthspan(day: string, ctx: QueryCtx): Promise<Healths
 }
 
 /** Lean body mass's caption: the body composition behind the % (lean and fat mass in the person's units; FFMI and FMI are kg/m² by definition). */
-function leanCaption(c: HealthspanContribution, b: HealthspanBody | null | undefined, age: number) {
+function leanCaption(c: HealthspanContribution, b: HealthspanBody | null | undefined) {
   const parts = [i18n.t("health:hs.leanBodyFat", { pct: localeFixed(100 - c.value, 1) })];
   const kg = quantity("kg");
   // Rows stored before version 49 have null masses when no weight was known.
