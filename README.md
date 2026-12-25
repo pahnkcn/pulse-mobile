@@ -4,37 +4,40 @@
 
 # Pulse Mobile
 
-**Recovery, strain and sleep from your Fitbit, scored on your Android phone.**
+**Your Fitbit data, scored on your Android phone.**
 
-No server, no account, no cloud: Pulse reads your Fitbit data from Health Connect and keeps every byte of it on the phone.
-It sends short error reports (never health data) so failures get fixed; Settings › App › Privacy turns them off ([what is sent](docs/telemetry.md)).
+Pulse reads your Fitbit data from Health Connect, works out daily scores on the phone, and keeps everything there.<br>
+There is no server and no account.
 
-[![CI](https://github.com/adityaongit/pulse-mobile/actions/workflows/ci.yml/badge.svg)](https://github.com/adityaongit/pulse-mobile/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/adityaongit/pulse-mobile?label=release)](https://github.com/adityaongit/pulse-mobile/releases/latest)
-[![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue)](LICENSE)
-
-</div>
-
-## Download
-
-<div align="center">
-
-<a href="https://github.com/adityaongit/pulse-mobile/releases/latest"><img src="assets/badges/android.svg" alt="Available on Android" height="56"></a>
-
-Grab `pulse-mobile-<version>-arm64.apk` from the [latest release](https://github.com/adityaongit/pulse-mobile/releases/latest). Sideloading asks you to allow
-"Install unknown apps" for whichever app you download it with.
-
-Want it on a server instead, for the browser and several people? See [Pulse](https://github.com/adityaongit/pulse).
+[![CI](https://github.com/pahnkcn/pulse-mobile/actions/workflows/ci.yml/badge.svg)](https://github.com/pahnkcn/pulse-mobile/actions/workflows/ci.yml)
+[![Licence](https://img.shields.io/badge/licence-PolyForm%20Noncommercial-blue)](LICENSE)
 
 </div>
 
-## What you get
+## What it does
 
-- **Sleep, Recovery and Strain** every morning, with a Strain Target for the day
-- **Pulse Age**, **Stress** and **Energy Bank** through the day
-- **Health Monitor**, **Journal**, **Trends**, **Reports** and **My Dashboard**
+**Every day**
+- Recovery, Day Strain and Sleep Performance, with a Strain Target for the day and a bedtime for the night
+- Stress and Energy Bank through the day
+- Health Monitor: last night's vitals against the range your own nights have set
+- Pulse Age and Pace of Aging, updated weekly
+- Training Load, Training Readiness and HRV Status
 
-Every score is explained on the [metrics pages](https://pulse.portlabs.in/metrics/).
+**Your health records**
+- Blood tests, typed in or read from a photo or PDF by your own AI provider, with metabolic markers
+- Blood pressure and glucose from Health Connect, menstrual cycle, weight and body composition
+- ECG and irregular rhythm notifications from the Google Health API, if you connect it
+
+**Things you do**
+- Record a workout with live heart rate from the band, or a strength session set by set
+- Breathing exercises and an HRV reading on demand
+- Log food by hand or from a photo, water, weight, and a daily journal that shows what moves your Recovery
+- Goals, a weekly plan, trends, weekly and monthly reports, a timeline and home-screen widgets
+- Ask the Coach, a chat that uses your own AI key
+
+Pulse speaks English, German, French, Spanish, Brazilian Portuguese, Russian, Polish, Italian and Thai.
+
+Pulse isn't a medical device. Its scores are estimates from a wrist sensor and don't diagnose anything.
 
 ## How it works
 
@@ -42,34 +45,63 @@ Every score is explained on the [metrics pages](https://pulse.portlabs.in/metric
 flowchart LR
   F[Fitbit band] --> G[Google Health app]
   G --> HC[(Health Connect)]
-  HC -->|read permissions| S[Import on the phone]
-  S --> DB[(SQLite: expo-sqlite, async)]
-  DB --> P[Pipeline: stage 1, stage 2, scoring v19]
-  P --> DB
-  DB --> Q[View models]
-  Q --> UI[Screens: Expo Router, Skia charts]
+  HC -->|read| S[Import]
+  A[Google Health API<br/>ECG, rhythm, missing HRV] -.->|optional| S
+  S --> DB[(SQLite on the phone)]
+  DB <--> P[Scoring pipeline]
+  DB --> UI[Screens and widgets]
+  UI -.->|a workout you record| HC
 ```
 
-On first open, allow every Health Connect permission, including past data: Pulse imports the last 180 days and only ever reads.
+[docs/architecture.md](docs/architecture.md) follows the data through the app. [docs/engine.md](docs/engine.md) has the
+formula of every score, and [docs/adr](docs/adr/) the reasons behind the larger choices.
 
-## Build from source
+## What leaves the phone
+
+| What | Where | When |
+|---|---|---|
+| Error reports with codes and no health data ([details](docs/telemetry.md)) | Sentry | Only in builds made with a Sentry address; Settings › App › Privacy turns them off |
+| What you ask the Coach and the data it needs to answer, meal photos, lab reports | The AI provider whose key you enter, or your own server | Only when you use those features |
+| A request for ECG, rhythm and HRV records | Google Health API | Only after you connect it |
+| A check for a new release of this repository | GitHub | Once a day; Settings › App › Updates turns it off |
+| The sessions of workouts you record in Pulse | Health Connect, on the phone | Only if you allow it to write workouts |
+
+## Install
+
+You need a phone with Android 9 or later. Up to Android 13, install Health Connect from the Play Store first; from Android 14
+it is part of the system.
+
+APKs go on the [releases page](https://github.com/pahnkcn/pulse-mobile/releases). None is published yet, so for now you build
+the app yourself, with Node 24 and Android Studio:
 
 ```sh
-git clone https://github.com/adityaongit/pulse-mobile.git && cd pulse-mobile
-pnpm install && pnpm android
+git clone https://github.com/pahnkcn/pulse-mobile.git
+cd pulse-mobile
+corepack enable
+pnpm install
+pnpm android
 ```
 
-Expo SDK 57 with a development build (Health Connect is a native module, so not Expo Go). [CONTRIBUTING.md](CONTRIBUTING.md) and
-[AGENTS.md](AGENTS.md) have the rest; releases are in [docs/releases.md](docs/releases.md).
+That installs a development build, which needs the dev server running. [docs/releases.md](docs/releases.md) explains how to
+build a standalone APK.
 
-To build with your own Android package name without editing `app.json` (useful when setting up
-[Google Health ECG/IRN](docs/google-health-api.md) with the default debug keystore), copy `.env.example` to `.env.local`
-(git-ignored) and set `EXPO_PUBLIC_ANDROID_PACKAGE=com.yourname.pulse`. If you change it on an existing checkout, run
-`npx expo prebuild --platform android --clean` before rebuilding.
+On the phone, let the Google Health app share with Health Connect. Then open Pulse, tap **Connect Health Connect** and
+allow every permission, past data included. Pulse imports the last 180 days. To look around first, choose **Explore with
+sample data**.
 
-## License
+To build under your own package name, copy `.env.example` to `.env.local` and set `EXPO_PUBLIC_ANDROID_PACKAGE`. On an
+existing checkout, run `npx expo prebuild --platform android --clean` afterwards. The
+[Google Health API setup](docs/google-health-api.md) needs this, because Google ties access to a package name and a signing key.
 
-[PolyForm Noncommercial 1.0.0](LICENSE) · [Security](SECURITY.md) · [Code of Conduct](CODE_OF_CONDUCT.md)
+## Working on it
+
+[CONTRIBUTING.md](CONTRIBUTING.md) covers the set-up and how a change lands. [AGENTS.md](AGENTS.md) has the rules of the
+code, for people and coding agents alike, and says which doc to read when. [CONTEXT.md](CONTEXT.md) defines the words.
+
+## Licence
+
+[PolyForm Noncommercial 1.0.0](LICENSE): free for any noncommercial use. The notices at the top of that file belong with every
+copy of the app or its code. See also [Security](SECURITY.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 <sub>Pulse Mobile is an independent project, not affiliated with or endorsed by Fitbit, Google, WHOOP, Bevel, Garmin or any other
 wearable maker. The code names other products only to cite what they publish.</sub>

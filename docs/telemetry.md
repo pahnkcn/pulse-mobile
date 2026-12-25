@@ -1,73 +1,55 @@
-# Telemetry
+# Error reports
 
-Pulse sends short error reports to Sentry so failures that users hit become visible: crashes, and also the quieter
-failures where Pulse runs fine but shows less than Health Connect holds (a night's HRV that never reaches Recovery, a
-type that is granted but always empty). A sample of sessions also sends performance traces (how long app start, screens
-and each sync step take) and a few coded log lines per sync, so an error arrives with the steps that led to it. Health
-data never leaves the phone. Reports are **on by default** and
-**Settings › App › Privacy › Send error reports** turns them off at once.
+Pulse can send short error reports to Sentry: crashes, and the quieter failures where the app runs but shows less than Health Connect holds. The
+code is `src/lib/telemetry.ts`. The checks for missing data are in `src/health/dataGaps.ts`.
 
-The code is `src/lib/telemetry.ts`; the data-gap checks are `src/health/dataGaps.ts`.
+**A build sends nothing** unless it is made with an address to send to (`EXPO_PUBLIC_SENTRY_DSN`). A local Gradle build has none, and neither has any
+profile in `eas.json`, so `report`, `traced` and `log` do nothing there.
+
+With an address, reports are on by default. **Settings › App › Privacy › Send error reports** turns them off at once.
 
 ```mermaid
 flowchart LR
   Crash[JS crash] --> Scrub
   Native[native crash] --> Switch
-  Code["report(code, tags)"] --> Once{first time today<br>for this code, tags, version?}
+  Code["report(code, tags)"] --> Once{first time today<br/>for this code, tags, version?}
   Once -->|yes| Scrub[scrubEvent: allowlist]
   Once -->|no| Drop[dropped on the phone]
-  Switch{Send error reports on?} -->|off| Closed[Sentry closed, nothing sent]
-  Scrub --> Switch
-  Switch -->|on| Sentry[(Sentry: pulse-fit / pulse-mobile)]
+  Scrub --> Switch{Send error reports on?}
+  Switch -->|off| Closed[Sentry closed, nothing sent]
+  Switch -->|on| Sentry[(Sentry)]
 ```
 
-## What is sent
+## What may leave the phone
 
-- **The problem:** a stable dotted code (below), or a crash's exception type, message and stack frames.
-- **Tags:** enums and small counts only, such as a Health Connect record type, an HTTP status, a provider kind, a
-  reason code or a number of days.
-- **Context:** Pulse's version and build, the Android version, and the phone's manufacturer and model.
-- **Release health:** whether each session ended in a crash, so a release's crash-free rate can be compared with the
-  one before.
-- **A random install id** as Sentry's user. It identifies an install, not a person, and Delete Everything replaces it.
-- **Traces** (1 session in 5): app start, time to first display of each screen by its route name (`metric/[key]`, never
-  the parameter), and Pulse's own spans: `sync` with its steps `sync.health_connect`, `pipeline` and `maintenance`
-  (`src/lib/perf.ts` `timed()`), each with `owner` (app or task) and `source`.
-- **Logs**, only from `log()` in `src/lib/telemetry.ts`: `sync.start`, `sync.read` (how many types were read and how
-  many records in all), `sync.done` or `sync.skipped` (duration, warning count, whether anything changed) and
-  `sync.error` (a coarse error kind). Console output never becomes a log.
+- **The problem:** a fixed dotted code from the table below, or a crash's type, message and stack.
+- **Tags:** enums and small counts, such as a record type, an HTTP status, a reason code or a number of days.
+- **Context:** the app's version, the Android version, the phone's maker and model.
+- **A random install id.** It stands for an install, not a person. Delete Everything makes a new one.
+- **Whether a session crashed,** and for one session in five how long the app start, the screens and the sync steps took.
+- **A few log lines per sync,** also codes with counts.
 
-A native crash (Kotlin or Java) is sent by the Android SDK, which does not run the JS `beforeSend`: its exception
-message and the native device context go as captured. Pulse's native code logs no health values in exception messages,
-but that path is not scrubbed the way JS events are.
+Health values, scores, dates of readings, the profile, journal text, photos, what the Coach remembers, prompts, model names, keys and web addresses
+never go. Neither do screenshots, taps, console lines or network requests.
 
-## What is never sent
+Every event is built from an allowlist (`scrubEvent` and its siblings), so a field Sentry adds later is dropped without anyone noticing it first. Free
+text goes through `scrubText`: an address keeps its path only, anything that looks like a key becomes `[redacted]`, and every number becomes `#`.
 
-- Health data: no values, no records, no dates of readings, no scores.
-- Names, emails, the profile, photos, the journal.
-- Memory text: the facts the coach remembers are never sent to telemetry; only a capture failure's code and its
-  `provider`/`status` tags leave the phone. They do go to the chosen provider (not to Pulse): every active memory is
-  sent with each chat turn and each activity card, which the memory screen and the consent copy say.
-- URLs, hosts, query strings, API keys, model ids or prompts. The AI Coach talks to providers whose URLs can hold the
-  key (Gemini's `?key=`), so URLs are cut to their path and key-like strings are redacted.
-- Breadcrumbs (console lines, network requests, taps), screenshots, the view hierarchy, session replays, profiles.
-- HTTP spans: fetch and XHR are not traced at all, because the coach's request URLs can hold its key.
-- Route parameters, query strings and any span or log attribute that is not a number, a boolean, a route name or a
-  short enum.
+**One path is not scrubbed:** a crash in Kotlin or Java is sent by the Android part of the SDK with its message as it is. So our native code throws
+short codes, and never puts a value in an exception.
 
-`scrubEvent` builds every outgoing event from an allowlist rather than deleting known fields, so a field Sentry adds
-later is dropped by default. Transactions (`scrubTransaction`), spans (`scrubSpan`) and logs (`scrubLog`) go through
-the same allowlist: `scrubAttributes` keeps the SDK's own keys (`sentry.*`, frame counts, app start), numbers, booleans,
-route names and short enums, and drops anything named like params, a URL, a query, a body or a message. Messages go through `scrubText`: URLs keep only their path, key-like strings become
-`[redacted]` and every number becomes `#`. Native Android crashes are captured by the native SDK, which keeps its own
-breadcrumbs off (`maxBreadcrumbs: 0`); their messages come from Pulse's Kotlin modules, which throw short codes.
+## Adding a report
+
+- `reportError("area.what_failed", error)` when there is an error, `report("area.what_failed", { tag })` when there isn't.
+- Add the code to the table below in the same change.
+- A tag's value is an enum or a small count. A state the person chose, such as Bluetooth off or a refused permission, is no failure: leave it out.
+- `traced("area.step", { tag }, () => work())` times a slow step. `timed()` in `src/lib/perf.ts` does it for the sync.
+- `log("info", "area.event", { count })` writes a log line. Logs aren't deduplicated: a few per sync, never one per record.
 
 ## Volume
 
-Sentry's free tier allows 5,000 errors a month. A coded report with the same tags is sent at most **once per install,
-app version and local day**; the sent set lives in AsyncStorage (`pulse.telemetry.sent`). Crashes are not deduplicated.
-The data-gap checks run at most once a day, after a successful sync. Traces are sampled (`TRACES_SAMPLE_RATE`, 0.2),
-well inside the free tier's 5M spans; logs are a handful per sync, well inside its 5 GB.
+A code with the same tags goes out at most once per install, version and local day. The list of what went out is `pulse.telemetry.sent` in AsyncStorage.
+Crashes always go. The missing-data checks run once a day, after a sync that worked.
 
 ## Codes
 
@@ -78,79 +60,59 @@ well inside the free tier's 5M spans; logs are a handful per sync, well inside i
 | `sync.permission_lost` | `read` | Health Connect read permissions are gone at boot |
 | `pipeline.failed` | `owner`, `kind` | Scoring threw after a sync |
 | `maintenance.failed` | `kind` | Storage upkeep threw |
-| `import.mismatch.<metric>` | `days` | Health Connect has `<metric>` on 2 or more of the last days where Pulse stored nothing or a different value (the data check's comparison) |
+| `import.mismatch.<metric>` | `days` | On 2 or more of the last days, Health Connect has `<metric>` and Pulse stored nothing or a different value |
 | `import.empty.<type>` | | A granted core type has no record at all in the last 30 days |
-| `state.stuck.<score>` | `reason`, `days` | Recovery, Sleep Performance or Strain has shown the same reason instead of a value for 3 or more days while the band was worn |
-| `coach.<problem>` | `provider`, `status` | The AI Coach failed: `problem` is `key_test_failed`, `key`, `unavailable`, `refused` (the provider answered 400, 404 or 422), `provider`, `network`, or a pre-stream code (`bad_request` is Pulse's own saved chat failing validation); `provider` is the kind (gemini, openai, anthropic, openai-compatible, custom), `status` the HTTP status or 0 |
-| `labs.extract.failed` | `provider`, `reason` | Reading a lab report's photo or PDF through the person's Coach provider failed: `reason` is `timeout`, `refused`, `unreadable`, `no_results`, `key`, `busy`, `network` or `provider`; `provider` is the kind (gemini, openai, anthropic, openai-compatible, custom). A cancel is not reported |
-| `google.auth.failed` | `reason` | Google Play services couldn't give a Google Health API token: `reason` is the native code (`BUSY`, `NETWORK`, `DEVELOPER`, `FAILED`). A cancel or a build without the module is not reported |
-| `google.fetch.failed` | `status`, `dataType` | A Google Health API request failed: `status` is the HTTP status, `dataType` is `identity`, `electrocardiogram`, `irregular-rhythm-notification` or `daily-heart-rate-variability` |
-| `google.ecg.rejected` | `count` | Google Health API data points (ECG, irregular rhythm or a night's HRV) dropped for lacking a usable start time or date |
-| `coach.memory_extract_failed` | `provider`, `status` | Extracting a memory from a chat turn failed; `provider` is the kind (gemini, openai, anthropic, openai-compatible, custom), `status` the HTTP status or 0 |
+| `state.stuck.<score>` | `reason`, `days` | `recovery`, `sleep_performance` or `strain` has shown the same reason instead of a value for 3 or more days while the band was worn |
+| `coach.<problem>` | `provider`, `status` | The Coach failed. `problem` is `network`, `provider`, `key`, `unavailable` or `refused` (400, 404 or 422) from the provider, or `limit`, `profile`, `bad_request` or `failed` before the request |
+| `coach.key_test_failed`, `coach.glance_failed`, `coach.memory_extract_failed` | `provider`, `status` | The key test, the one-line comment on an activity, or finding something to remember in a chat failed |
+| `labs.extract.failed` | `provider`, `reason` | Reading a lab report through the person's Coach provider failed: `timeout`, `refused`, `unreadable`, `no_results`, `key`, `busy`, `network` or `provider` |
+| `google.auth.failed` | `reason` | Google Play services couldn't give a token for the Google Health API: `BUSY`, `NETWORK`, `DEVELOPER` or `FAILED` |
+| `google.fetch.failed` | `status`, `dataType` | A Google Health API request failed. `dataType` is `identity`, `electrocardiogram`, `irregular-rhythm-notification` or `daily-heart-rate-variability` |
+| `google.ecg.rejected` | `count` | Google Health API points (ECG, irregular rhythm or a night's HRV) dropped for lacking a usable time or date |
 | `workout.command_failed` | `code`, `kind` | A workout start, pause, resume or finish failed |
 | `workout.storage_failed` | `kind` | The recorder could not read or write its storage |
 | `workout.ingest_failed` | `kind` | Recorded samples could not be stored |
+| `workout.export_failed` | `kind` | A finished workout could not be written to Health Connect |
 | `widgets.publish_failed` | `kind` | The widget summary could not be published |
 | `air.battery.failed` | `reason` | Reading the Fitbit Air's battery failed: `reason` is the native module's code (`TIMEOUT`, `HANDSHAKE_TIMEOUT`, `GATT_CONNECT`, `NATIVE_UNAVAILABLE`, `BATTERY_REJECTED`, ...); no Air, Bluetooth off and a busy reader are not reported |
-| `update.check_failed` | `status` | The daily update check got an error from GitHub |
+| `update.check_failed` | `status` | The daily update check got an error from GitHub. A 404 is none: nothing is published yet |
 | `render.screen` | | A screen's error boundary caught a render error (sent as a crash) |
 
-Add new codes here when you add a `report` or `reportError` call (AGENTS.md).
+`provider` is the kind of API (`gemini`, `openai`, `anthropic`, `openai-compatible`, `custom`). `status` is the HTTP status, or 0 without one. `kind` is a
+coarse error class from `errorKind`. `owner` is `app` or `task`.
 
-## Traces and logs in code
+The log lines are `sync.start`, `sync.read` (types read, records read), `sync.done` or `sync.skipped`, and `sync.error`. The timed steps are `sync`,
+`sync.health_connect`, `pipeline` and `maintenance`.
 
-- Wrap a slow async step in `traced("area.step", { enumTag: "x", count: 3 }, () => work())`. Outside a traced session
-  it just runs the work. `timed()` in `src/lib/perf.ts` already does this for the sync steps.
-- Write a log line with `log("info" | "warn" | "error", "area.event", { count: 3 })`. Logs are not deduplicated, so keep
-  them to a few per sync, never one per record.
-- Names follow the codes' rules: stable, dotted, no values in them.
+## Building with reports on
 
-## Configuration
-
-| Variable | Where | What |
-|---|---|---|
-| `EXPO_PUBLIC_SENTRY_DSN` | `eas.json`, `preview` and `production` | Where reports go. Public by design: it ships in every APK. Without it, nothing initialises, so development builds send nothing. |
-| `SENTRY_ORG`, `SENTRY_PROJECT` | `eas.json`, same profiles | `pulse-fit` and `pulse-mobile`, for the source-map upload |
-| `SENTRY_AUTH_TOKEN` | The shell running `eas build --local`, or an EAS secret | Uploads source maps so crash stacks show source lines. Secret: never commit it. Without it the build skips the upload (`plugins/withSentryUpload.js`). |
-
-To create the token: Sentry › Settings › Organization `pulse-fit` › Organization Tokens › Create New Token (scope
-`org:ci`). Keep it in this repository's `.env.local` as `SENTRY_AUTH_TOKEN=…` (git-ignored by `.env*.local`; mode
-600), so it exists only for this project. Expo commands run here load it; `eas build --local` copies the tracked
-files only, so the build commands in `docs/releases.md` export it first. For cloud builds, also run
-`npx eas-cli@latest env:create --name SENTRY_AUTH_TOKEN --value … --visibility secret`.
+| Variable | What |
+|---|---|
+| `EXPO_PUBLIC_SENTRY_DSN` | Where reports go. It ships in the APK, so it is public |
+| `SENTRY_ORG`, `SENTRY_PROJECT` | Where the source maps go |
+| `SENTRY_AUTH_TOKEN` | Uploads the source maps, so crash stacks show source lines. A secret: it stays in the git-ignored `.env.local`. Without it `plugins/withSentryUpload.js` skips the upload, and the build still works |
 
 ## Turning it off
 
-The switch writes `pulse.telemetry = "off"`, stops `beforeSend` from passing anything still in flight, and closes the
-SDK, which drops its queue. Pulse does not start Sentry on later launches while the switch is off.
+The switch stores `pulse.telemetry = "off"`, stops anything still in flight and closes the SDK. Later starts don't open it.
 
 ## Shake to report
 
-With error reports on, shaking the phone opens **Report a problem** (`app/report.tsx`, `src/screens/report`), with a
-haptic. More › About › Report a bug opens the same page (it used to open GitHub issues). A switch under Settings › App ›
-Privacy turns the shake off (`pulse.shake = "off"`). With error reports off, Send says where to turn them on.
+With reports on, shaking the phone opens **Report a problem** (`src/screens/report`). More › About › Report a bug opens the same page. The shake has its own
+switch under Settings › App › Privacy.
 
 ```mermaid
 flowchart LR
-  A[Accelerometer 20 Hz<br/>app in front, reports on, shake on] --> B{3/4 of readings past 1.33 g<br/>over 0.5 s?}
+  A[Accelerometer, 20 readings a second<br/>app in front, reports on, shake on] --> B{3/4 of readings past 1.33 g<br/>over half a second?}
   B -- no --> A
-  B -- yes --> C{onboarding, report page<br/>or a workout recording?}
+  B -- yes --> C{first run, report page<br/>or a workout recording?}
   C -- yes --> A
   C -- no --> D[Report a problem]
-  D -- Send --> E[sendFeedback: Sentry feedback]
+  D -- Send --> E[sendFeedback]
 ```
 
-- The detector (`src/lib/shake.ts`) follows Square's Seismic: at least 4 readings in the last half second, three
-  quarters of them past 1.33 g. A shake keeps that up; a step's spike does not. It is pure and tested. The listener (`ShakeToReport.tsx`) runs only while the app is in
-  front and both switches are on, so no sensor runs in the background. It ignores shakes during onboarding, on the
-  report page and while a workout records, where running shakes the phone.
-- What goes: the words the person typed (up to 4,000 characters), the route they shook on as the `screen` tag, the
-  install id and the device, OS and app context. Feedback events skip `beforeSend`, but the native device-context
-  integration still fills them (battery, memory, storage, locale, kernel), so a global-scope event processor
-  (`scrubFeedback`, tested) puts them through `scrubEvent`'s allowlist and keeps only the feedback. Nothing else is
-  attached: no screenshot (the screens show health data), no breadcrumbs, no logs.
-- The accelerometer is `expo-sensors`. Its manifest asks for `ACTIVITY_RECOGNITION` (for its pedometer), which Pulse
-  does not use, so `app.json` blocks it. On Android 12+ it reads only 5 times a second unless the app declares
-  `HIGH_SAMPLING_RATE_SENSORS` (an install-time permission, no prompt); too slow to catch a shake, so `app.json` declares
-  it and the listener asks for 20 Hz.
-- Sentry's own shake option (`enableShakeToReport`) needs SDK 8; Expo SDK 57 pins 7.11, so Pulse detects the shake.
+- The detector (`src/lib/shake.ts`) is pure and tested. The listener runs only while the app is in front, so no sensor runs in the background.
+- A build without an address opens the page as well, but Send fails there.
+- What goes: the typed words (up to 4,000 characters), the route, the install id and the context above. `scrubFeedback` drops the rest.
+- `app.json` declares `HIGH_SAMPLING_RATE_SENSORS`, because Android 12 and later otherwise gives 5 readings a second, too few to see a shake. It blocks
+  `ACTIVITY_RECOGNITION`, which `expo-sensors` asks for and Pulse doesn't need.

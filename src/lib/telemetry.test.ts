@@ -155,7 +155,7 @@ describe("scrubbing", () => {
       type: undefined,
       event_id: "e1",
       level: "error",
-      release: "in.portlabs.pulse@0.5.0+12",
+      release: "com.pahnkcn.pulse@0.5.0+12",
       fingerprint: ["coach.provider"],
       tags: { code: "coach.provider", status: 401, nested: { no: 1 } },
       message: "resting HR 58 bpm",
@@ -164,7 +164,7 @@ describe("scrubbing", () => {
       extra: { body: "sleep 7.5 h" },
       breadcrumbs: [{ category: "console", message: "hrv 40" }],
       modules: { ai: "7" },
-      contexts: { device: { model: "Pixel 8", name: "Aditya’s Pixel", battery_level: 54 }, os: { name: "Android", version: "15", kernel_version: "x" }, app: { app_version: "0.5.0", app_start_time: "t" }, culture: { locale: "en-IN" }, trace: { trace_id: "t" } },
+      contexts: { device: { model: "Pixel 8", name: "Robin’s Pixel", battery_level: 54 }, os: { name: "Android", version: "15", kernel_version: "x" }, app: { app_version: "0.5.0", app_start_time: "t" }, culture: { locale: "en-IN" }, trace: { trace_id: "t" } },
       exception: {
         values: [
           {
@@ -178,7 +178,7 @@ describe("scrubbing", () => {
     } as unknown as ErrorEvent;
     const out = scrubEvent(event);
     const text = JSON.stringify(out);
-    for (const leak of ["AIza", "key=", "googleapis", "81", "58", "email", "ip_address", "request", "extra", "breadcrumbs", "modules", "Aditya", "battery", "culture", "trace_id", "vars", "context_line", "kernel"]) expect(text).not.toContain(leak);
+    for (const leak of ["AIza", "key=", "googleapis", "81", "58", "email", "ip_address", "request", "extra", "breadcrumbs", "modules", "Robin", "battery", "culture", "trace_id", "vars", "context_line", "kernel"]) expect(text).not.toContain(leak);
     expect(out.exception?.values?.[0].value).toBe("Request to /v#/models failed: weight # kg");
     expect(out.message).toBe("resting HR # bpm");
     expect(out.user).toEqual({ id: "install-id" });
@@ -242,10 +242,10 @@ describe("traces and logs", () => {
     const span = t.scrubSpan({
       span_id: "a", trace_id: "b", start_timestamp: 1, op: "navigation",
       description: "GET https://generativelanguage.googleapis.com/v1/models?key=AIzaSyFAKEKEY1234567890 took 812ms",
-      data: { "route.name": "metric/[key]", "route.params": { key: "hrv" }, "http.url": "https://x.io?key=1", "frames.total": 120, records: 4810, owner: "app", note: "HRV 81.1 ms on 2026-11-02", "sentry.release": "in.portlabs.pulse@0.5.0+1" },
+      data: { "route.name": "metric/[key]", "route.params": { key: "hrv" }, "http.url": "https://x.io?key=1", "frames.total": 120, records: 4810, owner: "app", note: "HRV 81.1 ms on 2026-11-02", "sentry.release": "com.pahnkcn.pulse@0.5.0+1" },
     } as never);
     expect(span.description).toBe("GET /v#/models took #ms");
-    expect(span.data).toEqual({ "route.name": "metric/[key]", "frames.total": 120, records: 4810, owner: "app", "sentry.release": "in.portlabs.pulse@0.5.0+1" });
+    expect(span.data).toEqual({ "route.name": "metric/[key]", "frames.total": 120, records: 4810, owner: "app", "sentry.release": "com.pahnkcn.pulse@0.5.0+1" });
   });
 
   it("builds a transaction from the allowlist, with scrubbed spans and no request", async () => {

@@ -1,6 +1,6 @@
 # Tier 1 features: small additions on data Pulse already has
 
-Date: 2026-12-05. Status: plan, nothing built.
+Date: 2026-12-05. **Status: not started.** Whether to build any of it is still open. Its rules were brought in line with the code on 2026-12-25; look up the functions by name, since the code moves on.
 
 These five features came out of a comparison with another open-source, on-device health app. Only the ideas are taken. Its code is AGPL-3.0, so none of it is copied here.
 
@@ -16,7 +16,7 @@ All five keep the current UI. None adds a tab or a screen. Each one reuses data 
 
 Build order: U1 first (highest value, and the only one that rescores history), then U2 and U3 together (same file, same scheduler), then U4, then U5.
 
-Before every commit, run `pnpm typecheck && pnpm lint && pnpm test` (AGENTS.md).
+U1 changes a score, so it follows "Changing a score" in [AGENTS.md](../../AGENTS.md). All five need their copy in nine languages.
 
 ---
 
@@ -39,18 +39,18 @@ flowchart LR
 
 **Which night.** A tag on day D excludes the night scored on day D+1. This is the same pairing journal impact uses (`src/core/algorithms/journalImpact.ts`: behaviour on D, outcome on the next day).
 
-**Changes.** Read halo (`~/personal/halo`) beside every pipeline edit (AGENTS.md). If halo has no such exclusion, the Pulse-only part goes in its own helper, so the copies stay comparable.
-- `src/pipeline/engine.ts` `foldEngineDay`: when the day is excluded, pass null instead of the night's value to `learn(...)`, which keeps Recovery's four baselines (since `docs/adr/0003` they are no longer in `e.aggs`). `update()` holds a baseline on a null, so `src/core/scoring/baselines.ts` needs no change.
+**Changes.**
+- `src/pipeline/engine.ts` `foldEngineDay`: when the day is excluded, pass null instead of the night's value to `learn(...)`, which keeps Recovery's four baselines ([ADR 0003](../adr/0003-recovery-on-robust-baselines.md)). `update()` holds a baseline on a null, so `src/core/scoring/baselines.ts` needs no change. Health Monitor's ranges read the same baselines ([ADR 0009](../adr/0009-health-monitor-judges-by-recoverys-baselines.md)) and follow.
 - `src/pipeline/stage1.ts` `rhrBaseFor`: leave excluded days out of `rhrAggs`. That baseline feeds workout TRIMP and EPOC, and it is part of `stage1Key`, so excluded days must also be part of the key.
 - `src/pipeline/stage2.ts`: pass the set of excluded days (built from the `journal` map it already reads) into the fold.
-- Check `src/pipeline/restingHr.ts` and the Health Monitor's own baselines (`src/core/algorithms/healthMonitor.ts`). Apply the same exclusion there, or write down here why not.
+- Check `src/pipeline/restingHr.ts` and the 30 nights the illness signal compares with (`src/core/algorithms/healthMonitor.ts`). Apply the same exclusion there, or write down here why not.
 - Invalidation. A tag edit on day D must rescore D+1 and every later day (a running baseline never forgets a night outright), not only D. Check what `src/actions/journal.ts` marks dirty and how `stage2`'s `resume` picks its start day, and widen the dirty range if needed.
-- Bump `SCORING_VERSION` (34 to 35) in `src/pipeline/types.ts`.
+- Raise `SCORING_VERSION` in `src/pipeline/types.ts` by one.
 
 **UI.**
 - One toggle in Settings › Data: "Keep tagged days out of my baselines", on by default.
 - One line on the Recovery info sheet when it applies: "3 tagged nights are left out of your baseline."
-- Copy goes through i18n keys (English first; other languages fall back).
+- Copy goes through i18n keys.
 
 **Tests.**
 - An engine test: an `illness` tag on D leaves day D+2's HRV baseline equal to the run without night D+1; with the toggle off, the baseline includes it.
@@ -143,6 +143,6 @@ Both fill the same editable list that AI estimates use. The person can check the
 ## Open questions
 
 1. U1: should `illness` also exclude the tagged day's own night (D), not only D+1? Illness starts before you tag it. The plan uses D+1 for consistency with journal impact.
-2. U1: do the halo EWMA baselines (Health Monitor) get the same exclusion? This plan assumes yes, pending a read of `src/core/scoring/baselines.ts` and its callers.
+2. U1: does the illness signal get the same exclusion? This plan assumes yes, pending a read of `src/core/algorithms/healthMonitor.ts`.
 3. U2: off by default, or on for anyone whose caffeine habit qualifies? This plan says off.
 4. U3: is 25% the right threshold for one night on the Air? Check against real readings once the battery history is long enough.

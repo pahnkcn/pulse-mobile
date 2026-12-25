@@ -1,6 +1,6 @@
 // About (U21): one line, the version (and the scoring version in development builds), the repo, and Report a bug (the in-app report page,
 // docs/telemetry.md § Shake to report). Ported from
-// pulse (app)/more/About.tsx. Licence and full credits stay in LICENSE, NOTICE and the README.
+// pulse (app)/more/About.tsx. The licence and its notices stay in LICENSE.
 import { Linking, View } from "react-native";
 import { push } from "@/ui/navigate";
 import { useTranslation } from "react-i18next";
@@ -12,7 +12,7 @@ import { Text } from "@/ui/Text";
 import { cn } from "@/ui/cn";
 import { BODY, ROW, ROW_RULE } from "../settings/controls";
 
-export const REPO_URL = "https://github.com/adityaongit/pulse";
+export const REPO_URL = "https://github.com/pahnkcn/pulse-mobile";
 
 export function About({ version, scoringVersion }: { version: string; scoringVersion: number }) {
   const { t } = useTranslation("more");

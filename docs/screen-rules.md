@@ -1,67 +1,48 @@
-# Screen rules (Phase 2 and after)
+# Building a screen
 
-Every screen stream follows these. A stream brief adds its own scope on top.
+The short version. [design/spec.md](design/spec.md) has the decisions behind each screen and token.
 
-## Look: exactly the Pulse PWA
+## Parts
 
-- Each screen is the web page ported line for line: `src/app/(app)/<route>/page.tsx` in the pulse repo and the
-  components it uses. Same layout, order, copy, spacing, tokens, colours, states and reason codes. Copy is final: never
-  reword it.
-- Build only from the kit (`src/ui`): shells, metrics, charts, `Text`, `Card`, `Button`, `Icon`. No platform-default
-  visuals: no Material components, no system headers or tab bars, no new visual ideas. If React Native cannot reproduce
-  something the web does, say so in the report with the exact difference; do not invent a substitute.
-- Native only in behaviour: the native stack's push and swipe-back, task pages as routes (`<TaskPage>`, `src/ui/shells/TaskPage.tsx`), the
-  centred info card (`InfoButton`).
-- Haptics, always through `src/ui/haptics.ts` (its header lists where each kind fires). The kit already fires them for
-  `Button` (primary and sheet buttons), tabs, segmented controls, day changes, chart scrubbing and pull to refresh. A
-  screen adds: `haptic.tap()` on a custom action control, `haptic.success()` after a save (DoneScreen does it),
-  `haptic.error()` when a save fails, `haptic.warning()` when a destructive confirm appears, `haptic.toggle(on)` on a
-  switch. Never on a row or link that only navigates.
-- Every metric renders its five states through `MetricState` with the reason codes of `src/lib/reasons.ts`.
-- The web's `loading.tsx` skeleton for a route is what the screen shows while its data loads.
+- **Build from `src/ui`:** shells, metric components, charts, `Text`, `Card`, `Button`, `Icon`, `Press`. Platform defaults such as
+  system headers and Material components stay out. When something is missing, add it to the kit, not to the screen.
+- **Pick the shell by the kind of page:** `PageShell` for a tab, `DetailShell` for a page that opens over the tabs, `TaskPage` for a form
+  that is saved or dismissed (`DoneScreen` confirms it). Sections and cards are `SectionShell`.
+- **`Text` is ours,** from `src/ui/Text.tsx`. It picks the font file from the classes and gives Thai the line height its marks need.
+- **Colours come from the tokens** through classes, or `useTheme()` for Skia and icons. Colour means something here: `src/lib/bands.ts` says
+  which band has which colour. The app has a light, a dark and a black theme.
+- **Open a page with `push`** from `src/ui/navigate.ts`, which drops the second tap of a double tap.
+- **Haptics** come from `src/ui/haptics.ts`, whose header lists when each one fires. Rows that only open a page have none.
 
 ## Data
 
-- Routes are files under `app/`. Tab roots are `app/(tabs)/index.tsx` (Home), `health.tsx`, `journal.tsx`, `more.tsx`;
-  every other screen is a route outside the group (for example `app/sleep.tsx`, `app/activity/[id].tsx`), so it pushes
-  over the tabs with the native transition.
-- A screen loads its view model with `useScreen((ctx) => getX(ctx, ...), [deps])` (`src/screens/useScreen.ts`). Never
-  call the database or a repository from a component.
-- Queries are `src/queries/<name>.ts`, ported from pulse `src/server/queries/<name>.ts`: identical logic, reads through
-  `ctx.store` repositories and the shared helpers in `src/queries/common.ts`. View-model types are `src/queries/types.ts`
-  (a copy of pulse's). Mappers and info copy shared by screens are in `src/screens/_lib/`.
-- The web's Server Actions become functions in `src/actions/<name>.ts` taking the `Store` (`src/data/store.ts`), with
-  pulse's zod validation; after a write they call `dataChanged()` so every mounted screen reloads.
-- The day parameter is the route param `d` (the web's `?d=`), read with `useLocalSearchParams` and resolved with
-  `parseDay` from `src/lib/url.ts` against `todayOf(ctx)`.
-- One person per install: no user ids, no demo mode, no admin. Google is reached only through `src/google/*`.
+- `useScreen((ctx) => getX(ctx, …), [key, …])` loads the view model. Reading and shaping happen in `src/queries`, writing in
+  `src/actions`. After a write, call `dataChanged()`.
+- Every metric goes through `MetricState`, which shows its loading, empty, reason and Provisional states. A card without data hides or
+  says why. It never shows a made-up number.
+- A day in a link is the parameter `d`, read with `parseDay` (`src/lib/url.ts`).
+- Render maps the view model to props. Heavy shaping goes in the query.
+- Import and scoring belong to the app's state. A screen can ask for a run, never do one itself.
 
-## Tests
+## Speed
 
-- Port pulse's test for each query file onto `seededCtx()` (`src/queries/testing.ts`: the F2 seed scored on SQLite, at
-  F6's time zone, profile and `now`).
-- Where F6 has cases for a query (Home, Sleep, Recovery, Strain, Metric detail), `expectF6(query, day, vm, key?)` must
-  pass for every F6 day. F6 was recorded in pulse's demo mode: a field that differs only because the phone has no demo
-  mode is reported with its exact values, never patched to match.
+- Lists longer than about 30 rows use `FlatList`.
+- Animate on the UI thread, with Reanimated shared values or Skia. A `setState` per frame drops frames.
+- A page's heavy parts wait for its transition (`useScreenReady`). Pages start their loads on the first render, not later.
+- No timers, except for a clock or a live reading, and those stop when the page isn't in front.
+- Judge smoothness on a release build. A development build is slower.
 
-## Performance
+## Words
 
-The app must stay at the frame rate of the phone. On every screen:
+- Every text is an i18n key ([i18n.md](i18n.md)). ESLint reports text written into a component.
+- Every control has a spoken label, and a chart says its reading in one sentence.
+- Leave room: Thai needs taller lines, German and Russian longer ones. Try the page at the largest text size.
 
-- Render maps view models to props and nothing more. Heavy shaping (arrays of hundreds of points) happens once, in the
-  query or under `useMemo`, never on every render.
-- Long lists (more than about 30 rows) use `FlatList`, not a `.map` inside a `ScrollView`.
-- Animation runs on the UI thread (Reanimated shared values, Skia), never a `setState` per frame.
-- Charts get arrays prepared once; do not rebuild them per render or per gesture.
-- No timers or polling, except the live heart-rate screen (one pull every 60 s, stopped when the screen loses focus,
-  with `useFocusEffect`).
-- Screens never run sync or the pipeline; the background stream owns that.
-- Smoothness is judged on a release build: development mode and Expo Go are slower by design.
+## Before you call it done
 
-## Shared files
-
-Do not edit: `src/ui/**`, `src/queries/common.ts`, `src/queries/types.ts`, `src/queries/testing.ts`,
-`src/screens/_lib/**`, `src/screens/useScreen.ts`, `src/data/**`, `src/pipeline/**`, `src/google/**`, `src/core/**`,
-`src/lib/**`, `src/profile.ts`, `app/(tabs)/_layout.tsx`, `package.json`. Put the exact change you need and why in your
-report. The one exception: a stream that adds a sheet route adds its `<Stack.Screen name="<name>" ...>` line
-to `app/_layout.tsx` and nothing else there.
+- `scripts/renderSafety.test.ts` finds the two mistakes that crash a screen: a Skia element outside a canvas, and a `0` or an empty string
+  rendered by `{a && <X />}`. Write `{!!a && …}` or a ternary.
+- A new page is declared in `app/_layout.tsx` and can be found through Search ([architecture.md](architecture.md), "Common changes and the
+  files they touch").
+- Look at it in an emulator, with data and without ([testing.md](testing.md)).
+- When the page changes what it shows, update its lines in [screens-check.md](screens-check.md).

@@ -1,8 +1,8 @@
-// Exports parity fixtures for the native port (pulse-android, docs/plan.md § 6): the 180-day demo seeded into the
+// Exports parity fixtures for a port of Pulse to another platform: the 180-day demo seeded into the
 // in-memory Store at a fixed instant, the rows the seed wrote, everything the pipeline stored, and the screen view
 // models for a fixed set of dates, as JSON. Deterministic: two runs write byte-identical files.
 //
-//   pnpm export-fixtures [outDir]      (default ~/personal/pulse-android/fixtures/demo)
+//   npx tsx scripts/export-fixtures.ts [outDir]      (default: pulse-fixtures in the temporary folder)
 //
 // JSON rules: object keys sorted, `undefined` fields omitted, NaN and ±Infinity written as the strings "NaN",
 // "Infinity" and "-Infinity". Arrays keep their order (rows are sorted by their key first). A file whose JSON is over
@@ -48,7 +48,7 @@ const SERIES: SeriesKind[] = ["hr", "still_hr", "strain", "stress", "energy_bank
 const GZIP_OVER = 1_000_000;
 
 const ROOT = path.resolve(__dirname, "..");
-const OUT = path.resolve(process.argv[2] ?? path.join(os.homedir(), "personal/pulse-android/fixtures/demo"));
+const OUT = path.resolve(process.argv[2] ?? path.join(os.tmpdir(), "pulse-fixtures"));
 
 /** A JSON-safe copy: keys sorted, undefined dropped (null in arrays, as JSON.stringify), non-finite numbers as strings. */
 function norm(x: unknown): unknown {

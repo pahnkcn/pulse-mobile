@@ -42,10 +42,10 @@ describe("app.config.js", () => {
     expect(out).not.toHaveProperty("expo");
   });
 
-  it("allows Kotlin-escaped segments like in.portlabs.pulse", () => {
-    vi.stubEnv("EXPO_PUBLIC_ANDROID_PACKAGE", "in.portlabs.pulse");
+  it("allows Kotlin-escaped segments like in.example.pulse", () => {
+    vi.stubEnv("EXPO_PUBLIC_ANDROID_PACKAGE", "in.example.pulse");
     const out = appConfig({ config: baseConfig() });
-    expect(out.android?.package).toBe("in.portlabs.pulse");
+    expect(out.android?.package).toBe("in.example.pulse");
   });
 
   it.each(["pulse", "com.my-app.pulse", "com.123.pulse"])(

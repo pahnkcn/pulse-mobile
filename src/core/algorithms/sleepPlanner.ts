@@ -108,7 +108,7 @@ export function sleepPlan(input: SleepPlannerInput): SleepPlan {
     debtMin: debtNeedMin(input.debtMin),
     napMin: Math.max(0, input.napMin),
   };
-  // Pulse: the range bounds what the terms add, never the baseline itself, which carries the engine's need (docs/engine-plan.md fix 19).
+  // Pulse: the range bounds what the terms add, never the baseline itself, which carries the engine's need (docs/engine.md fix 19).
   const lo = Math.min(c.needRangeHours[0], input.baselineNeedHours);
   const hi = Math.max(c.needRangeHours[1], input.baselineNeedHours);
   const needMin = Math.min(hi * 60, Math.max(lo * 60, parts.baselineMin + parts.strainMin + parts.debtMin - parts.napMin));

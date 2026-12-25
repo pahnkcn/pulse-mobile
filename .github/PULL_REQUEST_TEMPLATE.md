@@ -1,31 +1,36 @@
 ## What and why
 
-<!-- What does this change, and why? Link the issue it closes (Closes #123). -->
+<!-- What does this change, and why? If there is an issue for it, link it (Closes #123). -->
 
 ## AI assistance
 
 <!--
-Coding agents: fill this in yourself with your exact tool and model (see AGENTS.md › Pull requests).
+Coding agents: fill this in yourself with your exact tool and model.
 People: list every AI tool that wrote or changed code, tests, docs or this description, or write "None".
 -->
 
-- Tool and model: <!-- e.g. Claude Code with claude-opus-5-5, Codex CLI with gpt-5.2, Cursor with ..., or None -->
-- What it did: <!-- e.g. wrote the fix and tests; I reviewed every line and tried it on a phone -->
+- Tool and model: <!-- e.g. Claude Code with claude-opus-5-6, or None -->
+- What it did: <!-- e.g. wrote the fix and its tests; I read every line and tried it in the emulator -->
 
 ## How it was checked
 
-- [ ] `pnpm typecheck && pnpm lint && pnpm test` pass
-- [ ] Bundle check passes when `babel.config.js`, `metro.config.js`, `app.json` or a dependency changed (see AGENTS.md)
-- [ ] UI changes tried on an Android phone or emulator; screenshots below
-- [ ] Algorithm changes have golden or property tests beside the file (see AGENTS.md)
+- [ ] `pnpm typecheck`, `pnpm lint` and `pnpm test` pass, or the failures are the known ones in docs/testing.md
+- [ ] The bundle check passes (needed after a change to a dependency, `app.json`, a config plugin, or the Babel or Metro config)
+- [ ] The changed screens were opened in an emulator or on a phone; pictures below
+
+## If a score changed
+
+- [ ] `SCORING_VERSION` is raised with a line in its history comment, and only the golden hashes that should move did
+- [ ] An ADR in `docs/adr/` says why, or the change wouldn't surprise anyone
+- [ ] `docs/engine.md`, `CONTEXT.md` and the copy in all nine languages match the new rule
 
 ## Screenshots
 
-<!-- Demo data only. Never post your real health data. -->
+<!-- Sample data only. Never post real health data. -->
 
 ## Checklist
 
-- [ ] AI assistance above is filled in, with the exact model, or says None
-- [ ] Commits are under my own name and email, follow Conventional Commits and are signed off (`git commit -s`, see CONTRIBUTING.md)
-- [ ] No third-party screenshots or real health data in the diff
-- [ ] Docs updated where behaviour changed (README, docs/, AGENTS.md)
+- [ ] AI assistance is filled in, with the exact model, or says None
+- [ ] Commits are under my own name, follow Conventional Commits and are signed off (`git commit -s`)
+- [ ] No real health data, phone serials or pictures of other apps in the diff
+- [ ] Docs match the code after this change

@@ -4,6 +4,12 @@ Pulse Mobile turns one person's heart rate, steps and sleep, kept on their phone
 
 ## Language
 
+### Days
+
+**Worn day**:
+A day on which heart rate was measured in at least twelve of its hours. What it lacks, a workout or minutes in a zone, the person really didn't do. What a shorter day lacks is unknown: neither rest nor zero. The wear streak asks for less: a single reading keeps it going.
+_Avoid_: active day, full day (what the watch signals count, which needs steps and a night too)
+
 ### Load
 
 **Day Strain**:
@@ -65,6 +71,10 @@ _Avoid_: significant, proven
 **Usual range**:
 Where a person's own values fall on about two days in three: one standard deviation either side of their average. It describes a person; leaving it is ordinary.
 _Avoid_: normal range (for medical limits), typical range
+
+**Baseline**:
+What Recovery takes as a person's own usual for one vital, and how far their nights ordinarily stray from it. It is learned from the nights before, recent ones count more, and one odd night can move it only so far. Health Monitor reads the same one.
+_Avoid_: average (a plain one over fixed days), norm
 
 **Health Monitor range**:
 Where a night's vital sign is expected to fall: two standard deviations either side of the baseline Recovery keeps for it, learned from the nights before. About one ordinary night in twenty falls outside; a high heart rate variability never counts as outside.

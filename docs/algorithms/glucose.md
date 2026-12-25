@@ -2,15 +2,15 @@
 
 Health › Glucose (`/health/glucose`, `src/queries/glucose.ts`) reads every blood glucose reading Health Connect holds:
 a continuous monitor (CGM) writing every 5 to 15 minutes, or a meter's spot readings. Everything is computed when the
-screen opens; nothing goes through the pipeline, so `SCORING_VERSION` is unchanged.
+screen opens and nothing goes through the pipeline, so a change here needs no new `SCORING_VERSION`.
 
 ## Import
 
 `mapGlucose` (`src/health/import.ts`) keeps each `BloodGlucoseRecord` as its own row (`glucose_readings`, through
 `upsertGlucose`): time, local day, mg/dL (one decimal), and Health Connect's specimen source, meal type and relation to
 a meal as their constant names (`INTERSTITIAL_FLUID`, `FASTING` …; unknown is null). A reading at or below zero, above
-1000 mg/dL or without a time is skipped. The day mean the charts use is still written beside it. `IMPORT_VERSION` 13
-re-reads the history window so readings from before the change are stored too; a re-import replaces the window's rows.
+1000 mg/dL or without a time is skipped. The day mean that the charts use is written beside them. A re-import replaces the
+rows of the days it reads, and a change to the mapping raises `IMPORT_VERSION`.
 
 ## Sensor days and meter readings
 

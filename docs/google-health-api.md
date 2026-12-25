@@ -1,18 +1,19 @@
 # Google Health API: ECG, irregular rhythm and missing HRV
 
-Health Connect carries neither ECG readings nor irregular rhythm notifications (IRN), so the Health Monitor's heart-rhythm
-card had no source after the move to Health Connect (`docs/rewrite-plan.md`). It does carry HRV, but only from 1 to 200 ms
-(see "HRV above 200 ms"), so a higher night never arrives. Pulse reads those two data types, and the HRV of the nights
-Health Connect has none for, from the Google Health API (v4) on the phone. Everything else still comes from Health Connect.
+Health Connect carries neither ECG readings nor irregular rhythm notifications (IRN). It does carry HRV, but only from 1 to
+200 ms (see "HRV above 200 ms"), so a higher night never arrives. Pulse reads those two data types, and the HRV of the
+nights Health Connect has none for, from the Google Health API (v4) on the phone. Everything else comes from Health
+Connect, and the connection is off until the person makes it.
 
 - No server and no client secret: the token comes from Google Play services' Authorization API
-  (`modules/pulse-google`), for the Android OAuth client registered in the owner's own Google Cloud project (a Personal
+  (`modules/pulse-google`), for the Android OAuth client registered in the person's own Google Cloud project (a Personal
   mode project, below).
 - No refresh token exists on the phone, and the access token (one hour) is held in memory only
-  (`src/google/auth.ts`). Once the owner has consented, Play services hands out a fresh token without a screen.
+  (`src/google/auth.ts`). Once the person has consented, Play services hands out a fresh token without a screen.
 - Read-only scopes: `googlehealth.ecg.readonly`, `googlehealth.irn.readonly` and
   `googlehealth.health_metrics_and_measurements.readonly`. The last is the narrowest that covers HRV, and Google's consent
-  screen names all health metrics and measurements for it; Pulse asks for the daily HRV only.
+  screen names all health metrics and measurements for it. Pulse asks for the daily HRV only, and reading anything else
+  with it is the decision of this repository's owner ([AGENTS.md](../AGENTS.md)).
 - The records go to the Store's `health_records` (kinds `ecg`, `irn` and `hrv`), which a Health Connect re-import leaves
   alone.
 
@@ -46,12 +47,12 @@ respiratory rate arrived as always. Importing again or granting access again cha
 - `src/data/googleHrv.ts` lays the value over the day's row each time it is read. It never writes into the imported row, so
   Health Connect's own value wins as soon as there is one, and a re-import changes nothing.
 - The night scores as if Health Connect had carried it (`src/pipeline/googleHrv.test.ts`), and counts in the person's
-  baseline up to 1,000 ms (`docs/adr/0003-recovery-on-robust-baselines.md`). New or changed HRV rescores the days
+  baseline up to 1,000 ms ([ADR 0003](adr/0003-recovery-on-robust-baselines.md)). New or changed HRV rescores the days
   (`googleFetched` in `src/state/app.ts`); so does removing the records.
 - Stress reads HRV samples with their times. The API's value is one figure for a night, without a time, so Stress leaves
   that night's HRV out, as before.
 
-## One-time setup by the owner
+## One-time setup
 
 Pulse is installed from an APK and Google has never verified it. For an unverified app, Google lets in only the
 accounts its Cloud project allows and answers anyone else with **Access blocked** ("… has not completed the Google
@@ -77,14 +78,12 @@ expiry of the grant. Another account gets `client_user_mismatch`.
 A connection made before Pulse read HRV lacks its scope. The quiet fetches stop until it is granted: Settings says "Google
 needs your consent again", and **Fetch now** opens the consent screen once.
 
-Google holds a `(package name, SHA-1)` pair globally across **all** Google Cloud projects (not just your own). If you
-already registered that pair in an earlier project, delete the old Android client first. Because the pair is global, a
-fork or local build using `in.portlabs.pulse` (or this fork's `com.pahnkcn.pulse`) with the template
-`android/app/debug.keystore` (`5E:8F:16:...`) hits `"The request failed because the Android package name and fingerprint
-are already in use"`. To fix it for local builds without dirtying git, copy `.env.example` to `.env.local` and set
-`EXPO_PUBLIC_ANDROID_PACKAGE` to your own package name (for `eas build`, set it in EAS environment variables or edit
-`expo.android.package` in `app.json`, since EAS ignores `.env.local`), then run
-`npx expo prebuild --platform android --clean` before rebuilding, or sign with your own keystore.
+Google holds a `(package name, SHA-1)` pair once for **all** Google Cloud projects, not just your own. If you registered the
+pair in an earlier project, delete the old Android client first. Anyone else who builds this repository with its package
+name and the template's debug key gets `"The request failed because the Android package name and fingerprint are already in
+use"`. They copy `.env.example` to `.env.local`, set `EXPO_PUBLIC_ANDROID_PACKAGE` to a package name of their own, and run
+`npx expo prebuild --platform android --clean` before building. (`eas build` ignores `.env.local`: set it in the EAS
+environment.)
 
 A watch without ECG (such as the Fitbit Air) sends notifications only, and both features are available in some
 countries only.
@@ -97,9 +96,9 @@ The SHA-1 is the key that signed the installed APK's, whatever the build type. S
 |---|---|---|
 | `pnpm android`, or a release from the generated `android/` (`gradlew assembleRelease`, `expo run:android --variant release`) | `android/app/debug.keystore`, the template's debug key, which prebuild also sets for release | `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25` |
 | `eas build` (cloud or `--local`) | The EAS project's keystore | `npx eas-cli@latest credentials` |
-| Google Play | Play App Signing | Play Console › App integrity |
 
-`~/.android/debug.keystore` signs other Android Studio projects, not this one. `apksigner verify --print-certs <apk>`
+`~/.android/debug.keystore` signs other Android Studio projects, not this one. A build signed with a key of our own
+([releases.md](releases.md)) has that key's SHA-1. `apksigner verify --print-certs <apk>`
 (Android SDK build-tools) prints any APK's SHA-1. An APK signed with another key needs its own Android client, and
 Android won't install it over one signed with a different key.
 
@@ -150,15 +149,15 @@ after consent: Pulse shows "Google needs your consent again" and **Fetch now** o
 | 429 | Waits with full jitter (up to 1, 2 and 4 seconds) and retries three times |
 | 5xx, no network | "Try again later" |
 
-Failures are reported with codes only (`docs/telemetry.md`): `google.auth.failed` (`reason`: the native code),
+Failures are reported with codes only ([telemetry.md](telemetry.md)): `google.auth.failed` (`reason`: the native code),
 `google.fetch.failed` (`status`, `dataType`), `google.ecg.rejected` (`count`). Never a token, a URL or a value.
 
 ## Disconnect
 
 Disconnect posts the current token to Google's revocation endpoint (`https://oauth2.googleapis.com/revoke`), which ends
 the whole grant, then drops it from Play services' cache. When no token can be had without a screen, Pulse says so and
-the owner removes its access in their Google Account (Security › Third-party connections). The fetched records stay
-until the owner removes them.
+the person removes its access in their Google Account (Security › Third-party connections). The fetched records stay
+until the person removes them.
 
 ## On the screens
 

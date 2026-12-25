@@ -3,10 +3,10 @@
 # usage: scripts/github-release.sh <version> <apk>...
 # Creates the release v<version>, titled "Pulse Mobile <version>", on HEAD (or reuses it if it exists) and uploads each
 # APK as an asset, named as the file is (pulse-mobile-<version>-<abi>.apk). <version> must be app.json's expo.version.
-# The token is $GH_TOKEN (~/.zshrc sets it to adityaongit's under ~/personal/; $GITHUB_TOKEN there is the work
-# account's, so it is not used), else the github.com password git's credential helper holds.
+# The token is $GH_TOKEN, else the github.com password git's credential helper holds. It needs write access to REPO,
+# which is also where the app looks for a newer version (RELEASES_URL in src/state/update.ts).
 set -euo pipefail
-REPO=adityaongit/pulse-mobile
+REPO=pahnkcn/pulse-mobile
 version=${1:?usage: scripts/github-release.sh <version> <apk>...}
 shift
 [ $# -gt 0 ] || { echo "no APKs given" >&2; exit 1; }

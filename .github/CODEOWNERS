@@ -1,2 +1,2 @@
-# Every change needs the maintainer's review (the main ruleset requires code owner review).
-* @adityaongit
+# GitHub asks the maintainer to review every pull request someone else opens. Merging does not wait for it.
+* @pahnkcn

@@ -1,54 +1,38 @@
-# Fitbit Air battery
+# The band's battery
 
-The header's band (`src/ui/shells/SyncStatus.tsx`) shows the Fitbit Air's battery, "37%", like WHOOP's battery slot.
-Without a reading under 12 hours old it shows the sync's age ("12m") as before. A charging band shows a bolt; 20 % or
-less (not charging) turns the number to the warning colour. The dot keeps showing the sync's state.
+The header's band icon (`src/ui/shells/SyncStatus.tsx`) shows the Fitbit Air's battery, such as "37%". When there is no reading from the last 12 hours it shows
+how long ago the last sync was. A charging band shows a bolt, and 20 % or less turns the number to the warning colour.
 
-Tapping the band opens Settings › Data source, which lists the last reading with its age ("37%, read 20 minutes ago",
-shown at any age) and **Last charged**. Pulse can't ask the band when it last charged, so it notes the time of the
-last reading that saw it charging, or whose percent had risen 3 points or more since the reading before.
+Settings › Data source has the last reading with its age, and **Last charged**. The band can't say when it was charged, so Pulse notes the last reading that saw it
+charging, or that had risen by 3 points or more.
+
+The rules are in `src/health/airBattery.ts`, the reading itself in `modules/pulse-air`.
 
 ## Where the number comes from
 
-The Air has no standard Bluetooth Battery Service. Its battery lives behind Fitbit's private Golden Gate channel, the
-one Google Health syncs over. `modules/pulse-air` carries Golden Gate's open-source native stack and a port of
-[fitbit-air](https://github.com/ThoreKoritzius/fitbit-air)'s battery read (MIT; attribution in
-`modules/pulse-air/NOTICE.md`).
+The Air has no standard Bluetooth battery service. Its battery sits behind Fitbit's own channel, the one Google Health syncs over. `modules/pulse-air` carries the
+open-source stack of that channel (Golden Gate) and a port of the battery read from [fitbit-air](https://github.com/ThoreKoritzius/fitbit-air). The licences are in
+[`modules/pulse-air/NOTICE.md`](../modules/pulse-air/NOTICE.md).
 
 ```mermaid
 flowchart TD
-  Sync[Pulse open: every minute<br>Data source opened<br>background task] --> Due{due? 5 min while open, 2 while charging,<br>1 on Data source, 60 from the background<br>Nearby devices granted? a Fitbit Air paired?}
-  Due -->|no| Keep[keep the saved reading]
-  Due -->|yes| Connect[connect to the bonded Air<br>subscribe to its tracker channel]
-  Connect --> Quiet{Google Health syncing?}
-  Quiet -->|busy, up to 10 s| Quiet
-  Quiet -->|quiet| DTLS[Golden Gate: Gattlink, lwIP, DTLS 1.2<br>with the band's public BOOTSTRAP key]
-  DTLS --> Get["CoAP GET /md/606<br>protobuf: 13 percent, 10 on charger, 12 millivolts"]
-  Get --> Handoff[hand-off: a stack that refuses every key<br>makes the Air reset; Google Health takes over]
-  Handoff --> Save[(AsyncStorage pulse.air.battery)]
-  Save --> Header[header shows 37%]
+  S[Pulse open, Data source opened,<br/>or the background task] --> D{Time for a read?<br/>Nearby devices allowed?<br/>A Fitbit Air paired?}
+  D -->|no| K[Keep the last reading]
+  D -->|yes| C[Connect to the paired band]
+  C --> Q{Is Google Health syncing?}
+  Q -->|yes, wait up to 10 s| Q
+  Q -->|no| R[Read the battery]
+  R --> H[Hand the band back to Google Health]
+  H --> A[(AsyncStorage pulse.air.battery)]
 ```
 
-## Costs and limits
+## Limits
 
-- **Google Health glitch.** Any secure session, even a clean battery read, leaves Google Health's Alarms and band
-  settings saying they can't sync for about a minute (found by AirBuzz, 0.9.11). Google Health's own data sync is
-  not affected. So reads are paced: every 5 minutes while Pulse is open, every 2 while the band charges (it is off
-  the wrist then), on opening Data source when the last read is over a minute old, and at most hourly from the
-  background task. There is no cheaper source: bonded to Google Health the Air does not advertise, so there is no
-  broadcast to listen to.
-- **Permission.** It reads only when Nearby devices is already granted (Settings › Live heart rate asks for it). It
-  never asks on its own.
-- **Unofficial.** The channel is private and a firmware update could break it. Failures leave the header on the sync
-  age and send `air.battery.failed` with the code (`docs/telemetry.md`).
-- **arm64 only.** Other phones fall back to the sync age.
-- **Not health data.** The reading stays in AsyncStorage, never in SQLite or telemetry.
-
-## Files
-
-| File | What |
-|---|---|
-| `modules/pulse-air/android/.../AirBattery.kt` | connect, wait for a quiet channel, DTLS, GET `/md/606`, hand-off |
-| `modules/pulse-air/android/.../com/fitbit/goldengate/bindings/` | Golden Gate's Kotlin bindings (Apache-2.0) |
-| `modules/pulse-air/android/src/main/jniLibs/arm64-v8a/` | `libgg.so`, `libxp.so`, built from Golden Gate `b8a6f255` |
-| `src/health/airBattery.ts` | the hourly limit, the saved reading, `useAirBattery()` |
+- **A read disturbs Google Health a little.** For about a minute afterwards its Alarms and band settings say they can't sync. Its data sync isn't affected. So a read
+  happens every 5 minutes while Pulse is open, every 2 while the band charges, when Data source opens and the last read is over a minute old, and at most hourly from
+  the background.
+- **It never asks for a permission.** It reads only when Nearby devices is already allowed, which Settings › Live heart rate asks for.
+- **The channel is private,** so an update of the band could break it. Then the header falls back to the sync's age and `air.battery.failed` is reported
+  ([telemetry.md](telemetry.md)).
+- **arm64 only.** Other phones show the sync's age.
+- **It is device status, not health data.** It stays in AsyncStorage, never in SQLite.

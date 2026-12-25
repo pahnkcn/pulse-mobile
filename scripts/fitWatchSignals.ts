@@ -5,7 +5,7 @@
 // and the (i) texts in watchSignals.json quote its numbers, so change them with it. The file holds one row per
 // participant: keep it outside the repo.
 //
-//   tsx scripts/fitWatchSignals.ts <rows.json>
+//   npx tsx scripts/fitWatchSignals.ts <rows.json>
 //
 // <rows.json>: insulin_resistance_prediction/data/ir_prediction_data.pq from github.com/Google-Health/consumer-health-research
 // (Apache-2.0), as a JSON array with the file's own column names.

@@ -16,4 +16,3 @@ The Pulse engine follows a reference study, and the rule taken from it counts ev
 - People whose sitting pulse is near Zone 1 see lower Day Strain on nearly every day, workout days included.
 - Time in zones shows less than the raw time the pulse spent in a zone, so its explanation has to say so.
 - The whole history is rescored once. A full rescore also changes the Training Effect of workouts older than 30 days, so that fault is fixed in the same release.
-- The rule lives in this fork first. Upstream still follows the study until it has been tried on real data.

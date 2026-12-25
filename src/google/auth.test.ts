@@ -25,11 +25,11 @@ describe("pulse-google bridge", () => {
     const native: NativeMock = {
       authorize: vi.fn(),
       clearToken: vi.fn(),
-      androidClient: vi.fn(() => ({ packageName: "in.portlabs.pulse", sha1: ["AA:BB"] })),
+      androidClient: vi.fn(() => ({ packageName: "com.pahnkcn.pulse", sha1: ["AA:BB"] })),
     };
     const { bridge } = await loadGoogle(native);
     expect(bridge.googleAuthAvailable()).toBe(true);
-    expect(bridge.androidClient()).toEqual({ packageName: "in.portlabs.pulse", sha1: ["AA:BB"] });
+    expect(bridge.androidClient()).toEqual({ packageName: "com.pahnkcn.pulse", sha1: ["AA:BB"] });
 
     native.androidClient.mockReturnValueOnce(null);
     expect(bridge.androidClient()).toBeNull();

@@ -2,9 +2,8 @@
 
 Health › Cycle (`/health/cycle`, `src/queries/cycle.ts`) turns the periods and ovulation tests a female profile logs in
 Pulse or reads from Health Connect (`menstrual-period`, `ovulation-test` entries) into cycles, and sets the wearable's
-nightly values against the cycle's phases. Everything is computed when a screen opens; nothing goes through the
-pipeline, so `SCORING_VERSION` is unchanged and Recovery is scored as before. A male profile sees none of it, as the log
-shows no cycle entries for one.
+nightly values against the cycle's phases. Everything is computed when a screen opens and nothing goes through the
+pipeline, so a change here needs no new `SCORING_VERSION`, and no score reads the cycle. A male profile sees none of it.
 
 `src/core/algorithms/cycle.ts`, settings in `cycleConfig`.
 
@@ -81,7 +80,7 @@ follicular average. No population claim is made about how phases move these numb
 
 ## Not built
 
-A notification when a period is due (planned as off by default) is not built yet.
+There is no notification when a period is due. If one is added, it should be off by default.
 
 ## Tests
 

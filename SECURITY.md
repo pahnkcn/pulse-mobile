@@ -4,30 +4,30 @@ Pulse Mobile holds health data on the phone, so security reports are taken serio
 
 ## Reporting a vulnerability
 
-Report it privately through GitHub: **Security › Report a vulnerability** on this repository, or open
-<https://github.com/adityaongit/pulse-mobile/security/advisories/new>. Please do not open a public issue,
-discussion or pull request for a vulnerability.
+Report it privately at <https://github.com/pahnkcn/pulse-mobile/security/advisories/new> (**Security › Report a vulnerability** on
+this repository). If GitHub doesn't offer you that form, ask [@pahnkcn](https://github.com/pahnkcn) on GitHub for a private way to
+reach them, and leave out every detail until you have one. Keep the problem out of public issues, discussions and pull requests.
 
-Include what you found, how to reproduce it (with demo data where possible), and the impact you see. Never send
-real health data or exported files.
-
-Pulse Mobile is maintained by one person in their spare time. Expect an acknowledgement within a week, and a fix
-or a plan as soon as the issue is understood. You will be credited in the advisory unless you prefer not to be.
+Say what you found, how to reproduce it with sample data, and what someone could do with it. Never send real health data or
+an exported file. One person maintains this app in their spare time, so allow a week for a first answer.
 
 ## Supported versions
 
-Only the latest release and the latest commit on `main` are supported.
+Only the latest commit on `develop` and, once there is one, the latest release are supported.
 
 ## Scope
 
 In scope, for example:
 
-- Anything that lets another app, or anyone without the unlocked phone, read Pulse's data.
-- Health data or secrets (such as the coach key, kept in `expo-secure-store`) leaking through logs, errors,
-  exports, backups or the network.
-- Pulse writing to Health Connect, or reading more than the permissions it asked for.
+- Another app, or someone without the unlocked phone, reading Pulse's data.
+- Health data or keys leaking through logs, error reports, exports, backups or the network. Keys belong in
+  `expo-secure-store`, and the Google Health access token stays in memory.
+- Pulse writing anything to Health Connect besides the workouts recorded in Pulse, or reading more than it was allowed to.
+- Pulse reading any Google Health API type other than ECG, irregular rhythm and heart rate variability.
+- Data sent to an AI provider that the person didn't choose, or without them using the feature.
+- The update check or its download pointing anywhere but this repository's releases.
 
 Out of scope:
 
-- Attacks that need a rooted phone, or the phone unlocked in someone else's hands.
-- Findings from automated scanners without a demonstrated impact.
+- Attacks that need a rooted phone, or an unlocked phone in someone else's hands.
+- Scanner findings without a demonstrated impact.

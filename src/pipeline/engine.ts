@@ -1,4 +1,4 @@
-// Stage 2's Pulse engine scorers (docs/engine-plan.md), next to halo's in scores.ts: the sleep family and Recovery,
+// Stage 2's Pulse engine scorers (docs/engine.md), next to halo's in scores.ts: the sleep family and Recovery,
 // Training Load and Target Strain, Stress and Energy Bank, and Pulse Age, from the per-day aggregates stage 1 keeps
 // (Stage1Day.engine) and the baselines over the days before: pooled ones, and Recovery's own (docs/adr/0003). They fill the same daily_scores rows the screens read, so the screens keep
 // their look. Every value for day D reads only D and earlier days.
