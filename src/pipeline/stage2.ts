@@ -158,8 +158,8 @@ export async function stage2(store: Store, data: Data, opts: PipelineOptions, on
     const from = addDays(day, -90);
     const inWindow = entries.filter((e) => e.day >= from && e.day < day);
     const outWindow = f.outcomes.filter((o) => o.day > from && o.day <= day);
-    // "engine": the Pulse engine's t-test (version 24), so a row memoised under halo's bootstrap is redone.
-    const key = sha(JSON.stringify(["engine", inWindow, outWindow]));
+    // "compare": the rule the row was made by, so one memoised under an earlier rule is redone.
+    const key = sha(JSON.stringify(["compare", inWindow, outWindow]));
     const prior = storedImpact.get(day);
     const impacts = prior?.key === key ? prior.impacts : engineJournalImpact(inWindow, outWindow, day);
     impactsAsOf.set(day, impacts);

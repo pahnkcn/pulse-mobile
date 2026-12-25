@@ -352,6 +352,7 @@
   "teaser": {
     "lowers": "Dein stärkster Effekt bisher: {{behaviour}} senkt die Recovery am nächsten Tag um {{pct}}%.",
     "raises": "Dein stärkster Effekt bisher: {{behaviour}} erhöht die Recovery am nächsten Tag um {{pct}}%.",
+    "noneClear": "Noch hat keine Gewohnheit einen klaren Effekt auf die Recovery am nächsten Tag. Weitere Tage mit Antworten werden es zeigen.",
     "notReady": "Einblicke erscheinen nach 5 Tagen mit und 5 Tagen ohne eine Gewohnheit."
   },
   "log": {

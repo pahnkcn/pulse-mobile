@@ -346,7 +346,6 @@
     "none": "You had no long stretch of high stress."
   },
   "behavior": {
-    "sleep86": "86%+ Sleep Performance",
     "strain7": "33%+ Strain",
     "earlyWorkout": "Early Workout",
     "consistentWake": "Consistent Wake Time"

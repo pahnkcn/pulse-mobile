@@ -54,6 +54,12 @@ _Avoid_: resting minute, inactive minute
 This week's Pulse Age factors compared with the person's own average over the last half year. 1.0x means nothing has changed, whatever their Pulse Age; each year the factors add or take off moves it by 1.0x.
 _Avoid_: aging rate, Pulse Age ratio
 
+### Habits
+
+**Clear effect**:
+A difference between the scores after days with a habit and after days without it that is more than the days' own ups and downs would give, allowing for every habit compared at once. About one clear effect in ten is still chance, and none proves a cause. A kind of workout's recovery cost and what moves blood pressure or glucose are judged the same way.
+_Avoid_: significant, proven
+
 ### Ranges
 
 **Usual range**:

@@ -57,7 +57,7 @@ export async function getHomeBp(ctx: QueryCtx): Promise<HomeBpVM> {
   for (const r of readings) if (r.day >= from90 && sessionOf(r.minute) === "morning") mornings.set(r.day, [...(mornings.get(r.day) ?? []), r.sys]);
   const values = new Map([...mornings].map(([d, xs]) => [d, xs.reduce((a, b) => a + b, 0) / xs.length]));
   const rows = await loadDays(ctx, signalsFrom(today), today);
-  const drivers: DriverRow[] = values.size ? driversOf(values, await factorDays(ctx, rows, from90, today), today, "bp:morning-sys") : [];
+  const drivers: DriverRow[] = values.size ? driversOf(values, await factorDays(ctx, rows, from90, today), today) : [];
 
   const recent = stored.filter((r) => r.day >= from90);
   return {

@@ -68,9 +68,9 @@ export async function factorDays(ctx: QueryCtx, rows: Map<string, DayRow>, from:
 }
 
 /** An outcome's values by day set against the factors; each effect with its name (a factor without one is dropped). */
-export function driversOf(values: Map<string, number>, f: { factors: Factors; labels: Map<string, string> }, asOf: string, key: string): DriverRow[] {
+export function driversOf(values: Map<string, number>, f: { factors: Factors; labels: Map<string, string> }, asOf: string): DriverRow[] {
   const days: DriverDay[] = [...values].map(([day, value]) => ({ day, value, factors: f.factors.get(day) ?? {} }));
-  return driverEffects(days, asOf, key).flatMap((e) => {
+  return driverEffects(days, asOf).flatMap((e) => {
     const name = f.labels.get(e.factor);
     return name ? [{ ...e, name }] : [];
   });

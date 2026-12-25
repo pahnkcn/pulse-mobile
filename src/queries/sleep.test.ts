@@ -9,7 +9,6 @@ import { addDays } from "@/lib/time";
 import { runPipeline } from "@/pipeline";
 import type { QueryCtx } from "./ctx";
 import { getHome } from "./home";
-import { getRecoveryExtras } from "./mobileExtras";
 import { getSleep } from "./sleep";
 import { getStrain } from "./strain";
 import { getTrendView } from "./trendView";
@@ -74,7 +73,6 @@ describe("a score between two whole numbers", () => {
         recoveryDays: (await getTrendView("recovery", TODAY, "w", 0, ctx)).breakdown,
         sleepDays: (await getTrendView("sleep", TODAY, "w", 0, ctx)).breakdown,
         coach: (await dayDigest(ctx, TODAY)).guidance,
-        chips: (await getRecoveryExtras(TODAY, ctx)).behaviors.map((b) => b.key),
       };
     };
     const [said, onScreen] = [await says(scores), await says(scores.map(Math.round))];

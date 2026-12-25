@@ -106,7 +106,7 @@ export async function getGlucose(ctx: QueryCtx): Promise<GlucoseVM> {
     const full = Math.max(...[...byDay.values()].map((xs) => xs.length));
     const values = new Map([...byDay].filter(([, xs]) => xs.length >= 0.7 * full).map(([d, xs]) => [d, xs.reduce((a, b) => a + b, 0) / xs.length]));
     const dayRows = await loadDays(ctx, addDays(from90, -1), today);
-    drivers = driversOf(values, await factorDays(ctx, dayRows, from90, today), today, "glucose:mean");
+    drivers = driversOf(values, await factorDays(ctx, dayRows, from90, today), today);
   }
 
   return { kind, cgm, meals, spot, drivers, today };

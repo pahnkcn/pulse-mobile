@@ -354,6 +354,7 @@
   "teaser": {
     "lowers": "Ton effet le plus fort jusqu’ici : {{behaviour}} baisse la Recovery du lendemain de {{pct}} %.",
     "raises": "Ton effet le plus fort jusqu’ici : {{behaviour}} augmente la Recovery du lendemain de {{pct}} %.",
+    "noneClear": "Aucun comportement n’a encore d’effet net sur la Recovery du lendemain. D’autres jours de réponses le diront.",
     "notReady": "Les analyses apparaissent après 5 jours avec et 5 sans un comportement."
   },
   "log": {

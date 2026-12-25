@@ -356,6 +356,7 @@
   "teaser": {
     "lowers": "Twój dotąd najsilniejszy wpływ: {{behaviour}} obniża Recovery następnego dnia o {{pct}}%.",
     "raises": "Twój dotąd najsilniejszy wpływ: {{behaviour}} podnosi Recovery następnego dnia o {{pct}}%.",
+    "noneClear": "Żadne zachowanie nie ma jeszcze wyraźnego wpływu na Recovery następnego dnia. Pokażą to kolejne dni z odpowiedziami.",
     "notReady": "Wnioski pojawią się po 5 dniach z zachowaniem i 5 dniach bez."
   },
   "log": {

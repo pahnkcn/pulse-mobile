@@ -352,6 +352,7 @@
   "teaser": {
     "lowers": "Your strongest effect so far: {{behaviour}} lowers next-day Recovery by {{pct}}%.",
     "raises": "Your strongest effect so far: {{behaviour}} raises next-day Recovery by {{pct}}%.",
+    "noneClear": "No behaviour has a clear effect on next-day Recovery yet. More days of answers will tell.",
     "notReady": "Insights appear after 5 days with and 5 without a behaviour."
   },
   "log": {

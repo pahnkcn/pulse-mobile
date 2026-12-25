@@ -216,7 +216,8 @@ describe("parity with the web app", () => {
     // 46: Pulse Age without birthday jumps and a Pace of Aging that is a pace (docs/adr/0008); only healthspan moved. Version
     // 45's value was "9696bffbe9606c85".
     // 47: Health Monitor judges by Recovery's baselines (docs/adr/0009); only its own column moved. Version 46's value was "008da66c3d7b77fd".
-    "daily_scores.scoring_version": "3d53966185b24cf2",
+    // 48: one rule for a clear effect (docs/adr/0010); only the reports moved. Version 47's value was "3d53966185b24cf2".
+    "daily_scores.scoring_version": "374dc6e7f655cda0",
     // Version 15: Activity Strain is the session's Banister TRIMP plus its muscular load through 5.05 · ln(1 + 0.09 · T)
     // (a seeded 45-minute strength session goes from 8.2 to 9.9 on 0–21), each activity stores its `cardioTrimp` and
     // `muscularTrimp`, and its zone seconds count Zone 1 from 40 % of the reserve. Version 14's value was "cb2d75373aaf4d20".
@@ -411,7 +412,8 @@ describe("parity with the web app", () => {
     // Version 41: Recovery averages follow. Version 40's value was "6eb8eaa705058ad1".
     // Version 42: Sleep Performance and Recovery averages follow. Version 41's value was "a23f1844537219b1".
     // Version 44: each period's training balance reads the one Training Load (docs/adr/0006). Version 43's value was "53bdf772d5c45ae7".
-    reports: "c1966176c810c5a5",
+    // Version 48: fewer top journal effects, as the rule allows for every habit compared (docs/adr/0010). Version 47's value was "c1966176c810c5a5".
+    reports: "b45e45bb28e97f4d",
   };
   const canon = (v: unknown): unknown =>
     typeof v === "number"

@@ -1,8 +1,10 @@
 // What Pulse Mobile's screens show that halo's view models dropped, ported from Pulse Mobile's earlier queries
 // (pulse's src/server/queries) onto halo's common.ts and Store: Recovery's "today vs. your usual" rows and its
-// Behavior Insights chips, the Sleep page's Restorative Sleep row and Sleep Efficiency card, and a nap's own page.
+// Behavior Insights chips (judged by core/engine/compare.ts, as the journal is), the Sleep page's Restorative Sleep row
+// and Sleep Efficiency card, and a nap's own page.
 import { i18n } from "@/i18n/config";
-import { journalImpact, journalImpactConfig, type ImpactLabel } from "@/core/algorithms/journalImpact";
+import { journalImpactConfig } from "@/core/algorithms/journalImpact";
+import { compareAll } from "@/core/engine/compare";
 import { addDays, localMinutes } from "@/lib/time";
 import { trendHref } from "@/lib/url";
 import { activityKind, against, type DayRow, exercisesBetween, type ExerciseRow, finite, fromReason, loadDays, meanSd, ms, ok, priorStats, type QueryCtx, sleepMetric, todayOf, activityStrainOf, dayStrainOf, usualFor } from "./common";
@@ -12,10 +14,9 @@ import type { KeyStat, Metric, SleepVM } from "./types";
 
 // ── Recovery ────────────────────────────────────────────────────────────────
 
-export type BehaviorKey = "sleep86" | "strain7" | "earlyWorkout" | "consistentWake";
-/** A behaviour of the day before, toned by its next-day Recovery effect over journal impact's window. */
+export type BehaviorKey = "strain7" | "earlyWorkout" | "consistentWake";
+/** A behaviour of the day before, toned by its clear effect on next-day Recovery over journal impact's window; neutral without one. */
 export type BehaviorChip = { key: BehaviorKey; label: string; effect: "up" | "down" | "neutral" };
-const EFFECT: Record<ImpactLabel, BehaviorChip["effect"]> = { positive: "up", negative: "down", no_clear_effect: "neutral", not_enough_data: "neutral" };
 
 /** Each row's value on a day, for its prior 30-day mean when it has no baseline yet (the same inputs the score uses, else the raw nightly value). */
 const PICK: Record<"hrv" | "rhr" | "resp" | "sleep", (r: DayRow) => number | null | undefined> = {
@@ -56,7 +57,6 @@ function behaviors(rows: Map<string, DayRow>, exs: ExerciseRow[], day: string, t
   const days: { day: string; holds: Partial<Record<BehaviorKey, boolean>> }[] = [];
   for (let d = addDays(day, -journalImpactConfig.windowDays); d < day; d = addDays(d, 1)) {
     const r = rows.get(d);
-    const perf = rows.get(addDays(d, 1))?.sleep?.performance;
     const strain = dayStrainOf(r?.s1);
     const worn = (r?.s1?.hrCount ?? 0) > 0;
     const workouts = exs.filter((e) => e.day === d);
@@ -65,7 +65,6 @@ function behaviors(rows: Map<string, DayRow>, exs: ExerciseRow[], day: string, t
     days.push({
       day: d,
       holds: {
-        ...(finite(perf) && { sleep86: Math.round(perf) >= 86 }),
         ...(strain != null && { strain7: Math.round(strain) >= 33 }),
         ...((workouts.length || worn) && { earlyWorkout: workouts.some((e) => localMinutes(e.startTs, tz) < 8 * 60) }),
         ...(w !== null && usual.length >= 7 && { consistentWake: Math.abs(w - usual[Math.floor(usual.length / 2)]) <= 30 }),
@@ -74,17 +73,13 @@ function behaviors(rows: Map<string, DayRow>, exs: ExerciseRow[], day: string, t
   }
   const yesterday = days.find((x) => x.day === addDays(day, -1));
   if (!yesterday) return [];
-  const impact = journalImpact(
-    days.map((x) => ({ day: x.day, tags: Object.fromEntries(Object.entries(x.holds).filter(([, v]) => v !== undefined)) as Record<string, boolean> })),
-    Array.from({ length: journalImpactConfig.windowDays + 1 }, (_, k) => {
-      const d = addDays(day, -k);
-      return { day: d, recovery: rows.get(d)?.recovery?.value ?? null, hrvZ: null, sleepPerf: null };
-    }),
-    day,
-  );
-  return (["sleep86", "strain7", "earlyWorkout", "consistentWake"] as const satisfies readonly BehaviorKey[])
-    .filter((k) => yesterday.holds[k])
-    .map((key) => ({ key, label: i18n.t(`health:behavior.${key}`), effect: EFFECT[impact.find((t) => t.tag === key)?.effects.recovery.label ?? "not_enough_data"] }));
+  const keys = ["strain7", "earlyWorkout", "consistentWake"] as const satisfies readonly BehaviorKey[];
+  const score = days.map((x) => rows.get(addDays(x.day, 1))?.recovery?.value ?? null);
+  const effects = compareAll(score, keys.map((k) => days.map((x) => x.holds[k] ?? null)));
+  return keys.flatMap((key, i) => {
+    const e = effects[i];
+    return yesterday.holds[key] ? [{ key, label: i18n.t(`health:behavior.${key}`), effect: !e?.clear ? "neutral" : e.delta > 0 ? "up" : "down" }] : [];
+  });
 }
 
 // ── Sleep ───────────────────────────────────────────────────────────────────

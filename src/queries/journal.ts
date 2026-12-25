@@ -51,7 +51,7 @@ export const MAX_TAGS = 60;
 
 /**
  * Most tag rows, removed ones included. Removing frees a MAX_TAGS place but keeps the row for past answers, and
- * insights bootstrap every tag answered in the window on every recompute, so this bounds that work.
+ * insights compare every tag answered in the window on every recompute, so this bounds that work.
  */
 export const MAX_TAG_ROWS = 2 * MAX_TAGS;
 
@@ -196,7 +196,7 @@ export async function getJournal(day: string, ctx: QueryCtx): Promise<JournalVM>
           pct: Math.abs(Math.round(strongest.effects.recovery.delta!)),
         }),
       }
-    : { ready: false, text: i18n.t("journal:teaser.notReady") };
+    : { ready: false, text: i18n.t(impact?.impacts.some((t) => t.effects.recovery.label === "no_clear_effect") ? "journal:teaser.noneClear" : "journal:teaser.notReady") };
 
   const history: JournalVM["history"] = [];
   for (let d = today; d >= addDays(today, -29); d = addDays(d, -1)) {
