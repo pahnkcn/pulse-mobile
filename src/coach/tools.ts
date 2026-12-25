@@ -229,7 +229,7 @@ const roundOrNull = (v: number | null, digits: number) => (v == null ? null : ro
 function driversDigest(drivers: DriverRow[]) {
   const shown = drivers.filter((d) => d.label !== "not_enough_data");
   return {
-    factors: shown.map((d) => ({ factor: d.name, effect: d.label, daysWith: d.nYes, daysWithout: d.nNo, meanWith: roundOrNull(d.meanYes, 1), meanWithout: roundOrNull(d.meanNo, 1), difference: roundOrNull(d.delta, 1), ci90: d.ciLow == null || d.ciHigh == null ? null : [round(d.ciLow, 1), round(d.ciHigh, 1)] })),
+    factors: shown.map((d) => ({ factor: d.name, effect: d.label, daysWith: d.nYes, daysWithout: d.nNo, meanWith: roundOrNull(d.meanYes, 1), meanWithout: roundOrNull(d.meanNo, 1), difference: roundOrNull(d.delta, 1), confidenceInterval: d.ciLow == null || d.ciHigh == null ? null : [round(d.ciLow, 1), round(d.ciHigh, 1)] })),
     factorsShortOfDays: drivers.length - shown.length,
   };
 }

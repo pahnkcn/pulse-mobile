@@ -140,8 +140,12 @@ import type { HrRecovery } from "@/core/engine/strain";
  * (src/core/engine/monitor.ts, docs/adr/0009), HRV's as a ratio, in place of ±1 SD of the last 30 nights with this one among
  * them, which three ordinary nights in four broke. A vital has a range from 7 nights, provisional until 14, and keeps its
  * distance from the baseline in σ (`z`).
+ * 48: one rule says which habits have a clear effect (src/core/engine/compare.ts, docs/adr/0010), in the journal, the reports
+ * and Activity Cost, in place of a 70 % t-test on one habit at a time and of any difference over a point: Welch's t, days
+ * that move together counted as fewer days, and every habit of one score judged together, so about one clear effect in ten
+ * is chance. The differences and the day counts are the same. Activity Cost says whether a kind's change is clear (`clear`).
  */
-export const SCORING_VERSION = 47;
+export const SCORING_VERSION = 48;
 
 export type PipelineOptions = {
   timeZone: string;

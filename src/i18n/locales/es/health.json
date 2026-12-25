@@ -348,7 +348,6 @@
     "none": "No tuviste ningún tramo largo de estrés alto."
   },
   "behavior": {
-    "sleep86": "86%+ de Sleep Performance",
     "strain7": "33%+ de Strain",
     "earlyWorkout": "Entrenar temprano",
     "consistentWake": "Hora de despertar constante"

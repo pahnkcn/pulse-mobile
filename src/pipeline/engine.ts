@@ -5,7 +5,6 @@
 import type { ReasonCode } from "@/lib/reasons";
 import { addDays, daysBetween, fractionalYears } from "@/lib/time";
 import { IMPACT_METRICS, type JournalDay, type OutcomeDay, type TagImpact } from "@/core/algorithms/journalImpact";
-import { arms, effect, MIN_DAYS } from "@/core/engine/journal";
 import { type SleepPlan, sleepPlan } from "@/core/algorithms/sleepPlanner";
 import { sriDisplay, sriOf } from "@/core/algorithms/sleepRegularity";
 import { healthMonitorConfig } from "@/core/algorithms/healthMonitor";
@@ -14,6 +13,7 @@ import type { ChargeDriver, ChargeDriverVerdict } from "@/core/scoring/drivers";
 import { band, lnHrv } from "@/core/scoring/recovery";
 import type { BaselineState, MetricCfg } from "@/core/scoring/types";
 import { type Agg, baseline, calibrated, chanMerge, mergeHist, STRESS_CALIBRATION_DAYS } from "@/core/engine/baselines";
+import { compareAll, MIN_DAYS } from "@/core/engine/compare";
 import { spanMinutes, timeline } from "@/core/engine/context";
 import { DEFAULT_SLEEP_GOAL_HOURS } from "@/core/engine/days";
 import { awakeSeconds, BLIND_S, type Drain, energyBand, energyStep, WARMUP_DAYS } from "@/core/engine/energyBank";
@@ -693,20 +693,47 @@ function foldPulseAgeDay(f: Fold, d: Day, s: EngineSleep, data: Data) {
 const strengthMinutes = (data: Data, d: Day) =>
   spanMinutes((data.exercisesByDay.get(d.day) ?? []).filter((x) => STRENGTH_TYPES.test(x.type)));
 
-// ── Journal insights (Phase 7) ──────────────────────────────────────────────
+// ── Journal insights (docs/adr/0010) ────────────────────────────────────────
+
+/** Days of check-ins looked at, ending the day before. */
+const JOURNAL_DAYS = 90;
 
 /**
- * Each behaviour's effect on the next day's Recovery, HRV z and Sleep Score over the 90 days before `asOf`
- * (journal.ts), on halo's TagImpact shape; clear effects first, then by the size of the Recovery effect.
+ * Journal insights as of a day: every behaviour answered over JOURNAL_DAYS, against each score of the morning after, on the
+ * engine's one rule (core/engine/compare.ts); clear effects are counted per score, as the screen shows one at a time. On
+ * halo's TagImpact shape; by the size of the Recovery effect.
  */
 export function engineJournalImpact(entries: JournalDay[], outcomes: OutcomeDay[], asOf: string): TagImpact[] {
-  const byDay = new Map(outcomes.map((o) => [o.day, o]));
-  const result: TagImpact[] = [];
-  for (const [tag, { yes, no }] of arms(entries, (d) => byDay.get(d) ?? null, asOf)) {
-    const values = (xs: (OutcomeDay | null)[], m: (typeof IMPACT_METRICS)[number]) => xs.map((o) => o?.[m]).filter((v): v is number => v != null);
-    const effects = Object.fromEntries(IMPACT_METRICS.map((m) => [m, effect(values(yes, m), values(no, m), m === "hrvZ" ? 2 : 0)])) as TagImpact["effects"];
-    const enough = yes.length >= MIN_DAYS && no.length >= MIN_DAYS;
-    result.push({ tag, status: enough ? "ok" : "not_enough_data", nYes: yes.length, nNo: no.length, effects });
+  const days = Array.from({ length: JOURNAL_DAYS }, (_, i) => addDays(asOf, i - JOURNAL_DAYS));
+  const answersOn = new Map(entries.map((e) => [e.day, e.tags]));
+  const scoresOn = new Map(outcomes.map((o) => [o.day, o]));
+  const tags = [...new Set(days.flatMap((d) => Object.keys(answersOn.get(d) ?? {})))].sort();
+  const answers = tags.map((tag) =>
+    days.map((d) => {
+      const v = answersOn.get(d)?.[tag];
+      return v === undefined ? null : Number(v) > 0;
+    }),
+  );
+  const result: TagImpact[] = tags.map((tag, i) => {
+    const nYes = answers[i].filter((v) => v === true).length;
+    const nNo = answers[i].filter((v) => v === false).length;
+    return { tag, status: nYes >= MIN_DAYS && nNo >= MIN_DAYS ? "ok" : "not_enough_data", nYes, nNo, effects: {} as TagImpact["effects"] };
+  });
+  for (const m of IMPACT_METRICS) {
+    const dp = m === "hrvZ" ? 2 : 0;
+    const score = days.map((d) => scoresOn.get(addDays(d, 1))?.[m] ?? null);
+    compareAll(score, answers).forEach((c, i) => {
+      const n = (answer: boolean) => score.filter((v, k) => v !== null && answers[i][k] === answer).length;
+      const delta = c && roundHalfAway(c.delta, dp);
+      result[i].effects[m] = {
+        nYes: n(true),
+        nNo: n(false),
+        delta,
+        ciLow: c && roundHalfAway(c.ciLow, dp + 1),
+        ciHigh: c && roundHalfAway(c.ciHigh, dp + 1),
+        label: !c ? "not_enough_data" : !c.clear || delta === 0 ? "no_clear_effect" : delta! > 0 ? "positive" : "negative",
+      };
+    });
   }
   const rank = (t: TagImpact) => (t.status !== "ok" ? -2 : t.effects.recovery.delta == null ? -1 : Math.abs(t.effects.recovery.delta));
   return result.sort((a, b) => rank(b) - rank(a) || (a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : 0));

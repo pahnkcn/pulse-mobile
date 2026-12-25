@@ -20,7 +20,24 @@ describe("activityCost", () => {
     const r = activityCost(new Map([["run", new Set(runs)]]), rec);
     expect(r.baselineKind).toBe("rest");
     expect(r.baseline).toBe(70);
-    expect(r.items).toEqual([{ kind: "run", sessions: 5, reason: null, change: -18, nextMorning: 52, daysToBaseline: 3, confidence: "building" }]);
+    expect(r.items).toEqual([{ kind: "run", sessions: 5, reason: null, change: -18, clear: true, nextMorning: 52, daysToBaseline: 3, confidence: "building" }]);
+  });
+
+  it("calls a cost clear only when the mornings after stand out from the days' own ups and downs", () => {
+    // Recovery swings ±20 around 60 whatever was done: the five mornings after average 4 points lower by chance.
+    const swing = [80, 40, 70, 50, 60];
+    const runs = [30, 40, 51, 60, 70].map(day);
+    const after = new Set(runs.map((d) => addDays(d, 1)));
+    const rec = series(100, 60, (i) => (after.has(day(i)) ? [44, 72, 52, 60, 52][runs.findIndex((d) => addDays(d, 1) === day(i))] : swing[i % 5]));
+    const [run] = activityCost(new Map([["run", new Set(runs)]]), rec).items;
+    expect(run).toMatchObject({ change: -3.7, clear: false });
+  });
+
+  it("measures four sessions but never calls them clear: the rule needs five days", () => {
+    const walks = [0, 20, 40, 60].map(day);
+    const rec = series(90, 70, (i) => (i % 20 === 1 && i <= 61 ? 30 : undefined));
+    const [walk] = activityCost(new Map([["walk", new Set(walks)]]), rec).items;
+    expect(walk).toMatchObject({ sessions: 4, change: -40, clear: false });
   });
 
   it("leaves the after-effect window out of the rest-day baseline", () => {

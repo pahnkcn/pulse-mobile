@@ -350,7 +350,6 @@
     "none": "Долгих отрезков высокого стресса не было."
   },
   "behavior": {
-    "sleep86": "86%+ Sleep Performance",
     "strain7": "33%+ Strain",
     "earlyWorkout": "Ранняя тренировка",
     "consistentWake": "Постоянное время подъёма"

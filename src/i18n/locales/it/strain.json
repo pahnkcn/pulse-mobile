@@ -162,6 +162,7 @@
   "bounce": {
     "notEnough": "Ancora pochi dati",
     "barely": "Cambia appena la Recovery del mattino dopo",
+    "unclear": "Ancora nessun cambiamento chiaro",
     "higher": "Recovery più alta il mattino dopo",
     "notBack": "Non torna alla base entro una settimana",
     "back_one": "Torna alla base il mattino dopo",
@@ -176,6 +177,8 @@
   "costSentence": {
     "needs": "Pulse ha bisogno di {{needed}} con una Recovery il mattino dopo per misurare quanto ti costano; finora ne ha {{have}}.",
     "same": "Dopo {{activity}}, la tua Recovery del mattino dopo è circa la stessa di {{against}}.",
+    "unclearBelow": "Dopo {{activity}}, la tua Recovery del mattino dopo è in media il {{pts}}% sotto {{against}}, entro le sue normali oscillazioni. Per ora nessun costo chiaro.",
+    "unclearAbove": "Dopo {{activity}}, la tua Recovery del mattino dopo è in media il {{pts}}% sopra {{against}}, entro le sue normali oscillazioni. Per ora nessun cambiamento chiaro.",
     "above": "Dopo {{activity}}, la tua Recovery del mattino dopo è in media il {{pts}}% sopra {{against}}.",
     "belowOpen": "Dopo {{activity}}, la tua Recovery del mattino dopo è in media il {{pts}}% sotto {{against}} ed è ancora più bassa una settimana dopo.",
     "belowDays_one": "Dopo {{activity}}, la tua Recovery del mattino dopo è in media il {{pts}}% sotto {{against}}, abbastanza vicina da contare come recuperata.",

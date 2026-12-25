@@ -162,6 +162,7 @@
   "bounce": {
     "notEnough": "Pas encore assez de données",
     "barely": "Change à peine la Recovery du lendemain matin",
+    "unclear": "Pas encore de changement net",
     "higher": "Recovery plus haute le lendemain matin",
     "notBack": "Pas de retour à la base en une semaine",
     "back_one": "Retour à la base dès le lendemain matin",
@@ -176,6 +177,8 @@
   "costSentence": {
     "needs": "Pulse a besoin de {{needed}} avec une Recovery le lendemain matin pour mesurer ce qu’elles te coûtent ; il en a {{have}} pour l’instant.",
     "same": "Après {{activity}}, ta Recovery du lendemain matin est à peu près la même que {{against}}.",
+    "unclearBelow": "Après {{activity}}, ta Recovery du lendemain matin est en moyenne {{pts}} % en dessous de {{against}}, ce qui reste dans ses variations habituelles. Pas de coût évident pour l’instant.",
+    "unclearAbove": "Après {{activity}}, ta Recovery du lendemain matin est en moyenne {{pts}} % au-dessus de {{against}}, ce qui reste dans ses variations habituelles. Pas de changement net pour l’instant.",
     "above": "Après {{activity}}, ta Recovery du lendemain matin est en moyenne {{pts}} % au-dessus de {{against}}.",
     "belowOpen": "Après {{activity}}, ta Recovery du lendemain matin est en moyenne {{pts}} % en dessous de {{against}} et reste plus basse une semaine après.",
     "belowDays_one": "Après {{activity}}, ta Recovery du lendemain matin est en moyenne {{pts}} % en dessous de {{against}}, assez proche pour compter comme récupérée.",

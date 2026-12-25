@@ -5,6 +5,7 @@ import { seedDemo } from "@/data/seed";
 import type { Profile } from "@/data/types";
 import { addDays } from "@/lib/time";
 import { runPipeline } from "@/pipeline";
+import { dayStrainOf } from "./common";
 import type { QueryCtx } from "./ctx";
 import { getNap, getRecoveryExtras, getSleepExtras } from "./mobileExtras";
 import { getSleep } from "./sleep";
@@ -35,6 +36,20 @@ describe("getRecoveryExtras", () => {
     expect(summary[3].average).toBeGreaterThan(0);
     expect(summary[3]).not.toHaveProperty("averageLabel");
     for (const c of behaviors) expect(["up", "down", "neutral"]).toContain(c.effect);
+  });
+
+  it("tones a chip by the behaviour's clear effect on the next day's Recovery, and leaves it neutral without one", async () => {
+    const rows = await store.scoresIn({ from: addDays(TODAY, -121), to: TODAY });
+    const hard = new Set(rows.filter((r) => Math.round(dayStrainOf(r.strain) ?? 0) >= 33).map((r) => r.day));
+    const day = rows.findLast((r) => hard.has(addDays(r.day, -1)) && r.recovery?.value != null)!.day;
+    // Recovery swings 0 to 16 points whatever was done, and moves by `effect` on the morning after a hard day.
+    const chip = async (effect: number) => {
+      for (const [i, r] of rows.entries()) if (r.recovery?.value != null) await store.putScores({ ...r, recovery: { ...r.recovery, value: 50 + (i % 5) * 4 + (hard.has(addDays(r.day, -1)) ? effect : 0) } });
+      return (await getRecoveryExtras(day, ctx)).behaviors.find((b) => b.key === "strain7")?.effect;
+    };
+    const said = [await chip(20), await chip(-20), await chip(0)];
+    for (const r of rows) await store.putScores(r);
+    expect(said).toEqual(["up", "down", "neutral"]);
   });
 });
 

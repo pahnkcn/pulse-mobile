@@ -69,6 +69,15 @@ describe("getJournal", () => {
     expect((await getJournal(TODAY, ctx())).teaser).toEqual({ ready: true, text: "Your strongest effect so far: alcohol lowers next-day Recovery by 12%." });
   });
 
+  it("says no behaviour has a clear effect once Recovery was compared, and asks for more days before that", async () => {
+    const teaser = async () => (await getJournal(TODAY, ctx())).teaser;
+    // Enough answers and a clear HRV effect, but too few mornings with a Recovery to compare.
+    await putImpact("2026-10-01", [impact("alcohol", { hrvZ: fx(-0.4, "negative") })]);
+    expect(await teaser()).toEqual({ ready: false, text: "Insights appear after 5 days with and 5 without a behaviour." });
+    await putImpact("2026-10-02", [impact("travel", {}), impact("alcohol", { recovery: fx(-3, "no_clear_effect"), hrvZ: fx(-0.4, "negative") })]);
+    expect(await teaser()).toEqual({ ready: false, text: "No behaviour has a clear effect on next-day Recovery yet. More days of answers will tell." });
+  });
+
   it("finds an impact stored more than two weeks ago", async () => {
     await putImpact("2026-09-01", [impact("sauna", { recovery: fx(9, "positive") })]);
     expect((await getJournal(TODAY, ctx())).teaser.ready).toBe(true);

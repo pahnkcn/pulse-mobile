@@ -354,6 +354,7 @@
   "teaser": {
     "lowers": "Il tuo effetto più forte finora: {{behaviour}} abbassa la Recovery del giorno dopo del {{pct}}%.",
     "raises": "Il tuo effetto più forte finora: {{behaviour}} alza la Recovery del giorno dopo del {{pct}}%.",
+    "noneClear": "Nessuna abitudine ha ancora un effetto chiaro sulla Recovery del giorno dopo. Altri giorni di risposte lo diranno.",
     "notReady": "Gli approfondimenti compaiono dopo 5 giorni con e 5 senza un’abitudine."
   },
   "log": {

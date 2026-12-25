@@ -13,7 +13,7 @@
     "notEnough": "Not enough days"
   },
   "line": "{{with}} with ({{yes}} days) against {{without}} without ({{no}} days)",
-  "range": "90% range of the difference: {{low}} to {{high}}",
+  "range": "Likely range of the difference: {{low}} to {{high}}",
   "none": "Nothing to set side by side yet: log check-ins and keep measuring.",
   "note": "Your own days set side by side over the last 90 days: a pattern to look at, not a cause.",
   "short_one": "1 more factor needs 5 days with and 5 without before it can be compared.",

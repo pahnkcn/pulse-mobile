@@ -354,6 +354,7 @@
   "teaser": {
     "lowers": "Seu efeito mais forte até agora: {{behaviour}} reduz a Recovery do dia seguinte em {{pct}}%.",
     "raises": "Seu efeito mais forte até agora: {{behaviour}} aumenta a Recovery do dia seguinte em {{pct}}%.",
+    "noneClear": "Nenhum hábito tem ainda um efeito claro na Recovery do dia seguinte. Mais dias de respostas vão mostrar.",
     "notReady": "Os insights aparecem após 5 dias com e 5 sem um hábito."
   },
   "log": {
