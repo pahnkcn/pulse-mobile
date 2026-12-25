@@ -129,6 +129,7 @@ function Screens({ onboarded }: { onboarded: boolean }) {
           <Stack.Screen name="breathe" />
           <Stack.Screen name="coach" />
           <Stack.Screen name="coach/chats" />
+          <Stack.Screen name="coach/memory" />
           <Stack.Screen name="coach/settings" />
           <Stack.Screen name="chart" />
           <Stack.Screen name="connect" options={{ gestureEnabled: false }} />
