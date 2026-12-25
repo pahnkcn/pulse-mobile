@@ -1,24 +1,14 @@
 import { describe, expect, it } from "vitest";
+import { mulberry32 } from "@/core/algorithms/journalImpact";
 import { type Answers, compareAll, tPValue } from "./compare";
 
 /** What compareAll takes: a score by day, and each habit's answers over the same days. */
 type Days = [score: (number | null)[], habits: Answers[]];
 
-/** Seeded uniforms and normals (mulberry32, Box–Muller): the same people every run. */
-function rng(seed: number) {
-  let s = seed;
-  const u = () => {
-    s = (s + 0x6d2b79f5) | 0;
-    let t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  return { u, n: () => Math.sqrt(-2 * Math.log(1 - u())) * Math.cos(2 * Math.PI * u()) };
-}
-
-/** 90 days of ten habits and a score of 60 ± 19. `stay`: the chance a habit repeats yesterday; `slow`: how much the score does. */
+/** 90 days of ten habits and a score of 60 ± 19, the same for a seed every run. `stay`: the chance a habit repeats yesterday; `slow`: how much the score does. */
 function person(seed: number, effects: number[], stay = 0, slow = 0): Days {
-  const { u, n } = rng(seed);
+  const u = mulberry32(seed);
+  const n = () => Math.sqrt(-2 * Math.log(1 - u())) * Math.cos(2 * Math.PI * u());
   const habits = effects.map(() => {
     const share = 0.2 + 0.4 * u();
     const days: boolean[] = [];

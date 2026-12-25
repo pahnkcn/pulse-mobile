@@ -31,7 +31,7 @@ export function driverEffects(days: DriverDay[], asOf: string): DriverEffect[] {
     const n = (answer: boolean) => answers[i].filter((v) => v === answer).length;
     if (!c) return { factor: factors[i], nYes: n(true), nNo: n(false), meanYes: null, meanNo: null, delta: null, ciLow: null, ciHigh: null, label: "not_enough_data" };
     const { clear, ...effect } = c;
-    return { factor: factors[i], ...effect, label: !clear || c.delta === 0 ? "no_clear_effect" : c.delta > 0 ? "higher" : "lower" };
+    return { factor: factors[i], ...effect, label: !clear ? "no_clear_effect" : c.delta > 0 ? "higher" : "lower" };
   });
   const rank = (e: DriverEffect) => (e.label === "not_enough_data" ? -2 : e.label === "no_clear_effect" ? -1 : Math.abs(e.delta ?? 0));
   return out.sort((a, b) => rank(b) - rank(a) || a.factor.localeCompare(b.factor));

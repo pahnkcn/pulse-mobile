@@ -113,7 +113,10 @@ function clearCosts<K extends string>(kinds: K[], daysByKind: Map<K, Set<string>
   for (let d = known[0]; d && d <= known.at(-1)!; d = addDays(d, 1)) mornings.push(d);
   return compareAll(
     mornings.map((d) => recovery.get(d) ?? null),
-    kinds.map((k) => mornings.map((d) => (daysByKind.get(k)!.has(addDays(d, -1)) ? true : affected?.has(d) ? null : false))),
+    kinds.map((k) => {
+      const after = new Set([...daysByKind.get(k)!].map((d) => addDays(d, 1)));
+      return mornings.map((d) => (after.has(d) ? true : affected?.has(d) ? null : false));
+    }),
   );
 }
 

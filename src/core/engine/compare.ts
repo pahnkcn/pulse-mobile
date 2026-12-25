@@ -60,7 +60,8 @@ function autocorrelations(xs: readonly (number | null)[]): number[] {
     let sum = 0;
     let n = 0;
     for (let i = lag + 1; i < xs.length; i++) {
-      const [a, b] = [xs[i], xs[i - lag - 1]];
+      const a = xs[i];
+      const b = xs[i - lag - 1];
       if (a === null || b === null) continue;
       sum += (a - m) * (b - m);
       n++;
@@ -69,7 +70,7 @@ function autocorrelations(xs: readonly (number | null)[]): number[] {
   });
 }
 
-/** Two-sided p-value of a t statistic: Wallace's normal approximation, within 0.002 of the exact value from 4 degrees of freedom. */
+/** Two-sided p-value of a t statistic: Wallace's normal approximation, within 0.002 of the exact value from 3 degrees of freedom, the fewest compareAll uses. */
 export function tPValue(t: number, df: number): number {
   const z = ((8 * df + 1) / (8 * df + 3)) * Math.sqrt(df * Math.log(1 + (t * t) / df));
   // 2 · (1 − Φ(z)), Abramowitz & Stegun 7.1.26.

@@ -987,7 +987,7 @@ Purpose: ranked effects as diverging bars on the reference app's hatched track [
 - Each driver: `rounded-xl bg-card px-4 py-3 space-y-2`; selected (impact rows open their detail) `ring-1 ring-foreground/60`.
 - Line 1: label (stat-label, truncate) and value (`font-numeric text-base font-bold tabular-nums`) coloured by sign: positive `text-optimal`, negative `text-warning`, no clear effect `text-foreground-secondary`.
 - Bar: `relative h-2 rounded-sm bg-(image:--pattern-hatch)`; centre dot `absolute left-1/2 top-1/2 size-1.5 -translate-1/2 rounded-full bg-foreground`; fill `absolute inset-y-0 rounded-sm` from 50% to the right (`left-1/2`, `width = |Δ| / max|Δ| × 50%`) for positive (`bg-optimal`), to the left (`right-1/2`) for negative (`bg-warning`); no clear effect `bg-foreground-secondary/60`. Inline style for width only.
-- Impact caption (caption role): "{yes} days with, {no} without. 90% CI {lo} to {hi}{unit}".
+- Impact caption (caption role): "{yes} days with, {no} without · Clear effect", or "· Unclear" when the difference could be chance (`docs/adr/0010`); the interval's numbers are not shown.
 - Order: by |Δ| descending (U10 sorts). Recovery variant shows all drivers; impact variant shows behaviours with enough data, then a "Needs more data" group (§7.12).
 
 Props: `{ variant: "recovery" | "impact"; unit: "pts" | "%" | "SD"; items: { key; label; delta: number; effect?: "positive" | "negative" | "none"; yes?; no?; ci?: [number, number] }[]; onSelect? }`.
@@ -2425,7 +2425,7 @@ Shell: `DetailShell title="Journal insights"` (parent `/journal`). Reference: [j
 | secondary 1 | SectionShell `card` "Needs more data" + rows: behaviour label (stat-label), caption "3 of 5 days with, 40 of 5 without" and a `Progress` of the smaller side's count to 5 | n/a | hidden when every behaviour qualifies |
 | footer | caption | "Effects are differences in averages, not proof of cause. Change one habit at a time to see what it really does." | n/a |
 
-Impact detail (tap a row): ResponsiveSheet title = behaviour; body: effect value (`font-numeric text-4xl font-bold`, toned) + metric line "next-day Recovery", rows "Days with: 14", "Days without: 52", "90% confidence: −19% to −5%", "Average with: 58%", "Average without: 70%"; caption as footer above.
+Impact detail (tap a row): ResponsiveSheet title = behaviour; body: effect value (`font-numeric text-4xl font-bold`, toned) + metric line "next-day Recovery", rows "Effect: Clear effect" (or "Unclear"), "Days with: 14", "Days without: 52", "Average with: 58%", "Average without: 70%"; caption as footer above.
 
 Phone, 390:
 
