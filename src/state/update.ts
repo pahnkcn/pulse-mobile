@@ -12,12 +12,12 @@ import { apkFor, isNewer, parseRelease, type Release } from "@/lib/release";
 import { report } from "@/lib/telemetry";
 import { APP_VERSION } from "@/queries/settings";
 
-/** GitHub's latest-release endpoint for Pulse's repository. */
-export const RELEASES_URL = "https://api.github.com/repos/adityaongit/pulse-mobile/releases/latest";
+/** GitHub's latest-release endpoint for Pulse's repository, the one scripts/github-release.sh publishes to. */
+export const RELEASES_URL = "https://api.github.com/repos/pahnkcn/pulse-mobile/releases/latest";
 
 const CHECK_EVERY_MS = 24 * 60 * 60 * 1000;
 const TIMEOUT_MS = 15_000;
-/** The last check: when, and the release it found ({ checkedAt, release }). */
+/** The last check GitHub answered (Check). */
 const CACHE_KEY = "pulse.update";
 /** "off" when the person turned the check off. */
 const CHECK_KEY = "pulse.update.check";
@@ -56,15 +56,22 @@ function noticeFor(release: Release | null) {
   return apk ? { ...release, apk } : null;
 }
 
-/** GitHub's latest release, or null when it cannot be read (offline, rate-limited): the next check tries again. */
-async function fetchLatest(): Promise<Release | null> {
+/** What GitHub answered: the address asked, when, and the latest release there, null when there is none. */
+type Check = { url: string; checkedAt: number; release: Release | null };
+
+/** Asks GitHub for the latest release. Null when it gives no answer (offline, rate-limited): the next check tries again. */
+async function askGitHub(): Promise<Check | null> {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
   try {
     const res = await fetch(RELEASES_URL, { headers: { Accept: "application/vnd.github+json" }, signal: ctl.signal });
-    // Offline is no finding; GitHub refusing (rate limit, a moved repository) is.
-    if (!res.ok) void report("update.check_failed", { status: res.status });
-    return res.ok ? parseRelease(await res.json()) : null;
+    // 404 is an answer too: the repository has published no release.
+    if (!res.ok && res.status !== 404) {
+      // Offline is no finding; GitHub refusing (a rate limit) is.
+      void report("update.check_failed", { status: res.status });
+      return null;
+    }
+    return { url: RELEASES_URL, checkedAt: Date.now(), release: res.ok ? parseRelease(await res.json()) : null };
   } catch {
     return null;
   } finally {
@@ -79,11 +86,13 @@ export async function checkForUpdate(force = false): Promise<void> {
   const enabled = (await AsyncStorage.getItem(CHECK_KEY).catch(() => null)) !== "off";
   patch({ enabled });
   if (!enabled) return patch({ available: null });
-  const cached = JSON.parse((await AsyncStorage.getItem(CACHE_KEY).catch(() => null)) ?? "null") as { checkedAt: number; release: Release | null } | null;
-  if (!force && cached && Date.now() - cached.checkedAt < CHECK_EVERY_MS) return patch({ available: noticeFor(cached.release) });
-  const release = await fetchLatest();
-  if (release) await AsyncStorage.setItem(CACHE_KEY, JSON.stringify({ checkedAt: Date.now(), release })).catch(() => {});
-  patch({ available: noticeFor(release ?? cached?.release ?? null) });
+  const saved = JSON.parse((await AsyncStorage.getItem(CACHE_KEY).catch(() => null)) ?? "null") as Check | null;
+  // Earlier builds asked the original project, whose releases are another app, and saved no address with the answer.
+  const last = saved?.url === RELEASES_URL ? saved : null;
+  if (!force && last && Date.now() - last.checkedAt < CHECK_EVERY_MS) return patch({ available: noticeFor(last.release) });
+  const check = await askGitHub();
+  if (check) await AsyncStorage.setItem(CACHE_KEY, JSON.stringify(check)).catch(() => {});
+  patch({ available: noticeFor((check ?? last)?.release ?? null) });
 }
 
 export async function setUpdateCheck(on: boolean): Promise<void> {
