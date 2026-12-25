@@ -758,6 +758,7 @@ export async function getHeartRate(day: string, ctx: QueryCtx): Promise<HeartRat
     end: ms(end),
     ...hr,
     restingHr: row?.rhr ?? null,
+    average: row?.extra.avg_hr ?? null,
     zoneBands: row?.s1 ? zoneBounds(row.s1.zoneLower) : [],
     maxHr,
     zones: zoneRows(row),

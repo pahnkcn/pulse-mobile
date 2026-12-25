@@ -120,12 +120,11 @@ function ReadingHero({ vm, now }: { vm: HeartRateVM; now: number }) {
   const { t } = useTranslation("health");
   const { c } = useTheme();
   const { status } = useLiveBleControl();
-  const { values, avg } = useMemo(() => {
+  const values = useMemo(() => {
     const from = vm.isToday && vm.latest ? vm.latest.t - RECENT_MS : -Infinity;
-    const vs = vm.points.filter((p) => p.t >= from).map((p) => p.v);
-    const all = vm.points.flatMap((p) => (p.v === null ? [] : [p.v]));
-    return { values: vs, avg: all.length ? Math.round(all.reduce((a, b) => a + b, 0) / all.length) : null };
+    return vm.points.filter((p) => p.t >= from).map((p) => p.v);
   }, [vm]);
+  const avg = vm.average === null ? null : Math.round(vm.average);
   const bpm = vm.isToday ? (vm.latest?.bpm ?? null) : avg;
   return (
     <Layout

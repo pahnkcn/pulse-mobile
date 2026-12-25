@@ -260,7 +260,6 @@ export async function getChartDay(view: DayView, day: string, ctx: QueryCtx): Pr
     const [vm, rows] = await Promise.all([getHeartRate(day, ctx), loadDays(ctx, day, day)]);
     const row = rows.get(day);
     const spans = await daySpans(ctx, row, day, dayStartOf(ctx, day));
-    const average = row?.extra.avg_hr;
     return {
       ...base,
       // A day the clocks went back has 25 hours: its last hour stays in view.
@@ -270,7 +269,7 @@ export async function getChartDay(view: DayView, day: string, ctx: QueryCtx): Pr
       spans: spansOf(spans),
       zones: vm.zoneBands.map((z) => ({ zone: z.zone, label: z.label, min: z.min, max: z.max ?? vm.maxHr })),
       now: vm.isToday && vm.latest ? m(vm.latest.t) : null,
-      refs: { resting: vm.restingHr, average: finite(average) ? average : null },
+      refs: { resting: vm.restingHr, average: vm.average },
     };
   }
   if (view === "strain") {

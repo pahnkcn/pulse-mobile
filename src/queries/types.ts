@@ -391,6 +391,8 @@ export type HeartRateVM = HeartRateLive & {
   /** The day's end, epoch ms: live points stop there. */
   end: number;
   restingHr: number | null;
+  /** The day's average, over time (Average heart rate's own value); null when it has none. */
+  average: number | null;
   /** The day's zone bounds for the chart's bands; the open top zone ends at `maxHr`. */
   zoneBands: ZoneRow[];
   maxHr: number;

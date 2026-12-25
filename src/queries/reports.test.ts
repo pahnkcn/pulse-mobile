@@ -294,5 +294,9 @@ describe("Healthspan, Fitness and Heart rate", () => {
     expect(past.points.filter((p) => p.v !== null).length).toBeGreaterThan(600);
     expect(past.restingHr).toBeTypeOf("number");
     expect(past.zones.value?.length).toBeGreaterThan(0);
+    // The Average heart rate that Trends shows for the day, not a second one made from the minutes.
+    const stored = (await ctx.store.dailyValues({ from: dayAt(170), to: dayAt(170) })).find((v) => v.key === "avg_hr");
+    expect(stored?.value).toBeTypeOf("number");
+    expect(past.average).toBe(stored!.value);
   });
 });
