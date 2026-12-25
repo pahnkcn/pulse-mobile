@@ -7,7 +7,6 @@ import { inUnits, quantity, shownValue } from "@/lib/units";
 import { metricLabel } from "@/lib/metricLabels";
 import { reasonCopy } from "@/lib/reasons";
 import { fitnessLevel } from "@/core/algorithms/fitnessLevel";
-import type { HealthspanContribution } from "@/core/algorithms/healthspan";
 import { MIN_WORN_DAYS, PACE_MIN_WEEKS, PULSE_AGE_FACTORS } from "@/core/engine/pulseAge";
 import { minuteMeanHr } from "@/core/algorithms/stress";
 import { LOAD_BANDS, type LoadStatus } from "@/core/engine/load";
@@ -58,7 +57,7 @@ import type {
   Vital,
 } from "./types";
 import { metricsWithLoggedBody } from "@/data/body";
-import type { CardioLoadRow } from "@/pipeline/types";
+import type { CardioLoadRow, HealthspanContribution } from "@/pipeline/types";
 
 // ── Hub ─────────────────────────────────────────────────────────────────────
 
@@ -250,7 +249,7 @@ const HS_META: Record<string, Omit<HealthspanContributor, "metric" | "target" | 
 };
 const HS_ORDER = ["sleepHours", "sri", "cardio", "strength", "steps", "vo2max", "restingHr", "leanMass"];
 
-const VO2_CAPTION = { run: "vo2Run", daily: "vo2Daily", estimate: "vo2Estimate" } as const;
+const VO2_CAPTION = { run: "vo2Run", daily: "vo2Daily" } as const;
 
 /** Healthspan `/health/healthspan` for the ISO week containing `day` (spec §7.7). Updated weekly. */
 export async function getHealthspan(day: string, ctx: QueryCtx): Promise<HealthspanVM> {
@@ -333,9 +332,10 @@ export async function getHealthspan(day: string, ctx: QueryCtx): Promise<Healths
 function leanCaption(c: HealthspanContribution, b: HealthspanBody | null | undefined, age: number) {
   const parts = [i18n.t("health:hs.leanBodyFat", { pct: localeFixed(100 - c.value, 1) })];
   const kg = quantity("kg");
+  // Rows stored before version 49 have null masses when no weight was known.
   if (b?.leanKg != null && b.fatKg != null) parts.push(i18n.t("health:hs.leanMass", { lean: localeFixed(kg.value(b.leanKg), 1), fat: localeFixed(kg.value(b.fatKg), 1), unit: kg.unit }));
   if (b?.ffmi != null && b.fmi != null) parts.push(i18n.t("health:hs.leanIndex", { ffmi: localeFixed(b.ffmi, 1), fmi: localeFixed(b.fmi, 1) }));
-  return i18n.t(c.estimated ? "health:hs.leanCaptionEstimated" : "health:hs.leanCaption", { parts: parts.join(" · ") });
+  return i18n.t("health:hs.leanCaption", { parts: parts.join(" · ") });
 }
 type HealthspanBody = Extract<NonNullable<DayRow["healthspan"]>, { reason: null }>["bodyComposition"];
 

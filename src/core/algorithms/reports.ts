@@ -1,7 +1,7 @@
 // Own algorithm (docs/algorithms/reports.md): ISO-week (Monday–Sunday) and calendar-month summaries of the
 // daily scores, with deltas against the previous period of the same kind.
-import { mean } from "../scoring/forecast";
 import type { LoadStatus } from "../engine/load";
+import { mean } from "../scoring/mean";
 import { band, type RecoveryBand } from "../scoring/recovery";
 import type { TagImpact } from "./journalImpact";
 import { hasPlanData, PLAN_DEFAULTS, type PlanDay, type PlanTargets } from "./weeklyPlan";

@@ -133,6 +133,18 @@ describe("runPipeline on the 180-day seed", () => {
     expect(stale.contributions.some((c) => c.key === "vo2max")).toBe(false);
   });
 
+  it("shows lean and fat mass over the same days as the lean share they sit beside", () => {
+    let shown = 0;
+    for (const day of allDays) {
+      const age = col(day, "healthspan");
+      if (age.reason !== null || !age.bodyComposition) continue;
+      const lean = age.contributions.find((c) => c.key === "leanMass");
+      expect(age.bodyComposition.bodyFatPct, day).toBeCloseTo(100 - lean!.value, 6);
+      shown++;
+    }
+    expect(shown).toBeGreaterThan(100);
+  });
+
   it("resolves the demo profile's max HR to Tanaka's 183", () => {
     expect(maxHrOn(DEMO_PROFILE, TODAY)).toBe(183);
     expect(col(dayAt(120), "strain").maxHr).toBe(183);
@@ -217,7 +229,8 @@ describe("parity with the web app", () => {
     // 45's value was "9696bffbe9606c85".
     // 47: Health Monitor judges by Recovery's baselines (docs/adr/0009); only its own column moved. Version 46's value was "008da66c3d7b77fd".
     // 48: one rule for a clear effect (docs/adr/0010); only the reports moved. Version 47's value was "3d53966185b24cf2".
-    // 49: VO2 max percentiles without birthday jumps. Version 48's value was "374dc6e7f655cda0".
+    // 49: VO2 max percentiles without birthday jumps, body composition over the lean share's 28 days, and what no screen read no
+    // longer stored; the lines below say what each moved. Version 48's value was "374dc6e7f655cda0".
     "daily_scores.scoring_version": "cfc883702361999d",
     // Version 15: Activity Strain is the session's Banister TRIMP plus its muscular load through 5.05 · ln(1 + 0.09 · T)
     // (a seeded 45-minute strength session goes from 8.2 to 9.9 on 0–21), each activity stores its `cardioTrimp` and
@@ -228,7 +241,9 @@ describe("parity with the web app", () => {
     // 10 s; the seed's come further apart). Version 37's value was "630ee2607f93bac5".
     // Version 43: only the engine's heart-rate recovery moved, now one and two minutes after the end (46 workouts with one → 39);
     // the seed is a man who never passes his max HR, so TRIMP and the units did not. Version 42's value was "c16583800546f037".
-    "daily_scores.activities": "bcf2e67c69cc57f3",
+    // Version 49: halo's heart-rate recovery (`hrr`), which no screen read, is no longer stored; the engine's is unchanged.
+    // Version 48's value was "bcf2e67c69cc57f3".
+    "daily_scores.activities": "593dc5f440e4ad81",
     "daily_scores.session_rhr_bpm": "2f808b51bd7a0bc8",
     // Version 15: only the forecast moved (it reads today's and the last 14 days' Effort); every Recovery score, input,
     // baseline and driver is unchanged. Version 14's value was "f30d80524db0f63f".
@@ -247,7 +262,9 @@ describe("parity with the web app", () => {
     // Version 41: ln HRV and robust baselines on a logistic curve (docs/adr/0003). Over the seed the mean goes from 60 to 61 and the
     // SD from 24 to 18, 30 days change band, and Provisional ends on day 14 (was 60). Version 40's value was "5e2194ddf43e7c01".
     // Version 42: follows Sleep Performance (−0.5 to +1.9 points, no day changes band). Version 41's value was "599105e318ca52d2".
-    "daily_scores.recovery": "847ab63dd3f1c401",
+    // Version 49: the forecast for tomorrow (`forecast`, `forecastNightsLeft`), which no screen showed, is gone; every score,
+    // input, baseline and driver is unchanged. Version 48's value was "847ab63dd3f1c401".
+    "daily_scores.recovery": "f53cae4a59a90ed7",
     // Version 16: Sleep Performance is WHOOP's 2025 four parts (hours against the night's full need, WHOOP-style 4-day
     // consistency, efficiency against 95 %, 100 − Sleep Stress) with restorative sleep left out; rows gain `parts`,
     // `needMin`, `stressPct` and the night's `latencyMin`, `consistency` is the 4-day measure (SRI stays in `sri`), and debt
@@ -318,7 +335,9 @@ describe("parity with the web app", () => {
     // Version 45: the waking rate moves in a straight line between a stress of 10 and 30 (the level at wake 65.9 → 65.2 on average,
     // the day's last 29.4 → 28.5), a walk drains as activity, the two days the band was off for hours are provisional and those hours
     // are no longer listed as a drain. Version 44's value was "e6d497db013e414c".
-    "daily_scores.energy_bank": "11c56c86e959d1ac",
+    // Version 49: `band` is no longer stored (Home reads it from the level); every level and drain is unchanged. Version 48's
+    // value was "11c56c86e959d1ac".
+    "daily_scores.energy_bank": "f2e09a81ae17bc0f",
     // Version 45: waking, sitting-still slots only, an hour of them for an average (30.1 → 36.5 on average; high stress 117 → 63
     // minutes a day), and rows gain `hours`. Version 44's value was "d367480fb07ee9c7".
     "daily_scores.stress": "2e87f334fcdf8c6b",
@@ -334,7 +353,7 @@ describe("parity with the web app", () => {
     // included): over the 178 nights with a result, the ones with a vital out of range go from 118 to 8 and the first week has no
     // range (docs/adr/0009). The illness signal did not move. Version 46's value was "5f44594395bacf37".
     "daily_scores.health_monitor": "0bdd4ad95e7cd495",
-    // Mobile rebuilds Pulse Age on WHOOP's Healthspan method (src/core/algorithms/healthspan.ts): 6.0 years per ln HR
+    // Mobile rebuilds Pulse Age on WHOOP's Healthspan method (healthspan.ts, gone since version 49): 6.0 years per ln HR
     // (WHOOP's 10 × an overlap factor of 0.6) with no 9/n rescaling (a missing term counts 0), WHOOP's references and
     // curves (sleep from 7 h, Arem and Ahmadi zone curves, strength flat after 40 min, lean mass as body fat %), zone time
     // only inside workouts or in 10-minute bouts (stage 1's `boutZoneSeconds`), steps, zones and strength only on days
@@ -364,7 +383,10 @@ describe("parity with the web app", () => {
     // the wrist no longer counts as a day with data through it. Version 38's value was "31b7b4465c200a6e".
     // Version 46: age tables on straight lines, weekly minutes from worn days, no years for a short strength session, and Pace
     // of Aging against the person's own half year (docs/adr/0008). Version 45's value was "11771e3933deea57".
-    "daily_scores.healthspan": "e491793440f24d3b",
+    // Version 49: only `bodyComposition` moved, now over the lean share's 28 days and not 180 (today's fat mass 16.1 → 15.2 kg,
+    // beside the same 19.7 % body fat), and it says no longer whether body fat was estimated. Version 48's value was
+    // "e491793440f24d3b".
+    "daily_scores.healthspan": "b76a6072b55e7dfc",
     // Version 19: the VO2 max categories use Garmin's percentile cut-offs, 40 / 60 / 80 / 95 (were 20 / 40 / 60 / 80), so
     // today's 45.3 at the 61st percentile reads Good, not Excellent; percentiles are unchanged. Version 18's value was
     // "cfad8d1954c878ed".
@@ -839,14 +861,12 @@ describe("incremental runs", () => {
     const later = await seeded();
     await run(later);
     const before = await dump(later, dayAt(179));
-    // Today's Recovery is the morning's; its forecast for tomorrow reads today's Strain so far, which the rest of the day's
-    // heart rate legitimately raises (since version 15 an evening walk under Zone 1 counts too), so it is left out.
-    const morning = (r: RecoveryRow) => JSON.stringify({ ...r, forecast: null });
-    const todayRecovery = morning((await later.getScores(dayAt(179)))!.recovery!);
+    // Today's Recovery is the morning's: the rest of the day changes nothing in its row.
+    const todayRecovery = JSON.stringify((await later.getScores(dayAt(179)))!.recovery);
     await seedDemo(later, { today: dayAt(180), timeZone: TZ, now: NOW + DAY_S, days: 181 });
     expect(await run(later)).toMatchObject({ days: 181 });
     expect(await dump(later, dayAt(179))).toBe(before);
-    expect(morning((await later.getScores(dayAt(179)))!.recovery!)).toBe(todayRecovery);
+    expect(JSON.stringify((await later.getScores(dayAt(179)))!.recovery)).toBe(todayRecovery);
   });
 
   it("causally scores blood pressure into health_monitor using the latest reading of the day", async () => {

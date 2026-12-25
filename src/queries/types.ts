@@ -189,7 +189,6 @@ export type RecoveryVM = {
   insight: string | null;
   trend: Trend;
   drivers: Metric<DriverItem[]>;
-  forecast: Metric<{ value: number; low: number; high: number; band: Band }>;
 };
 
 // ── Strain and Activity ──────────────────────────────────────────────────────
@@ -424,7 +423,7 @@ export type HealthspanVM = {
   nextUpdateInDays: number;
   age: number;
   /** `pace` is the shown Sunday's, null before 8 weeks with a Pulse Age; `paceDays` counts the days with data behind the Pulse Age. */
-  result: Metric<{ pulseAge: number; deltaYears: number; pace: number | null; paceDays: number | null; paceProvisional: boolean; vo2maxSource: "run" | "daily" | "estimate" | null }>;
+  result: Metric<{ pulseAge: number; deltaYears: number; pace: number | null; paceDays: number | null; paceProvisional: boolean; vo2maxSource: "run" | "daily" | null }>;
   insight: { title: string; body: string } | null;
   /** Pulse Age at each week end. */
   history: DayPoint[];

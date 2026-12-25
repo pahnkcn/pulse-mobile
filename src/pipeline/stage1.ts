@@ -5,17 +5,16 @@
 import type { ScoreRow, Store } from "@/data/store";
 import { addDays } from "@/lib/time";
 import { slice } from "@/lib/yield";
-import { hrRecovery } from "@/core/scoring/hrRecovery";
 import { sessionRestingHR } from "@/core/scoring/restingHr";
 import { cardioTrimp, defaultRestingHR, effortOfTrimp, muscularRates, muscularTrimp, strain, wakingFloorCap, wakingFloorDefault } from "@/core/scoring/strain";
 import { isWakingHourOfDay, quantile } from "@/core/scoring/stressBase";
 import type { BaselineState, HrSample } from "@/core/scoring/types";
 import { timeInZone, zones as hrZones } from "@/core/scoring/zones";
 import { AUTO_WORKOUT_VERSION, detectWorkouts } from "@/core/algorithms/autoWorkout";
-import { zoneBoutSeconds } from "@/core/algorithms/healthspan";
 import { sleepStress } from "@/core/algorithms/sleepStress";
 import { maxHrSplit, peakEpoc } from "@/core/algorithms/trainingEffect";
 import { minuteMeanHr, stress } from "@/core/algorithms/stress";
+import { zoneBoutSeconds } from "@/core/algorithms/zoneBouts";
 import { BATCH_DAYS, type Data, type Exercise, type Progress, r1, round, type Segment, type Session, sha, touching } from "./data";
 import { MODERATE_FROM_HRR } from "./intensity";
 import { carriedRestingHr, estimateRestingHr, resolveRestingHr } from "./restingHr";
@@ -463,7 +462,7 @@ function stage1Day(
     zoneLower: zoneSet.zones.map((z) => round(z.lower, 1)),
     zoneSeconds: dayTiz.seconds,
     zoneBelowSeconds: dayTiz.belowZone1,
-    // Mobile: Pulse Age counts zone time only inside workouts or in bouts of 10+ minutes (WHOOP counts it in activities).
+    // Mobile: Fitness Age counts zone time only inside workouts or in bouts of 10+ minutes (WHOOP counts it in activities).
     boutZoneSeconds: zoneBoutSeconds(means, start, { moderate: moderateFrom, brisk: zoneSet.zones[1].lower, vigorous: zoneSet.zones[3].lower }, workouts),
     sleepStress: nightStress,
     dayAggregate: probe.dayAggregate,
@@ -493,7 +492,6 @@ function stage1Day(
       maxHr: xs.length ? xs.reduce((m, s) => Math.max(m, s.bpm), -Infinity) : null,
       zoneSeconds: actTiz.seconds,
       zoneBelowSeconds: actTiz.belowZone1,
-      hrr: hrRecovery(hr, e.startTs, e.endTs, maxHr),
     };
   });
   // Mobile: sustained elevated HR with no workout or sleep recorded (autoWorkout.ts), shown as "Detected activity". Its

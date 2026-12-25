@@ -44,7 +44,6 @@ import {
 import type { EnergySeries } from "@/ui/charts/EnergyBankChart"
 import type { HrSeries } from "@/ui/charts/IntradayHrChart"
 import type { StressSeries } from "@/ui/charts/StressChart"
-import type { TrendPoint } from "@/ui/charts/TrendChart"
 import type { KeyStatRowProps } from "@/ui/metrics/KeyStatRow"
 import { DeltaMark } from "@/ui/metrics/primitives"
 import { INSET_ROW } from "@/ui/Card"
@@ -52,8 +51,8 @@ import { cn } from "@/ui/cn"
 import { Icon } from "@/ui/Icon"
 import { Text } from "@/ui/Text"
 import type { FormatKey } from "@/lib/format"
-import { dayHref, RANGE_DAYS, type TrendRange } from "@/lib/url"
-import type { EnergyBankVM, HrChart, KeyStat, Metric, Span, TimePoint, Trend, ZoneRow } from "@/queries/types"
+import { dayHref } from "@/lib/url"
+import type { EnergyBankVM, HrChart, KeyStat, Metric, Span, TimePoint, ZoneRow } from "@/queries/types"
 import type { ZoneRow as ZoneBarRow } from "@/ui/charts/ZoneBars"
 
 /** A day's stress line: still minutes 0-100, the excluded spans (sleep, workouts) and, today, the latest reading. */
@@ -171,24 +170,6 @@ export function statProps(s: KeyStat, link?: { d: string; today: string }, icons
     caption: s.caption,
     href: s.href && link ? dayHref(s.href, link.d, link.today) : undefined,
   }
-}
-
-const mean = (xs: (number | null)[]) => {
-  const v = xs.filter((x): x is number => x !== null)
-  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null
-}
-
-/** Trend → TrendChart data, plus each range's average against the range before it. */
-export function trendProps(t: Trend) {
-  const pts: TrendPoint[] = t.points.map((p) => ({ date: p.day, value: p.value, provisional: p.provisional }))
-  const deltas: Partial<Record<TrendRange, number | null>> = {}
-  for (const r of ["w", "m"] as const) {
-    const n = RANGE_DAYS[r]
-    const now = mean(pts.slice(-n).map((p) => p.value))
-    const prior = mean(pts.slice(-2 * n, -n).map((p) => p.value))
-    deltas[r] = now === null || prior === null ? null : Math.round((now - prior) * 10) / 10
-  }
-  return { data: { value: pts, reason: null, provisional: false } satisfies Metric<TrendPoint[]>, deltas, baseline: t.baseline, target: t.target }
 }
 
 /** HrChart → IntradayHrChart series. Naps draw as sleep spans; the open top zone ends at max HR. */

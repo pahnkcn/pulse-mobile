@@ -1,8 +1,8 @@
 // Weekly Plan (a phone addition, after WHOOP's Weekly Plan): the week holding `day` against the person's weekly
-// targets (src/state/weeklyPlan.ts), with pace, streaks of weeks met and what each habit is worth on Pulse Age today.
+// targets (src/state/weeklyPlan.ts), with pace and streaks of weeks met.
 // The scoring is pure (src/core/algorithms/weeklyPlan.ts); this maps the Store's days into it. Pure over the Store.
-import { STRENGTH_TYPES, type HealthspanContribution } from "@/core/algorithms/healthspan";
 import { joinSpans } from "@/core/engine/context";
+import { STRENGTH_TYPES } from "@/core/engine/strain";
 import { HISTORY_WEEKS, PLAN_KEYS, weeklyPlan, type PlanDay, type PlanItem, type PlanKey, type PlanSettings, type WeekPlan } from "@/core/algorithms/weeklyPlan";
 import { i18n } from "@/i18n/config";
 import { addDays } from "@/lib/time";
@@ -28,12 +28,10 @@ export type PlanMeta = {
   unit: string;
   format: FormatKey;
   href: string;
-  /** The Pulse Age term this habit feeds. */
-  ageInput: HealthspanContribution["key"];
 };
 
 /** Keys in the catalogue, words resolved when read (getters), so a language switch shows at once. */
-const planMeta = (key: PlanKey, rest: Pick<PlanMeta, "format" | "href" | "ageInput">): PlanMeta => ({
+const planMeta = (key: PlanKey, rest: Pick<PlanMeta, "format" | "href">): PlanMeta => ({
   key,
   ...rest,
   get label() {
@@ -51,19 +49,15 @@ const planMeta = (key: PlanKey, rest: Pick<PlanMeta, "format" | "href" | "ageInp
 });
 
 export const PLAN_META: Record<PlanKey, PlanMeta> = {
-  zone13: planMeta("zone13", { format: "grouped", href: "/strain#zones", ageInput: "cardio" }),
-  zone45: planMeta("zone45", { format: "grouped", href: "/strain#zones", ageInput: "cardio" }),
-  strength: planMeta("strength", { format: "int", href: "/activities", ageInput: "strength" }),
-  steps: planMeta("steps", { format: "grouped", href: metricHref("steps"), ageInput: "steps" }),
-  consistency: planMeta("consistency", { format: "int", href: "/sleep#consistency", ageInput: "sri" }),
-  sleepNeed: planMeta("sleepNeed", { format: "int", href: "/sleep#need", ageInput: "sleepHours" }),
+  zone13: planMeta("zone13", { format: "grouped", href: "/strain#zones" }),
+  zone45: planMeta("zone45", { format: "grouped", href: "/strain#zones" }),
+  strength: planMeta("strength", { format: "int", href: "/activities" }),
+  steps: planMeta("steps", { format: "grouped", href: metricHref("steps") }),
+  consistency: planMeta("consistency", { format: "int", href: "/sleep#consistency" }),
+  sleepNeed: planMeta("sleepNeed", { format: "int", href: "/sleep#need" }),
 };
 
-export type PlanRow = PlanItem &
-  PlanMeta & {
-    /** Years this habit adds to (+) or takes off (−) Pulse Age as of the day; null without a Pulse Age. */
-    ageYears: number | null;
-  };
+export type PlanRow = PlanItem & PlanMeta;
 
 export type WeeklyPlanVM = Omit<WeekPlan, "items"> & {
   today: string;
@@ -116,20 +110,6 @@ export async function getWeeklyPlan(day: string, ctx: QueryCtx, plan: PlanSettin
   const [rows, exs] = await Promise.all([loadDays(ctx, from, day), exercisesBetween(ctx, from, day)]);
   const keys = PLAN_KEYS.filter((k) => plan.enabled[k]);
   const wp = weeklyPlan(planDays(rows, exs), plan.targets, keys, day, day === today);
-
-  // Pulse Age as of the day, else the newest one before it in the window.
-  let contributions: { key: string; years: number }[] = [];
-  for (let d = day; d >= from; d = addDays(d, -1)) {
-    const hs = rows.get(d)?.healthspan;
-    if (hs && hs.reason === null) {
-      contributions = hs.contributions;
-      break;
-    }
-  }
-  const items: PlanRow[] = wp.items.map((it) => {
-    const meta = PLAN_META[it.key];
-    const c = contributions.find((x) => x.key === meta.ageInput);
-    return { ...it, ...meta, ageYears: c && finite(c.years) ? c.years : null };
-  });
+  const items: PlanRow[] = wp.items.map((it) => ({ ...it, ...PLAN_META[it.key] }));
   return { ...wp, items, today, isCurrentWeek: weekOf(today)[0] === monday };
 }

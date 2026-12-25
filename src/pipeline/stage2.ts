@@ -13,13 +13,12 @@ import {
   type Cached,
   dayOf,
   type Fold,
-  forecastOf,
   type Inputs,
   newFold,
   recordOutcomes,
   scoreFitness,
+  scoreFitnessAge,
   scoreHealthMonitor,
-  scoreHealthspan,
   scoreHrvStatus,
   scoreTraining,
   scorePlanner,
@@ -103,7 +102,6 @@ export async function stage2(store: Store, data: Data, opts: PipelineOptions, on
     const load = scoreCardioLoad(f, data, d, recovery.value);
     const strainTarget = scoreEngineStrainTarget(f, recovery.value);
     const planner = enginePlan(f, d, engineSleep, scorePlanner(f, d, sleep, tz), engineStrain(d));
-    recovery.forecast = forecastOf(f, d, recovery, planner.plan, planner.tonightNeed);
     await slice();
     // Halo's stress still feeds halo's training scorer; the stored Stress and Energy Bank are the engine's (engine.ts).
     const stress = scoreStress(f, d, inputs);
@@ -114,7 +112,7 @@ export async function stage2(store: Store, data: Data, opts: PipelineOptions, on
     const hrvStatusRow = scoreHrvStatus(f, recovery);
     const training = scoreTraining(data, f, d, recovery, sleep, load, stress.row, stress.minutes, hrvStatusRow, opts);
     const healthMonitor = engineMonitor(scoreHealthMonitor(f, d, inputs, recovery), recovery);
-    const healthspan = scoreEnginePulseAge(f, d, engineSleep, scoreHealthspan(data, f, d, sleep, opts, recovery), opts, data);
+    const healthspan = scoreEnginePulseAge(f, d, engineSleep, scoreFitnessAge(f, d, opts), opts, data);
     const fitness = scoreFitness(f, d, opts);
     recordOutcomes(f, d, recovery, sleep, load);
     out.set(day, {
@@ -122,7 +120,7 @@ export async function stage2(store: Store, data: Data, opts: PipelineOptions, on
       sleep,
       training_load: { cardio: load },
       strain_target: strainTarget,
-      sleep_planner: planner.row,
+      sleep_planner: planner,
       energy_bank: energy.row,
       stress: engineStress.row,
       health_monitor: healthMonitor,
@@ -133,7 +131,6 @@ export async function stage2(store: Store, data: Data, opts: PipelineOptions, on
     });
 
     // Fold today into the state later days read (after scoring today).
-    f.efforts.push(d.s1.effort);
     foldEngineDay(f, d, engineSleep, engineStrain(d), load.load != null || wornDay(d.s1));
     f.prevLoadRatio = load.ratio;
   }
