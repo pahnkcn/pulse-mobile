@@ -1,7 +1,7 @@
 const ANDROID_PACKAGE_RE = /^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$/;
 
 // Java reserved keywords/literals plus Kotlin hard keywords that Expo does not backtick-escape
-// (`in`, `is`, `as`, `fun` are escaped by @expo/config-plugins and remain allowed, e.g. in.portlabs.pulse).
+// (`in`, `is`, `as`, `fun` are escaped by @expo/config-plugins and remain allowed, e.g. in.example.pulse).
 const RESERVED_SEGMENTS = new Set([
   "abstract", "assert", "boolean", "break", "byte", "case", "catch", "char", "class", "const", "continue", "default",
   "do", "double", "else", "enum", "extends", "final", "finally", "float", "for", "goto", "if", "implements", "import",

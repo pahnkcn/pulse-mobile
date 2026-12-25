@@ -27,7 +27,7 @@ flowchart LR
   midnight: 19:00 one night and 23:59 the next, up at 07:00, read 100. It reads 58.5 now.
 - **Coverage.** A period counts when its night was recorded: the middle of a main sleep falls in it. A pair needs both of
   its periods, so it takes two nights in a row. A nap does not make a period count: with the band off that night, the whole
-  night would read as awake. Heart rate does not decide either: halo asks for 720 minutes of it, which a band worn only to
+  night would read as awake. Heart rate does not decide either: a day-long minimum of it is something a band worn only to
   bed never reaches.
 - **Naps count** as sleep.
 - **Time awake during the night counts as asleep:** a session counts from its start to its end. On the 180-day demo seed that

@@ -1,39 +1,74 @@
-# Live workout recorder
+# Recording a workout
 
-Start a workout from Home: **Start activity** on the Today's Activities card, or the first entry in My Day's **+** menu. The screens follow WHOOP's activity flow; `whoop-ui.md` has the spec and `reference/` the screenshots it was read from. `/workout-live` (the notification, Strain, More and onboarding link there) opens the running workout, else the start screen. Recorded workouts show among the day's activities and open `/workout/[id]`, where they can be deleted. The earlier Strain Coach screen is removed: the live dial now shows the day's Strain against its target.
+Pulse records a workout from a heart-rate band over Bluetooth, shows the numbers live, and hands the finished session to Health Connect. What the
+screens show is in [whoop-ui.md](whoop-ui.md).
 
 ## Recording
 
-Choose Walking, Running, Cycling, Strength, HIIT or Other workout. Enable heart-rate sharing on a compatible BLE Heart Rate Service sensor, connect it in Pulse, and start. Fitbit Air sharing is enabled through Google Health; actual device compatibility still requires a physical-phone check.
+Choose Walking, Running, Cycling, Strength, HIIT or Other workout. The heart rate comes from a band that shares it over the standard Bluetooth heart rate
+service. On a Fitbit Air that is Google Health › Fitbit Air › Connections › Share heart rate. Connect the band in Pulse, then start.
 
-Pulse displays a circular heart-rate indicator, zone, active duration and estimated session cardio load. Pause ends the sampling segment; resume/reconnect begins a new one. Missing readings, pauses, disconnected periods and interrupted-process time do not add estimated load. Finish saves the session, average/max heart rate, observed coverage, zone time and HR chart.
+The Android service in `modules/pulse-workouts` owns the recording. The screens only read it, so leaving Pulse or locking the phone stops nothing.
 
-Cardio load reuses the existing TRIMP kernel. It is a **Pulse estimate** and can differ from Fitbit's value. Calibration requires a recent recorded resting HR, valid maximum HR and supported profile settings. Missing calibration leaves load unavailable while HR recording remains usable. Demo/default baselines are not substituted for calibration.
+```mermaid
+flowchart TD
+  S[Start] --> V["Foreground service (WorkoutService.kt)<br/>Bluetooth link, clock, wake lock"]
+  V --> J[(Journal: a private file,<br/>saved every 5 seconds)]
+  J --> R["workoutRecorder.ts<br/>copies new samples once a second"]
+  R --> D[(pulse-workouts.db)]
+  D --> L[Live screen]
+  V --> N[Notification: time, bpm, zone,<br/>Pause and Finish]
+  R -->|Finish| X["saveExercise: type, start, end, title"]
+  X --> H[(Health Connect)]
+  H --> I[Read back, stored as an activity,<br/>its day rescored]
+  H -->|the next syncs| B[The band's own heart rate:<br/>the workout's final score]
+```
 
-## Native capture and storage
+## Live numbers are for looking
 
-The local Expo module `modules/pulse-workouts` owns an Android `connectedDevice` foreground service, its GATT connection, monotonic clock and recording wake lock. Leaving the tab or locking the screen does not transfer capture ownership to React. The display-only BLE controller yields its connection during capture without changing its remembered auto-connect preference.
+- Strain, zones and calories on the live screen come from `src/live/activityView.ts`, on the same formulas as the day's Strain. None of it is stored as a
+  score. The finished workout is scored from the heart rate the band writes to Health Connect later.
+- The day's Strain, the target, the maximum heart rate and the body figures are read once at Start and kept with the workout, so a sync in the middle can't
+  count the same minutes twice.
+- **A gap adds nothing.** A pause, a lost link or more than 10 seconds without a reading ends a stretch, and nothing is filled in between.
+- The band shares heart rate only. Steps, distance and pace appear on the activity's page once Google Health has synced them.
 
-The service writes an app-private append-only journal. Five-second checkpoints flush accepted samples and publish a committed byte cursor. `Store.workouts` drains committed samples into the separate `pulse-workouts.db`; metadata, samples and cursor commit together. Replayed sequence IDs are idempotent. Native code never writes SQLite directly. The existing health import/reimport lifecycle does not erase personal workouts.
+## Losing the band
 
-Process interruption recovers the last committed capture as **Interrupted** and requires an explicit resume or finish. The final uncommitted checkpoint can be lost in process/power failure. No continuous HR trace or downtime is fabricated. Full reset uses a persistent reset marker and refuses to reset while a workout is active.
+Fifteen seconds without a beat, or twenty without a connection, start another try, each a little later than the one before. After six failed tries the recorder
+pauses the workout, so neither the clock nor the wake lock runs on without data. Resume tries again.
 
-## Ongoing notification
+## Finishing
 
-Start/resume requests notification access and checks that the **Workout recording** channel is enabled. When blocked, Pulse explains the requirement and offers system settings; Pause and Finish remain available.
+- **Under 2 minutes** a workout can only be continued or discarded: the import drops shorter ones (`MIN_EXERCISE_SEC`).
+- Finish writes one exercise session to Health Connect. This is the only thing Pulse writes there. It asks for that permission at Start and records without
+  it too. The workout then stays on the phone, and Pulse tries to write it whenever the app comes back to the front.
+- Once it has been read back, `/workout/[id]` opens the ordinary activity page. The recorded copy keeps the live trace.
+- Deleting a workout deletes its session in Health Connect first. When that fails, the workout stays so that the person can try again.
 
-One ongoing notification shows the activity, the live bpm, the active elapsed time and the zone bar, with Pause/Resume and Finish. It is public, so the card shows on the lock screen as WHOOP's does; the owner can hide it under Android's lock-screen notification settings. The chronometer continues while recording or waiting for the sensor, freezes while paused, and is removed by Finish. Tapping it returns to the live screen.
+## When it is interrupted
 
-## Scope and validation
+Android can end the process. The workout then comes back as **Interrupted** with everything saved so far, at most 5 seconds short, and waits for Resume or
+Finish. No sample is made up. `workouts` has its own database file, so importing the history again never touches it.
 
-Capture and storage are local to this installation; no account, Drive integration or GPS/pace recording is added. The band shares only heart rate over Bluetooth, so the live screen shows heart rate, Strain, zones and calories, and nothing from the phone's own sensors. Steps, distance and pace come from the band's records in Health Connect: the activity page shows them for the workout's window once Google Health has synced them. On Finish, Pulse writes the workout's exercise session (type, start, end, title) to Health Connect with the `WRITE_EXERCISE` permission it asks for at Start; Google Health reads it from there. The next sync imports it like any other workout, so its page is the regular activity page, scored by the pipeline from the heart rate the band writes; the recorded copy stays only as the live trace. Deleting the workout deletes the session from Health Connect too. Without the permission the workout stays on the phone. The scoring kernels remain unchanged. New copy is in the English `workouts` namespace and uses the existing English fallback for other languages.
+A reset (Delete Everything) sets a marker first and finishes the clear on the next start if it was cut off. It doesn't run while a workout is active.
 
-Automated coverage includes observed-time/load gaps, session parsing and persistence, replay idempotency, native journal recovery, and notification state/actions. Native tests require Java 21 for Robolectric's Android API 36 runtime. Android sources under `android/` are generated through Expo prebuild; the native module is maintained under `modules/`.
+## Notification
 
-Emulator fixtures and screenshots use synthetic readings. The recorder has also been exercised for pause/resume, screen-lock clock advancement, interruption recovery, notification permission denial, navigation between tabs, and finish/save. Physical-phone acceptance remains necessary for:
+Start and Resume need the notification permission and the **Workout recording** channel, because Android shows a running service only that way. The card is
+public, so heart rate and zone show on the lock screen. A person can hide it in Android's own settings.
 
-- First connection and incoming live HR from Fitbit Air or another BLE heart-rate peripheral.
-- Locked-screen capture, reconnect after sensor loss/another app, and observed coverage in the saved trace.
-- OEM battery restrictions, long-session power use, large fonts and TalkBack.
+## Strength
 
-The PR records validation for its isolated branch and includes real Android emulator captures with sample data.
+A strength workout can take its sets while it runs. The scoring is in [`../algorithms/muscular-load.md`](../algorithms/muscular-load.md).
+
+## Checks
+
+`src/live/*.test.ts` covers gaps, sessions, live Strain and the recorder's steps. The Kotlin tests ([testing.md](../testing.md)) cover the journal, recovery and the
+notification. An emulator has no band, so check these on a phone after a change to the service:
+
+1. Start with a real band, and see heart rate arrive.
+2. Lock the phone for a few minutes. The time and the trace have no hole.
+3. Walk out of reach and come back. The trace breaks and goes on.
+4. Pause, resume and finish from the notification.
+5. Finish, and find the workout in Google Health and on its day in Pulse. Delete it, and it is gone from both.

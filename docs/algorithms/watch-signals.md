@@ -54,8 +54,8 @@ flowchart TD
   watch's resting heart rate, an HRV and the main sleep's time in bed. Today never counts: it isn't over.
 - **The watch's resting heart rate** is the daily value in Health Connect (`metrics.rhrBpm`), which the formulas were
   fitted on. Where a day has none, other screens fall back to Pulse's estimate from the night; here the day is left out.
-  The estimate reads lower (one wearer saw 52 against 57, `docs/reddit-feedback-2026-10-16.md` B17), so months that
-  pass from one to the other would say "Higher" of someone who hasn't changed.
+  The estimate reads lower (one wearer saw 52 against 57), so months that pass from one to the other would say "Higher" of
+  someone who hasn't changed.
 - **Month.** The calendar month, from 15 full days, the fewest the All of Us step study kept [8]. This month is shown as
   "so far" once it has them; until then the last month is, if it has them.
 - **The months before.** The three calendar months before it, together at least 30 full days.
@@ -218,7 +218,7 @@ how well the formulas fit Asian people is unknown.
 
 1. Get `insulin_resistance_prediction/data/ir_prediction_data.pq` (Apache-2.0) from Google's repository [5] and turn it
    into a JSON array of rows with a parquet reader. Keep both **outside the repo**: they hold one row per participant.
-2. `tsx scripts/fitWatchSignals.ts <rows.json>`. Each formula must pass its gate: an AUROC (0.70 for blood pressure;
+2. `npx tsx scripts/fitWatchSignals.ts <rows.json>`. Each formula must pass its gate: an AUROC (0.70 for blood pressure;
    0.62, 0.68 and 0.76 for insulin resistance), the watch adding something (likelihood ratio p < 0.01, or 0.02 of R²),
    and the right signs.
 3. Check the printed share of steady months called changed, at the app's own limits, against the table above.

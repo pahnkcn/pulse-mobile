@@ -1,67 +1,61 @@
 # Contributing to Pulse Mobile
 
-Thanks for wanting to help. Pulse Mobile is an Android app that reads Fitbit data from Health Connect and keeps
-everything on the phone. Contributions of every size are welcome: bug reports, docs, fixes, screens and better
-algorithms.
+Bug reports, fixes, translations, screens and better formulas are all welcome. [AGENTS.md](AGENTS.md) has the rules of the
+code, for people and coding agents alike. This page covers what comes before and after the code.
 
 ## Before you start
 
-- **Licence.** Pulse Mobile is source-available under [PolyForm Noncommercial 1.0.0](LICENSE), not an OSI
-  open-source licence. By contributing, you agree that your contribution is licensed under the same terms, and that
-  the maintainer may relicense the project in the future.
-- **Talk first for big changes.** Open an issue before a large feature or a change to how a score is computed, so
-  we agree on the approach before you write the code.
-- **Security issues** go through [SECURITY.md](SECURITY.md), never a public issue.
+- **Talk first about big changes:** a large feature, or a change to how a score is computed. Open an
+  [issue](https://github.com/pahnkcn/pulse-mobile/issues). While issues are closed, open a draft pull request that holds the idea
+  and no code yet.
+- **Licence.** Pulse Mobile is source-available under [PolyForm Noncommercial 1.0.0](LICENSE). Your contribution is licensed
+  under the same terms.
+- **Security problems** go through [SECURITY.md](SECURITY.md), never a public issue.
 - Be kind: see the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Set up
 
-You need Node 24 and pnpm (the version pinned in `package.json`; `corepack enable` picks it up), and Android Studio
-for a local development build. Health Connect is a native module, so Expo Go does not work.
+You need Node 24, Android Studio, and a phone or emulator. pnpm comes with Node's corepack, at the version `package.json` pins.
 
 ```sh
+git clone https://github.com/pahnkcn/pulse-mobile.git
+cd pulse-mobile
+corepack enable
 pnpm install
-pnpm android    # builds a development build and runs it on a phone or emulator
+pnpm android
 ```
 
-Or build one in the cloud with `npx eas-cli@latest build --profile development`, then `pnpm start` and open the project
-in that build. On the phone, let the Google Health app share with Health Connect, open Pulse, tap **Connect Health
-Connect** and allow every permission, including past data. Every command is in [AGENTS.md](AGENTS.md#commands).
+Health Connect is a native module, so Expo Go can't run Pulse. An emulator has no Fitbit data: choose **Explore with sample
+data** on the first screen for 180 days of a made-up person.
 
-## How changes land
+## How a change lands
 
 ```mermaid
 flowchart LR
-  fork[Fork, or a branch if you have access] --> branch[Branch off main<br/>feat/..., fix/...]
-  branch --> commit[Small commits<br/>Conventional Commits, signed off]
-  commit --> pr[Pull request to main]
-  pr --> ci[CI: checks]
-  ci --> review[Code owner review]
-  review --> squash[Squash merge]
+  branch[Branch off develop] --> commit[Small signed-off commits]
+  commit --> checks[Typecheck, lint, tests]
+  checks --> look[Look at it in an emulator or on a phone]
+  look --> pr["Pull request into pahnkcn/pulse-mobile develop"]
+  pr --> ci[CI green, review]
+  ci --> merge[Merge commit]
 ```
 
-1. Branch off `main`: `feat/short-name`, `fix/short-name`, `docs/short-name`.
-2. Commit in small steps with [Conventional Commits](https://www.conventionalcommits.org/)
-   (`feat(sleep): ...`, `fix(sync): ...`, `docs: ...`) under your own name and email, and sign off each commit with `git commit -s`
-   ([Developer Certificate of Origin](https://developercertificate.org/)).
-3. Before you push, run `pnpm typecheck && pnpm lint && pnpm test`, and the bundle check from AGENTS.md when you
-   change `babel.config.js`, `metro.config.js`, `app.json` or a dependency.
-4. Try UI changes on an Android phone or emulator.
-5. Open a pull request and fill in the template, including **AI assistance**: the tool and exact model that helped,
-   or "None". AI help is welcome; we just want to know. CI must be green.
+1. Branch off `develop`: `feat/short-name`, `fix/short-name` or `docs/short-name`. One topic per branch.
+2. Write [Conventional Commits](https://www.conventionalcommits.org/) under your own name and email, and sign them off with
+   `git commit -s` ([Developer Certificate of Origin](https://developercertificate.org/)).
+3. Run `pnpm typecheck`, `pnpm lint` and `pnpm test`. [docs/testing.md](docs/testing.md) covers the bundle check, the tests
+   that always fail on Windows, and how to update the golden hashes after a score change.
+4. For a change to a screen, look at it in an emulator or on a phone and attach a picture made with sample data.
+5. For a change to a score, follow the checklist in [AGENTS.md](AGENTS.md#changing-a-score).
+6. Open the pull request into `develop` of `pahnkcn/pulse-mobile`. GitHub may preselect another repository as the base, so check
+   it before you create the request. Fill in the template, including which AI tools helped. AI help is welcome; say so.
 
-## The rules of the codebase
+## Translations
 
-[AGENTS.md](AGENTS.md) is the guide for both people and coding agents. The short version:
+Copy lives in `src/i18n/locales/<language>/`, and every language carries every key. [docs/i18n.md](docs/i18n.md) has the
+rules, the words that stay in English, and the Thai glossary.
 
-- **Health Connect only, Android only.** No accounts, no server; the app never writes to Health Connect.
-- **Honest states.** Every nullable metric is `{ value, reason, provisional }` with a reason code. Never show a
-  made-up number.
-- **Causality.** A day's scores depend only on that day and earlier days.
-- **No native edits.** `android/` is generated; configure native behaviour in `app.json` and config plugins.
-- **Tests beside the code.** Algorithms get golden-value or property tests; queries run on the in-memory store.
+## Data and pictures
 
-## Privacy and assets
-
-- Use demo data in issues, screenshots and test fixtures. Never commit or post real health data or exports.
-- Never commit third-party screenshots (from any other app). Describe them in words.
+- Use sample data in issues, pictures and test fixtures. Never post real health data or an export.
+- Describe other apps in words instead of adding screenshots of them.

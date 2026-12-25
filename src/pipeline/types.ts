@@ -59,7 +59,7 @@ import type { HrRecovery } from "@/core/engine/strain";
  * 19 (batch 5, new columns): HRV Status (`hrv_status`) and Garmin-style training (`training`: Aerobic Training Effect
  * from each workout's peak EPOC, which stage 1 now stores, Recovery Time, Training Readiness 1–100, Training Status);
  * VO2 max categories on Garmin's 40 / 60 / 80 / 95 percentiles; workouts auto-detected from 10 minutes (WHOOP, 2026).
- * 20 (the Pulse engine, docs/engine-plan.md Phase 3): Sleep Score, Sleep Bank, Consistency and Need, and Recovery from
+ * 20 (the Pulse engine, docs/engine.md; Phase 3 of its plan): Sleep Score, Sleep Bank, Consistency and Need, and Recovery from
  * every HRV and heart-rate sample labelled by sleep stage, against 60-day pooled baselines (src/core/engine); stage 1
  * keeps each day's aggregates (Stage1Day.engine).
  * 21 (Phase 4): Daily Strain as a percent (awake steps, waking units above zone 1, workouts' units), each workout's

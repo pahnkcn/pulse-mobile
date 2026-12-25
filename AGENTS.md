@@ -1,100 +1,135 @@
 # AGENTS.md
 
-Guide for coding agents (and humans) working on Pulse Mobile: an Android app (Expo) where every byte lives on the phone. It reads the owner's Fitbit data from **Health Connect**, keeps it in SQLite, and turns it into recovery, strain, sleep, Pulse Age, stress, Energy Bank and journal insights. There is no server, no account and no Google sign-in: one install is one person. The one exception to "nothing leaves the phone" is error telemetry: coded error reports to Sentry with no health data, on by default and off in Settings (`docs/telemetry.md`).
+Pulse Mobile turns one person's Fitbit data into daily scores (Recovery, Day Strain, Sleep Performance, Stress, Energy Bank, Pulse Age and more) on their Android phone. It reads **Health Connect**, keeps everything in SQLite and computes every score itself. There is no server and no account: one install is one person.
 
-The engine (Health Connect source, storage, scoring, view models) comes from **halo**, a fork of the same pulse app, at `~/personal/halo`. halo is the reference for engine code: read it beside every change to `src/health`, `src/data`, `src/core`, `src/pipeline` and `src/queries`, and do things the way it does. The UI is Pulse's own and keeps the look of the pulse PWA. The move and its phases are in `docs/rewrite-plan.md`.
+**The home of this app is `pahnkcn/pulse-mobile`, branch `develop`.** Every link, badge, clone address, issue and pull request points there, and so do the update check (`RELEASES_URL` in `src/state/update.ts`), the release script (`scripts/github-release.sh`) and About. The rules are the ones in this repository. `LICENSE` keeps its `Required Notice` lines word for word, because the licence asks for them.
 
-## Expo has changed: do not trust your training data
+## What to trust
 
-Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:
+When two of these disagree, the higher one is right. Fix the lower one in the same change.
 
-1. Read the major version of the `expo` package in `package.json` (SDK 57 today, React Native 0.86).
-2. Fetch the matching versioned docs: `https://docs.expo.dev/versions/v<major>.0.0/`
-3. For anything else, fetch https://docs.expo.dev/llms.txt, an index of all Expo docs with corrections to common LLM misconceptions. Follow its links to the specific page you need. Never answer from memory.
+1. The code and its tests.
+2. `docs/adr/`: decisions and their reasons. Going against one takes a new ADR that names the one it replaces.
+3. `CONTEXT.md` for what a word means, and the docs in the table at the end of this file.
+4. `docs/plans/`: what someone meant to do. A plan's status line says how much of it is done.
+
+Code comments cite halo, noop, the reference study, the web app, and pages this repository doesn't have, such as `docs/research/…` and `docs/design/orb.md`. They record where a formula came from. Read them as history, skip the search for those pages, and judge the code by its tests and ADRs. A new formula cites its paper or guideline: author, year, journal or DOI.
 
 ## Commands
 
-| Command | What it does |
-|---|---|
-| `pnpm install` | Install dependencies |
-| `pnpm start` | Dev server (`expo start`) |
-| `pnpm android` | `expo run:android`: build and run a development build on an emulator or a device (needs Android Studio) |
-| `pnpm typecheck` | `tsc --noEmit` |
-| `pnpm lint` | ESLint |
-| `pnpm test` | Vitest in Node (`src/**/*.test.ts`, `scripts/**/*.test.ts`) |
-| `npx expo install <pkg>` | Add a dependency. Always use this instead of `pnpm add` for anything native: it picks the version that matches the SDK |
-| `npx expo install --fix` | Fix package versions that do not match the SDK |
-| `npx expo-doctor` | Diagnose dependency and config issues |
-| `npx expo export --platform android --output-dir <tmp dir>` | Bundle check: Metro builds the Android bundle. Use a directory outside the repo and delete it after |
-| `npx eas-cli@latest build --profile development` | Cloud development build (profiles in `eas.json`: `development`, `preview`, `production`) |
+`pnpm` comes from corepack: `corepack enable` once, or write `corepack pnpm …`.
 
-Run `pnpm typecheck && pnpm lint && pnpm test` before every commit. Run the bundle check when you change `babel.config.js`, `metro.config.js`, `app.json`, or add a dependency.
+| When | Run |
+|---|---|
+| Before every commit | `pnpm typecheck`, `pnpm lint` and `pnpm test` |
+| After changing a dependency, `app.json`, a config plugin, or the Babel or Metro config | The bundle check: `npx expo export --platform android --output-dir <folder outside the repo>`, then delete that folder |
+| Adding a package | `npx expo install <package>`, which picks the version that fits the SDK |
+| Running the app | `pnpm android`. Health Connect is a native module, so Expo Go can't run Pulse |
+
+Three tests always fail on Windows. `docs/testing.md` names them, and covers a git worktree without `node_modules`, the golden score hashes, and checking a screen in an emulator.
 
 ## Layout
 
+`docs/architecture.md` says how the parts work together. What the names don't tell:
+
 ```
-app/          Expo Router routes: one file per screen, _layout.tsx files are navigators. Routes live in the root app/, not in src/.
-src/
-  health/     Health Connect: permissions, record → row mapping, sync, data check (halo)
-  data/       the Store interface, the async expo-sqlite store, the in-memory store for tests, the demo seed (halo)
-  core/       pure TypeScript: engine/ (the Pulse engine, from the reference study: every score the screens show), scoring and algorithms (halo's, kept for the extras listed in docs/engine-plan.md Phase 7)
-  pipeline/   stage 1 and stage 2: imported rows to stored scores (halo)
-  queries/    view models (halo), plus Pulse-only extras the screens need (trendView, homeExtras, mobileExtras, journalExtras, shell)
-  lib/        time, yield (time slicing), format, bands, reasons, url and the UI catalogues
-  state/      app.ts: boot, status, the sync run, the data version, the query and action contexts
-  background/ runSync.ts (the shared sync + scoring run) and lock.ts; the background task comes later
-  actions/    writes: journal, log, dashboard, profile, preferences, export, calendar
-  screens/    the screens, built from src/ui; useScreen.ts is the view-model cache
-  ui/         tokens, shells, kit, charts
-  dev/        development screens (kit); the routes in app/dev/ load them in development builds only
-plugins/      config plugins (withHighRefreshRate)
-scripts/      release tooling
-docs/         rewrite-plan.md, plan.md, design/spec.md, learning.md, onboarding.md, runbooks
+app/                 routes (Expo Router); a route only loads its screen from src/screens
+modules/             our Kotlin: pulse-workouts (recording service), pulse-widgets, pulse-google (Play services token),
+                     pulse-air (band battery), pulse-bt (paired devices)
+plugins/             config plugins, for the native settings app.json can't express
+patches/             pnpm patches; a package bump has to bring its patch along
+src/core/engine/     the Pulse engine: the main scores, and the one rule for a clear effect (compare.ts)
+src/core/scoring/    older kernels the engine and the extras still use: baselines, zones, blood pressure classes
+src/core/algorithms/ the extras (HRV Status, Training Readiness, Fitness Age, reports) and the health formulas
+                     (labs, glucose, home blood pressure, cycle, strength load, watch signals)
+src/pipeline/        turns imported rows into stored scores: stage 1 day by day, stage 2 over all days in order
+src/health/          Health Connect import and Bluetooth
+src/data/            the Store: SQLite (db.ts), and in memory for tests (memory.ts)
+src/queries/         view models for the screens
+src/actions/         writes the screens make
+src/state/app.ts     boot, the one sync and scoring run at a time, and the data version that refreshes screens
+src/background/      background sync, notifications, storage upkeep
+src/live/            workout recorder, breathing, HRV on demand
+src/screens/         the screens; useScreen.ts loads and caches their view models
+src/ui/              tokens, shells, metric components, charts
 ```
 
 ## Rules
 
-- **Health Connect only, Android only.** No Google sign-in, no network source, no iOS config. The app reads Health Connect and writes exactly one thing back: the exercise session of a workout recorded in Pulse (`WRITE_EXERCISE`, `saveExercise` in `src/health/connect.ts`), so it reaches Google Health and returns through the import like any other workout. It writes no other type. Bluetooth is device status, never a scoring source: live heart rate (`src/health/ble.ts`) and the Fitbit Air's battery (`modules/pulse-air`, `docs/fitbit-air-battery.md`).
-- **No auth.** No accounts, no login screen, no user ids.
-- **One exception: the Google Health API for ECG, irregular rhythm and missing HRV.** Health Connect carries neither ECG nor irregular rhythm, and refuses HRV above 200 ms, so the owner chose to read those, and only those, from the Google Health API (`src/google`, `modules/pulse-google`, `docs/google-health-api.md`). HRV (since 2026-12-24) is read only for nights Health Connect has none for, and Health Connect's own value always wins (`src/data/googleHrv.ts`); its scope covers every health metric, so nothing else may be read with it. The connection is opt-in (Settings › Data source › Google Health), read-only, uses an access token from Google Play services that lives in memory only (no refresh token, no client secret, nothing stored or logged), and its records go to `health_records`. Keep it; don't widen it to other types without the owner.
-- **Owner's own name and photo are fine.** The rule against storing a Google account's email, name or picture is about Google accounts. A display name and photo the owner types or picks (Settings › Profile) stay in the profile, the photo as a file in the app's document directory; neither leaves the phone.
-- **Only `src/data` touches SQLite.** Everything else goes through the `Store` interface (`src/data/store.ts`). Tests use the in-memory store (`src/data/memory.ts`).
-- **No I/O in `src/core`.** Pure TypeScript only: no database, no network, no clock reads, no React.
-- **The reference study is the reference for `src/core/engine`.** The Pulse engine's kernels follow the study at `~/personal/pulse/docs/research/bevel/` (start at `pulse-gaps.md`), with the fixes in `docs/engine-plan.md`. Code, comments, copy, commits and docs call it the Pulse engine and never name the app the study describes; comments cite it as "reference study, `<doc>.md` § `<section>`".
-- **halo is the reference elsewhere.** Engine code outside `src/core/engine` (`src/health`, `src/data`, `src/pipeline`, `src/queries`, the old `src/core/scoring` and `src/core/algorithms`) follows halo. Copy its code and its way of doing things; it is the same pulse code under the same license and copyright owner. Pulse-only additions live in their own files (the `*Extras.ts` queries) so the copies stay comparable.
-- **No secrets in logs.** Never log health-record bodies or keys. Secrets (the coach key, later) live only in `expo-secure-store`.
-- **Telemetry carries codes, never data.** Report failures through `src/lib/telemetry.ts` (`report`, `reportError`) with a stable dotted code and tags that are enums or small counts: a record type, an HTTP status, a reason code. Never a health value, a URL, a key, a model id or free text. Add each new code to `docs/telemetry.md`. Slow steps get `traced(name, tags, fn)` and a few coded `log()` lines per run, under the same rules. Breadcrumbs and HTTP spans stay off, and the scrubbers stay allowlists.
-- **Honest states.** Every nullable metric is `{ value, reason, provisional }`, using the reason codes in `src/lib/reasons.ts`. Never show a fabricated number. Where a source has no data for a card, hide the card or show its reason; never invent a value.
-- **Scales.** Strain is a percent: 0 to 100 on most days, up to about 129; rings fill at 100 and labels show the real value. Recovery is 1 to 100, Stress and the Sleep Score 0 to 100, Energy Bank 1 to 100. Halo's Effort (0 to 100) still feeds halo's extras only. Recovery's `sleepPerf` is on [0, 1].
-- **Causality.** A day's scores depend only on that day and earlier days. Baselines fold from earlier nights only. Never let a later night change history.
-- **Scoring version.** A change to what the pipeline stores bumps `SCORING_VERSION` (`src/pipeline/types.ts`), which rescores the history. A change to the import mapping bumps `IMPORT_VERSION` (`src/health/sync.ts`), which re-imports the history window.
-- **Long loops yield.** The import and the pipeline await `slice()` (`src/lib/yield.ts`) in long loops so taps and frames get through.
-- **UI.** The look is the pulse PWA's. Build from the shells and kit in `src/ui`, using NativeWind classes and the tokens. Spec decisions and deviations live in `docs/design/spec.md`. A screen that needs a changed view-model field adapts its code, not its look.
-- **Copy.** User-facing text goes through i18n keys (docs/i18n.md); no literal copy in components. It says Pulse, Pulse Age and Health Connect. Where the reference study and WHOOP (noop, `~/personal/noop`) name the same feature differently, the screens use WHOOP's name: Sleep Performance (the study's Sleep Score), Sleep Debt (Sleep Bank), Sleep Need (Sleep Needed), Strain Target (Target Strain), Training Load (Cardio Load), Stress Monitor (Stress). Biological Age is Pulse Age; Energy Bank keeps its name (WHOOP has none).
-- **Shared files.** The `Store` interface, the UI tokens and the kit's exports change only in the orchestrating session, between waves. A stream that needs a change asks for it in its report.
-- **No native edits.** `android/` is generated (Continuous Native Generation) and git-ignored. Never create or edit it by hand. Configure native behavior in `app.json` and config plugins.
-- **Development builds.** Health Connect is a native module, so the app needs a development build (`pnpm android` or `npx eas-cli@latest build --profile development`), not Expo Go.
-- **Prefer Expo modules** over third-party libraries. Docs: https://docs.expo.dev/versions/latest/index.md
+### Data and privacy
 
-## Git
+- **One phone, one source.** Android only. Health data comes from Health Connect. Pulse writes one thing back to it: the session of a workout recorded in Pulse (`saveExercise` in `src/health/connect.ts`).
+- **The Google Health API fills three gaps:** ECG, irregular rhythm, and HRV for nights Health Connect has none. It is opt-in and read-only. Its HRV scope could read every health metric, so reading another type is the owner's decision (`docs/google-health-api.md`).
+- **Bluetooth is for looking.** It gives live heart rate, a workout's live trace and the band's battery. A finished workout is scored from the heart rate that Health Connect brings later.
+- **What leaves the phone is a short list:** error reports without health data to Sentry, what the person sends to their own AI provider (Coach, meal photos, lab reports), the Google Health request, and the update check on GitHub. A new network call needs the owner's yes.
+- **Only `src/data` touches SQLite.** Everything else takes a `Store` (`src/data/store.ts`), so tests can run on `MemoryStore`.
+- **Keys stay in `expo-secure-store`.** Logs carry no key, no health value and no record body.
+- **Telemetry carries codes.** Use `report`, `reportError`, `traced` and `log` from `src/lib/telemetry.ts`, with tags that are enums or small counts. Add each new code to `docs/telemetry.md`.
 
-- Use the `git` CLI only, never `gh`.
-- The maintainer commits as `adityaongit`, email `74150665+adityaongit@users.noreply.github.com`. Contributors commit under their own name and email, never the maintainer's.
-- Conventional commit messages, signed off (`git commit -s`).
-- Once typecheck, lint, test and the bundle check pass and the change has been tried on the phone, fast-forward `origin/main`. Never force-push.
+### Scores
 
-## Pull requests
+- **`src/core` is pure.** No I/O, no clock, no React. The caller passes the time in.
+- **Honest states.** A metric is `{ value, reason, provisional }` with a reason from `src/lib/reasons.ts`. Where there is no data, show the reason or hide the card.
+- **A later day never changes an earlier one.** A day's scores read that day and the days before it.
+- **An unworn day is unknown.** It is neither rest nor zero.
+- **Versions trigger the rework.** A change to what the pipeline stores raises `SCORING_VERSION` (`src/pipeline/types.ts`) and rescores the history. A change to how records are mapped raises `IMPORT_VERSION` (`src/health/sync.ts`) and imports the history again. Each has a comment with a line per version.
+- **Scales.** Day Strain is a percent that can pass 100 (up to about 129); rings fill at 100 and labels show the real value. Recovery and Energy Bank run 1 to 100, Stress and Sleep Performance 0 to 100. `sleepPerf` inside a Recovery row is 0 to 1.
+- **Long loops yield.** The import and the pipeline await `slice()` (`src/lib/yield.ts`), so taps and frames get through.
 
-- Fill in `.github/PULL_REQUEST_TEMPLATE.md`. Under **AI assistance**, a coding agent lists itself: the tool and the exact model id it runs on (for example `Claude Code with claude-opus-5-5`), and what it wrote. Do not leave it for the person to fill in.
+### Screens and words
 
-## Testing
+- **Every word a person reads is an i18n key,** in all nine languages (`docs/i18n.md`). Thai is fully Thai, score names included; only products and terms such as HRV and VO2 max stay English. The other languages keep the English score names.
+- **Use the words in `CONTEXT.md`** in code, copy, commits and docs.
+- **New health metrics come from the watch,** without typing or an extra device. Until there is enough data, show the days so far and the days to go as a bar.
+- **Build from `src/ui`** with NativeWind classes and the tokens. `docs/screen-rules.md` is the short version; `docs/design/spec.md` has each screen's decisions, and the code cites it by section number.
 
-- Vitest runs in Node. Store, pipeline, health and query tests run on the in-memory store (`MemoryStore`), most over halo's 180-day demo seed (`seedDemo`) scored by `runPipeline`.
-- Algorithms get golden-value or property tests beside the file. Queries and actions get tests on the in-memory store.
-- No local e2e and no device automation. The owner checks on a phone. CI is the gate.
+### Native code and Expo
+
+- **`android/` is generated and git-ignored.** Change `app.json`, a config plugin or a module, then prebuild.
+- **Read the docs for the installed SDK before writing Expo or React Native code.** APIs move between releases. Take the major version from `package.json` and open `https://docs.expo.dev/versions/v<major>.0.0/`; `https://docs.expo.dev/llms.txt` indexes the rest.
+- **Prefer an Expo module** to a third-party package.
+
+## Changing a score
+
+A change to a formula ships as one piece. It is done when each line is true, or the pull request says why it doesn't apply:
+
+1. An ADR says what changed and why, if a reader would wonder. New or shifted words are in `CONTEXT.md`.
+2. The kernel in `src/core` has tests for its numbers and its edges.
+3. `SCORING_VERSION` is raised, and its history comment has a line for the new version.
+4. The golden hashes that moved are updated, and only those that should have moved did (`docs/testing.md`).
+5. Copy that explains the score is right in all nine languages, "How it works" included.
+6. `docs/engine.md` describes the new rule. `docs/design/spec.md` and `docs/screens-check.md` follow when a screen changes.
+7. The screen has been looked at in an emulator with sample data.
+
+## Git and pull requests
+
+- Commit, push, open a pull request or merge when the owner asks for it.
+- Use the `git` CLI, not `gh`.
+- Branch from `develop`, one topic per branch. A pull request goes into `develop` and lands as a merge commit.
+- **Check the base before opening one.** GitHub lists this repository as a fork and can preselect a different one as the base. It has to read `pahnkcn/pulse-mobile` and `develop`; `https://github.com/pahnkcn/pulse-mobile/compare/develop...<branch>` opens the right page.
+- Conventional Commits with a scope, for example `fix(engine): …`. The body says what changed and why. Sign off with `git commit -s`, and leave the configured name and email as they are.
+- Shared branches only move forward: no force-push.
+- Fill in `.github/PULL_REQUEST_TEMPLATE.md`. Under **AI assistance**, name the tool and the exact model id, and what it wrote.
+- Several sessions work in parallel worktrees. Leave other worktrees and their branches alone, and set work aside in a WIP commit, because every worktree shares one `git stash`.
+- This repository is public. Keep health values, exports, phone serials and personal details out of code, docs, commits and pictures.
 
 ## Docs
 
-- Explanations, runbooks and guides are markdown in `docs/`. Use mermaid flowcharts for flows and architecture.
-- Keep `docs/learning.md` current: when you make an Expo or React Native choice, add one short section.
-- `docs/onboarding.md` describes the first run; `docs/rewrite-plan.md` the move to Health Connect and halo's engine.
+Write docs in English and plain words, describe what the code does today, and draw flows as Mermaid flowcharts. Update the doc in the same change as the code. Delete a doc that nobody should follow any more: git keeps it.
+
+| Read | When |
+|---|---|
+| `docs/architecture.md` | You touch boot, the import, the pipeline, storage, background work or anything that crosses folders |
+| `docs/engine.md` | You need the formula, inputs or limits of a score |
+| `docs/algorithms/` | You touch labs, glucose, blood pressure, cycle, strength load, watch signals, sleep regularity or drivers |
+| `docs/testing.md` | You run the checks, update a golden hash or verify a screen |
+| `docs/releases.md` | You build an APK, publish a version or touch the update check |
+| `docs/screen-rules.md`, `docs/design/spec.md` | You build or change a screen |
+| `docs/screens-check.md` | You want the list of what each screen must show |
+| `docs/i18n.md` | You add or change copy |
+| `docs/onboarding.md` | You touch the first run or connecting Health Connect |
+| `docs/telemetry.md` | You report a failure or add a code |
+| `docs/google-health-api.md` | You touch `src/google`, `modules/pulse-google`, ECG, rhythm or HRV sources |
+| `docs/workout-tracker/` | You touch the recorder, its notification or the live screens |
+| `docs/widgets.md`, `docs/fitbit-air-battery.md` | You touch the home-screen widgets, or the band's battery |
+| `docs/learning.md` | You hit an Expo, React Native or Android surprise; add a short section when you solve a new one |

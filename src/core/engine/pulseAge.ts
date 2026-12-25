@@ -1,7 +1,7 @@
 // Pulse Age: chronological age plus the years eight physiological factors add or take away, each a hazard ratio from a
 // 28-day window turned into years as 10·ln(HR). Reference study, biological-age-muscular.md § Physiological factors and
 // § Composite. Nutrition, alcohol, smoking and blood (PhenoAge) are left out: Health Connect has no data for them.
-// Missing factors contribute zero years. The fixed overlap weights and the five-factor gate are in docs/engine-plan.md;
+// Missing factors contribute zero years. The fixed overlap weights and the five-factor gate are in docs/engine.md;
 // the straight lines through the age tables and Pace of Aging are ours (docs/adr/0008).
 import { clamp, mean } from "./math";
 import type { Sex } from "./sleep";

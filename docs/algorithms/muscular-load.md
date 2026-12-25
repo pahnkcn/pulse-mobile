@@ -1,10 +1,10 @@
 # Muscular load (Strength Trainer)
 
-The Strength Trainer lets the owner log the sets of a strength workout: during it (from the live workout screen), or
+The Strength Trainer lets a person log the sets of a strength workout: during it (from the live workout screen), or
 afterwards on the workout recorded in Pulse or the one imported from Health Connect. From the sets Pulse works out each
 session's load, the load on each muscle, how much of it is still fading, estimated one-repetition maximums and records.
-Everything is computed when a screen opens: nothing goes through the pipeline, `SCORING_VERSION` is unchanged and
-Strain stays heart-rate based. The load sits beside Strain; it is never added to it.
+Everything is computed when a screen opens and nothing goes through the pipeline, so a change here needs no new
+`SCORING_VERSION`. The load sits beside Day Strain, which reads heart rate; it is never added to it.
 
 Code: `src/core/algorithms/muscularLoad.ts` (settings in `muscularConfig`), the catalogue `src/lib/exercises.ts`, the
 view models `src/queries/strength.ts`, the write `src/actions/strength.ts`. Sets live in the workouts database
@@ -26,7 +26,7 @@ flowchart LR
 ## Sets and where they are kept
 
 A set is `{ exerciseId, setIndex, reps, weightKg, rpe, ts }` (`StrengthSet`, `src/data/types.ts`). `exerciseId` is a
-catalogue key or `custom:<name>` for the owner's own exercise. The logger saves a workout's sets as a whole
+catalogue key or `custom:<name>` for an exercise of the person's own. The logger saves a workout's sets as a whole
 (`saveSets` replaces them). Sets logged afterwards carry the workout's start; sets logged during a live workout carry the
 moment they were added.
 
@@ -43,8 +43,8 @@ rename one. A custom exercise counts load but no muscle.
 
 For a bodyweight exercise the catalogue gives the share of body weight one repetition moves (a push-up 0.65, a pull-up
 or a dip 1, a crunch 0.25 and so on). **These shares are Pulse's own rough estimates, not measurements**; they make
-bodyweight work count, and added weight (a vest, a belt) counts on top. Body weight is the latest weight reading on or
-before the set's day; with none, a bodyweight set counts no load and the activity says so.
+bodyweight work count, and added weight (a vest, a belt) counts on top. Body weight is the latest reading on or before
+the set's day, from Health Connect or logged in Pulse; with none, a bodyweight set counts no load and the activity says so.
 
 ## Load
 
@@ -64,7 +64,7 @@ before the set's day; with none, a bodyweight set counts no load and the activit
 Each set's load on a muscle fades exponentially: `load × exp(−hours / τ)`, τ 72 hours for the large groups (chest, lats,
 upper back, lower back, glutes, quads, hamstrings) and 48 hours for the others. The time constants are Pulse's own
 choice, in the range of the 48 to 72 hours often given for recovery between hard sessions of a muscle group; they are
-not fitted to the owner.
+not fitted to the person.
 
 Freshness = 1 − fatigue / the usual session's load on that muscle, kept within 0 and 1: 0 means at least a whole usual
 session's load is still fading, 1 that it has faded. A muscle without a usual session (never worked in the last 28 days)
@@ -79,7 +79,7 @@ a **record** when its e1RM beats every earlier set of the same exercise; the fir
 
 ## Screens
 
-- **Set logger** `/workout/strength/[id]?start=&live=`: exercise blocks of sets (reps, weight in the owner's units,
+- **Set logger** `/workout/strength/[id]?start=&live=`: exercise blocks of sets (reps, weight in the person's units,
   optional RPE), add set copies the previous one, the exercise picker (search by name or muscle, recent picks, the
   catalogue by equipment, a custom exercise).
 - **Activity** (imported `/activity/[id]` and recorded `/workout/[id]`): on a strength workout without sets, a banner

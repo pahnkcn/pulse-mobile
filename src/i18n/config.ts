@@ -1,4 +1,4 @@
-// The i18next instance (docs/i18n-plan.md). Resources are bundled statically; English is the source and the fallback,
+// The i18next instance (docs/i18n.md). Resources are bundled statically; English is the source and the fallback,
 // so a language without a file yet reads English. No I/O here: the stored choice and the phone's language are in
 // language.ts, so this file loads in Node for the tests and in the headless background task.
 import "intl-pluralrules";

@@ -3,8 +3,8 @@
 Health › Metabolic health (`/health/metabolic`, `src/queries/metabolic.ts`) puts together the watch's insulin resistance
 signal, which needs no blood test ([watch-signals.md](watch-signals.md)), what the blood panels say about insulin
 resistance, a blood-based age, the Google Health app's monthly trends, and the months the wearable measured. Everything is
-computed when the screen opens from what is stored; nothing goes through the pipeline, so
-`SCORING_VERSION` is unchanged. None of it is a diagnosis: each cut-off is shown as the study's that reported it.
+computed from what is stored when the screen opens, and nothing goes through the pipeline, so a change here needs no new
+`SCORING_VERSION`. None of it is a diagnosis: each cut-off is shown as the study's that reported it.
 
 ## Insulin-resistance indices
 

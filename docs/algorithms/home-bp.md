@@ -4,8 +4,9 @@ Health › Blood pressure (`/health/blood-pressure`, `src/queries/homeBp.ts`) st
 cuff ([watch-signals.md](watch-signals.md)). Below it, this page's subject: the cuff readings Health Connect already gives
 the Monitor (`allBloodPressure`), summarised the way home monitoring guidelines ask, instead of reading one value against
 the clinic thresholds (`classifyBloodPressure`). Without a single cuff reading these parts fold into one line. Everything
-is computed when the screen opens; nothing goes through the pipeline, so `SCORING_VERSION` is unchanged. A wearable's
-estimate (`quality: "derived"`) is never a home measurement: it is counted on the page and left out of every average.
+is computed when the screen opens and nothing goes through the pipeline, so a change here needs no new `SCORING_VERSION`. A
+wearable's estimate (`quality: "derived"`) is never a home measurement: it is counted on the page and left out of every
+average.
 
 > **Sources not re-read.** The guideline texts (ESH 2021 practice guidelines PMID 33710173, ESH 2023 PMID 37345492,
 > ACC/AHA 2017 Table 11 PMID 29133356, AHA/AMA SMBP 2020 PMID 32567342, ISH 2020 PMID 32370572, NICE NG136) were behind

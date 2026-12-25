@@ -1,4 +1,4 @@
-// The translation checks (docs/i18n-plan.md "The checks"): every language has every key of English, with the same
+// The translation checks (docs/i18n.md "The checks"): every language has every key of English, with the same
 // placeholders and tags, the plural forms its grammar needs, no empty or untranslated text, and the glossary kept.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
