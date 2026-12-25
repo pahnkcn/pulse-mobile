@@ -59,6 +59,8 @@ flowchart LR
   P --> R[Rise = peak − baseline, minutes to peak]
 ```
 
+- **Readings.** A sensor's only (`sensorOf`): a finger prick beside the curve is left out, and finger pricks alone give no
+  response. Which readings are a sensor's is told from 14 days, as today may not have 48 readings yet.
 - **Baseline.** The median of readings in the 30 minutes up to the meal, at least 2.
 - **Area.** The incremental area under the curve over 2 hours, "ignoring the area beneath the fasting concentration",
   by the trapezoid rule, with a segment that crosses the baseline cut where it crosses (FAO/WHO 1998, *Carbohydrates in
