@@ -77,8 +77,13 @@ async function historyOf(ctx: QueryCtx, asOf: string) {
   if (!periods.length) return null;
   const from = periods[Math.max(0, periods.length - 1 - NORM_CYCLES)].start;
   const rows = await loadDays(ctx, from, asOf);
+  // Each night as its change from its own baseline: a source that gives none has the change itself stored, and 0.1 °C beside
+  // 33.8 °C would read as a shift.
   const temps = new Map<string, number>();
-  for (const [d, r] of rows) if (finite(r.metrics?.nightlyTempC)) temps.set(d, r.metrics.nightlyTempC);
+  for (const [d, r] of rows) {
+    const change = valueOf.temp(r);
+    if (finite(change)) temps.set(d, change);
+  }
   return { periods, from, rows, h: cycleHistory(periods, { lhPositive, temps }, asOf) };
 }
 
