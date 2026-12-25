@@ -288,7 +288,6 @@
     "unitSteps": "kroków",
     "vo2Run": "Zmierzone",
     "vo2Daily": "Szacunek Fitbit",
-    "vo2Estimate": "Szacowane z tętna spoczynkowego i aktywności",
     "vo2From": "z {{date}}",
     "vo2Needs": "Twoje urządzenie nie przesłało VO2 max od 90 dni. Fitbit zwykle zapisuje je po biegu na zewnątrz z GPS.",
     "cardioNeeds": "Wymaga {{days}} dni z opaską noszoną co najmniej 12 godzin w ciągu ostatnich 28.",
@@ -296,8 +295,7 @@
     "leanBodyFat": "{{pct}}% tkanki tłuszczowej",
     "leanMass": "{{lean}} {{unit}} beztłuszczowej, {{fat}} {{unit}} tłuszczu",
     "leanIndex": "FFMI {{ffmi}}, FMI {{fmi}} kg/m²",
-    "leanCaption": "{{parts}}.",
-    "leanCaptionEstimated": "{{parts}}. Tkanka tłuszczowa oszacowana z Twojego BMI."
+    "leanCaption": "{{parts}}."
   },
   "insight": {
     "younger": "Młodziej niż Twój wiek",

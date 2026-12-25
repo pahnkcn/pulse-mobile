@@ -157,7 +157,7 @@
     "azm": "Active Zone Minutes: un minuto nella zona moderata conta una volta e un minuto nelle zone intensa o di picco conta due volte, verso i 150 a settimana.",
     "active_calories": "Calorie bruciate dal movimento oltre il tuo consumo a riposo.",
     "sedentary_minutes": "Tempo sveglio e fermo: minuti senza passi e con frequenza cardiaca bassa, fuori da sonno e allenamenti. La vista oraria mostra i tuoi passi: i vuoti sono quando eri seduto.",
-    "avg_hr": "La tua frequenza cardiaca media su tutta la giornata, dalla tua fascia.",
+    "avg_hr": "La tua frequenza cardiaca media su tutta la giornata, ponderata nel tempo, dalla tua fascia.",
     "water": "Acqua che hai registrato nella tua app di salute.",
     "calories_in": "Calorie del cibo che hai registrato.",
     "protein": "Proteine del cibo che hai registrato.",

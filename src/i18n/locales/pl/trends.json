@@ -157,7 +157,7 @@
     "azm": "Active Zone Minutes: minuta w strefie umiarkowanej liczy się raz, a minuta w strefach intensywnej lub szczytowej dwa razy, do 150 tygodniowo.",
     "active_calories": "Kalorie spalone przez ruch ponad spoczynkowe spalanie.",
     "sedentary_minutes": "Czas czuwania w bezruchu: minuty bez kroków i z niskim tętnem, poza snem i treningami. Widok godzinowy pokazuje Twoje kroki: przerwy to czas siedzenia.",
-    "avg_hr": "Twoje średnie tętno z całego dnia, z opaski.",
+    "avg_hr": "Twoje średnie tętno z całego dnia, liczone według czasu, z opaski.",
     "water": "Woda zapisana w Twojej aplikacji zdrowotnej.",
     "calories_in": "Kalorie z zapisanego jedzenia.",
     "protein": "Białko z zapisanego jedzenia.",
